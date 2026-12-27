@@ -119,8 +119,11 @@ public class Config {
 	public static boolean showpathAll;
 	public static boolean showFlavors = false;
 	public static boolean drawIcons;
-	public static final int FPS = 50;
-	public static final int BG_FPS = 10;
+	// Framerate limits, while the window is focused and while it is not; 0 is none.
+	public static int fps = 50;
+	public static int bgfps = 10;
+	public static final int MIN_FPS = 10, MAX_FPS = 240;
+	public static boolean vsync = true;
 	public static Color hideColor = new Color(0, 0, 255, 150);
 	public static Color uiColor = new Color(0, 0, 0, 200);
 	public static int hideAlpha;
@@ -494,6 +497,20 @@ public class Config {
 		showCropStages = options.getProperty("crop_stages", "false").equals("true");
 		Resource.checkhide();
 		timestamp = options.getProperty("timestamp", "false").equals("true");
+		fps = fpsLimit("fps_limit", fps);
+		bgfps = fpsLimit("fps_limit_bg", bgfps);
+		vsync = !options.getProperty("vsync", "true").equals("false");
+	}
+
+	private static int fpsLimit(String key, int def) {
+		String v = options.getProperty(key, "").trim();
+		if (v.equalsIgnoreCase("none"))
+			return 0;
+		try {
+			return Utils.clip(Integer.parseInt(v), MIN_FPS, MAX_FPS);
+		} catch (NumberFormatException e) {
+			return def;
+		}
 	}
 
 	public static synchronized void setWindowOpt(String key, String value) {
@@ -604,6 +621,9 @@ public class Config {
 		options.setProperty("show_gob_health", show_gob_health ? "true" : "false");
 		options.setProperty("show_minimap_players", show_minimap_players ? "true" : "false");
 		options.setProperty("show_minimap_radius", show_minimap_radius ? "true" : "false");
+		options.setProperty("fps_limit", fps == 0 ? "none" : String.valueOf(fps));
+		options.setProperty("fps_limit_bg", bgfps == 0 ? "none" : String.valueOf(bgfps));
+		options.setProperty("vsync", vsync ? "true" : "false");
 
 		SettingsFile.save();
 	}

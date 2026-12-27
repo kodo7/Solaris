@@ -25,6 +25,9 @@ public final class SettingsFile {
 		{ "optwndtab", "", "The options window tab that was open last." },
 
 		{ "[Display]", "What is drawn, and how." },
+		{ "fps_limit", "50", "Most frames per second while the window is focused: 10 to 240, or none (the Video tab of the options window)." },
+		{ "fps_limit_bg", "10", "The same while it is not focused or is minimised. Other logged-in accounts and bots are updated at this rate then." },
+		{ "vsync", "true", "Wait for the monitor to show each frame. No limit then goes above the monitor's refresh rate." },
 		{ "showNames", "true", "Show characters' names over their heads." },
 		{ "showOtherNames", "true", "Always show your kin's names." },
 		{ "show_gob_health", "false", "Show how damaged objects are, in %." },

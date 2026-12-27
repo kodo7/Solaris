@@ -267,12 +267,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	static class OrigCam2 extends DragCam {
 		public final Coord border = new Coord(250, 125);
-		private final double v;
+		private final double v;		// the share of the way that is left after 20 ms
 		private Coord tgt = null;
 		private long lmv;
+		private double x, y;		// where the camera is on the way, unrounded
+		private Coord set;		// what mv.mc was last made from that
 
 		public OrigCam2(double v) {
-			this.v = Math.log(v) / 0.02; /* 1 / 50 FPS = 0.02 s */
+			this.v = Math.max(0, Math.min(0.98, v));	// at 1 it would never arrive
 		}
 
 		public OrigCam2() {
@@ -295,18 +297,31 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					tgt = null;
 				} else {
 					long now = System.currentTimeMillis();
-					double dt = (now - lmv) / 1000.0;
+					double left = Math.pow(v, (now - lmv) / 20.0);
 					lmv = now;
-					mv.mc = tgt.add(mv.mc.add(tgt.inv()).mul(Math.exp(v * dt)));
+					// take over what has moved mv.mc since (borderize), without losing the fraction
+					x = glide(x + mv.mc.x - set.x, tgt.x, left);
+					y = glide(y + mv.mc.y - set.y, tgt.y, left);
+					mv.mc = set = new Coord((int) Math.round(x), (int) Math.round(y));
 				}
 			}
 			borderize(mv, player, sz, border);
+		}
+
+		/* Rounding to whole units used to add about half a unit to each step, at 50 steps a second. It is
+		 * added here by time, so that the camera has that same speed at any frame rate. */
+		private double glide(double from, int to, double left) {
+			double d = from - to, more = 0.5 / (1 - v);
+			return (to + Math.signum(d) * Math.max(0, (Math.abs(d) + more) * left - more));
 		}
 
 		public boolean click(MapView mv, Coord sc, Coord mc, int button) {
 			if ((button == 1) && (mv.ui.root.cursor == RootWidget.defcurs)) {
 				tgt = mc;
 				lmv = System.currentTimeMillis();
+				set = mv.mc;
+				x = set.x;
+				y = set.y;
 			}
 			return (super.click(mv, sc, mc, button));
 		}
@@ -506,8 +521,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		private boolean setoff = false;
 		private Coord off = Coord.z;
 		private Coord tgt = null;
-		private Coord cur = off;
-		private double vel = 0.2;
+		private double curx, cury;	// unrounded, or small steps at high frame rates would be lost
+		private long last = System.currentTimeMillis();
+		private double vel = 0.2;	// the share of the way to go in 20 ms
 
 		public FixedCakeCam(double vel) {
 			this.vel = Math.min(1.0, Math.max(0.1, vel));
@@ -539,8 +555,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			} else {
 				tgt = off;
 			}
-			cur = cur.add(tgt.sub(cur).mul(vel));
-			mv.mc = player.position().add(cur);
+			long now = System.currentTimeMillis();
+			double part = 1 - Math.pow(1 - vel, (now - last) / 20.0);
+			last = now;
+			curx += (tgt.x - curx) * part;
+			cury += (tgt.y - cury) * part;
+			mv.mc = player.position().add((int) Math.round(curx), (int) Math.round(cury));
 		}
 
 		public void moved(MapView mv) {

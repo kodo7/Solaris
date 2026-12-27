@@ -89,8 +89,31 @@ public class OptWnd extends Window {
 	return l;
     }
 
+    /* A framerate limit. The step past the highest number is "None", which Config keeps as 0. */
+    private static abstract class FpsSlider extends HSlider {
+	private final Label shown;
+
+	FpsSlider(Coord c, Widget parent, int fps) {
+	    super(c, 300, parent, Config.MIN_FPS, Config.MAX_FPS + 1, (fps == 0) ? Config.MAX_FPS + 1 : fps);
+	    shown = new Label(c.add(312, -2), parent, "");
+	    label();
+	}
+
+	private void label() {
+	    shown.settext((val > Config.MAX_FPS) ? "None" : val + " FPS");
+	}
+
+	public void changed() {
+	    label();
+	    keep((val > Config.MAX_FPS) ? 0 : val);
+	    Config.saveOptions();
+	}
+
+	abstract void keep(int fps);
+    }
+
     public OptWnd(Coord c, Widget parent) {
-	super(c, new Coord(510, 540), parent, "Options");
+	super(c, new Coord(550, 540), parent, "Options");
 
 	body = new Tabs(Coord.z, new Coord(470, 540), this) {
 	    public void changed(Tab from, Tab to) {
@@ -807,6 +830,30 @@ public class OptWnd extends Window {
 	{
 	    tab = body.new Tab(new Coord(444, 0), 46, "Keys");
 	    keys = new KeyEditor(new Coord(10, 28), tab);
+	}
+
+	{
+	    tab = body.new Tab(new Coord(496, 0), 48, "Video");
+	    heading(new Coord(10, 30), tab, "Framerate Limit");
+	    new Label(new Coord(10, 50), tab, "While the window is focused:");
+	    new FpsSlider(new Coord(10, 72), tab, Config.fps) {
+		void keep(int fps) {
+		    Config.fps = fps;
+		}
+	    };
+	    new Label(new Coord(10, 100), tab, "While it is not focused or is minimised (other accounts and bots update at this rate then):");
+	    new FpsSlider(new Coord(10, 122), tab, Config.bgfps) {
+		void keep(int fps) {
+		    Config.bgfps = fps;
+		}
+	    };
+	    (new CheckBox(new Coord(10, 145), tab, "VSync") {
+		public void changed(boolean val) {
+		    Config.vsync = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.vsync;
+	    new Label(new Coord(10, 185), tab, "VSync waits for the monitor, so no limit goes above its refresh rate.");
 	}
 
 	new Frame(new Coord(0, 0), new Coord(0, 0), this);

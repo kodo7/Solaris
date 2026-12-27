@@ -55,7 +55,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 	private Account account;
 	boolean inited = false, rdr = false;
 	int w, h;
-	public long fd = 20, fps = 0;
+	public long fps = 0;
 	int dth = 0, dtm = 0;
 	public static int texhit = 0, texmiss = 0;
 	Queue<InputEvent> events = new LinkedList<InputEvent>();
@@ -88,8 +88,17 @@ public class HavenPanel extends GLCanvas implements Runnable {
 	private void initgl() {
 		final Thread caller = Thread.currentThread();
 		addGLEventListener(new GLEventListener() {
+			private boolean vsync;		// what the context was last told
+
+			private void setvsync(GL gl) {
+				vsync = Config.vsync;
+				gl.setSwapInterval(vsync ? 1 : 0);
+			}
+
 			public void display(GLAutoDrawable d) {
 				GL gl = d.getGL();
+				if (vsync != Config.vsync)
+					setvsync(gl);
 				if (inited && rdr)
 					redraw(gl);
 				TexGL.disposeall(gl);
@@ -110,7 +119,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 				}
 				gl.glColor3f(1, 1, 1);
 				gl.glPointSize(4);
-				gl.setSwapInterval(1);
+				setvsync(gl);
 				gl.glEnable(GL.GL_BLEND);
 				gl.glBlendFunc(GL.GL_SRC_ALPHA, GL.GL_ONE_MINUS_SRC_ALPHA);
 				GOut.checkerr(gl);
@@ -424,14 +433,28 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		}
 	}
 
+	/** Windows only times waits to about 16 ms, unless a thread is in a sleep of an odd length. */
+	private static void finetimer() {
+		Thread t = new Thread("Timer resolution") {
+			public void run() {
+				try {
+					Thread.sleep(Integer.MAX_VALUE);
+				} catch (InterruptedException e) {
+				}
+			}
+		};
+		t.setDaemon(true);
+		t.start();
+	}
+
 	public void run() {
 		try {
-			long now, fthen, then;
+			long now, fthen;
+			long due = System.nanoTime();	// when the next frame should start
 			int frames = 0;
 			fthen = System.currentTimeMillis();
+			finetimer();
 			while (true) {
-				then = System.currentTimeMillis();
-				fd = 1000 / (background() ? Config.BG_FPS : Config.FPS);
 				if (Config.profile)
 					curf = prof.new Frame();
 				Account next = Account.shown();
@@ -451,16 +474,25 @@ public class HavenPanel extends GLCanvas implements Runnable {
 				if (curf != null)
 					curf.tick("aux");
 				frames++;
-				now = System.currentTimeMillis();
-				if (now - then < fd) {
-					synchronized (events) {
-						events.wait(fd - (now - then));
+				int limit = background() ? Config.bgfps : Config.fps;
+				if (limit > 0) {
+					long period = 1000000000L / limit, time = System.nanoTime();
+					// Counted from when this frame was due, so that late wake-ups even out. After a slow
+					// frame, or one that input brought forward, it starts over.
+					long left = Math.max(0, Math.min(due + period - time, period));
+					due = time + left;
+					long ms = (left + 500000) / 1000000;
+					if (ms > 0) {
+						synchronized (events) {
+							events.wait(ms);
+						}
 					}
 				}
 				if (curf != null)
 					curf.tick("wait");
+				now = System.currentTimeMillis();
 				if (now - fthen > 1000) {
-					fps = frames;
+					fps = Math.round(frames * 1000.0 / (now - fthen));
 					frames = 0;
 					dth = texhit;
 					dtm = texmiss;
