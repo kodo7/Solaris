@@ -663,6 +663,10 @@ public class Item extends Widget implements DTarget {
 			if (((DTarget) w).iteminteract(c, c.add(doff.inv())))
 				return (true);
 		}
+		if (w instanceof DTarget2) {
+			if (((DTarget2) w).iteminteract(c, this))
+				return (true);
+		}
 		return (false);
 	}
 

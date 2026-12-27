@@ -801,7 +801,6 @@ public class CharWnd extends Window {
 	public class Study extends Widget {
 		Label attlbl, lplabel, lphlabel, lpwhlabel;
 		Window wnd;
-		boolean svis, attached = true;
 		private Coord detsz = new Coord(110, 190);
 		private Coord detc = new Coord(-145, -75);
 		int attlimit, attused = 0;
@@ -839,46 +838,45 @@ public class CharWnd extends Window {
 				wnd = new Window(new Coord(150, 150), detsz, ui.root, "Study") {
 					public void destroy() {
 						wnd = null;
-						if (!attached) {
-							Study.this.unlink();
-						}
 						super.destroy();
 					}
 				};
 				wnd.justclose = true;
-				if (!attached) {
-					this.visible = svis;
-					detach();
-				}
-				wnd.visible = !attached;
+				new Mirror(detc, wnd);
 			} else {
 				ui.destroy(wnd);
 			}
 		}
 
-		public void detach() {
-			svis = this.visible;
-			if (wnd != null) {
-				this.unlink();
-				this.parent = wnd;
-				this.link();
-				this.c = detc;
-				wnd.show();
-				this.visible = true;
+		/** What the mini window holds. The study itself stays in the sheet; this shows it there too. */
+		private class Mirror extends Widget implements DTarget2 {
+			Mirror(Coord c, Widget parent) {
+				super(c, Study.this.sz, parent);
 			}
-			attached = false;
-		}
 
-		public void attach() {
-			if (wnd != null) {
-				wnd.hide();
+			public void draw(GOut g) {
+				Study.this.draw(g);
 			}
-			this.c = Coord.z;
-			this.unlink();
-			this.parent = CharWnd.this;
-			this.link();
-			this.visible = svis;
-			attached = true;
+
+			public boolean mousedown(Coord c, int button) {
+				return Study.this.mousedown(c, button);
+			}
+
+			public boolean mousewheel(Coord c, int amount) {
+				return Study.this.mousewheel(c, amount);
+			}
+
+			public Object tooltip(Coord c, boolean again) {
+				return Study.this.tooltip(c, again);
+			}
+
+			public boolean drop(Coord cc, Coord ul, Item item) {
+				return item.dropon(Study.this, cc);
+			}
+
+			public boolean iteminteract(Coord cc, Item item) {
+				return item.interact(Study.this, cc);
+			}
 		}
 
 		public void setattnlimit(int val) {
@@ -1246,18 +1244,6 @@ public class CharWnd extends Window {
 			if (ent == 0)
 				ancw.numen(numen);
 		}
-	}
-
-	@Override
-	public void hide() {
-		my().study.detach();
-		super.hide();
-	}
-
-	@Override
-	public void show() {
-		my().study.attach();
-		super.show();
 	}
 
 	public void toggle() {
