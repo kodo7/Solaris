@@ -121,6 +121,45 @@ public abstract class KeyBinding {
 			return prefix() + ((name != null) ? name : "#" + Integer.toHexString(code));
 		}
 
+		/** Short enough for the corner of a toolbar slot; empty for no key. */
+		String shortName() {
+			if (code == KeyEvent.VK_UNDEFINED)
+				return "";
+			String name;
+			if (code >= KeyEvent.VK_NUMPAD0 && code <= KeyEvent.VK_NUMPAD9) {
+				name = "N" + (code - KeyEvent.VK_NUMPAD0);
+			} else {
+				switch (code) {
+				case KeyEvent.VK_ADD: name = "N+"; break;
+				case KeyEvent.VK_SUBTRACT: name = "N-"; break;
+				case KeyEvent.VK_MULTIPLY: name = "N*"; break;
+				case KeyEvent.VK_DIVIDE: name = "N/"; break;
+				case KeyEvent.VK_DECIMAL: name = "N."; break;
+				case KeyEvent.VK_BACK_QUOTE: name = "`"; break;
+				case KeyEvent.VK_MINUS: name = "-"; break;
+				case KeyEvent.VK_EQUALS: name = "="; break;
+				case KeyEvent.VK_OPEN_BRACKET: name = "["; break;
+				case KeyEvent.VK_CLOSE_BRACKET: name = "]"; break;
+				case KeyEvent.VK_SEMICOLON: name = ";"; break;
+				case KeyEvent.VK_QUOTE: name = "'"; break;
+				case KeyEvent.VK_COMMA: name = ","; break;
+				case KeyEvent.VK_PERIOD: name = "."; break;
+				case KeyEvent.VK_SLASH: name = "/"; break;
+				case KeyEvent.VK_BACK_SLASH: name = "\\"; break;
+				case KeyEvent.VK_SPACE: name = "Spc"; break;
+				case KeyEvent.VK_PAGE_UP: name = "PgUp"; break;
+				case KeyEvent.VK_PAGE_DOWN: name = "PgDn"; break;
+				case KeyEvent.VK_INSERT: name = "Ins"; break;
+				default:
+					name = KeyEvent.getKeyText(code);
+					if (name.length() > 4)
+						name = name.substring(0, 4);
+				}
+			}
+			return (((mods & CTRL) != 0) ? "c+" : "") + (((mods & ALT) != 0) ? "a+" : "")
+					+ (((mods & SHIFT) != 0) ? "s+" : "") + name;
+		}
+
 		/** As shown to the player. */
 		public String toString() {
 			if (ch != 0)
@@ -319,6 +358,45 @@ public abstract class KeyBinding {
 	private static final String MOVEMENT = "Movement", ACTIONS = "Actions", VIEW = "Camera and windows",
 			TOGGLES = "Toggles", DEBUG = "Bots and debugging";
 	private static final int ANY = SHIFT | CTRL | ALT;
+
+	static KeyBinding slot(int bar, int slot) {
+		return all.get("bar" + (bar + 1) + "slot" + (slot + 1));
+	}
+
+	/** A bar's widget while it is on the screen (folded counts). */
+	private static ToolbarWnd shownBar(UI ui, int bar) {
+		ToolbarWnd w = OptWnd.toolbar(ui.menugrid, "toolbar" + (bar + 1));
+		return (w != null && w.visible) ? w : null;
+	}
+
+	/** Each bar's slot and page keys. Only the digit bar has keys of its own. */
+	private static void toolbar(final int bar, String group, int slots, int pages) {
+		for (int i = 0; i < slots; i++) {
+			final int slot = i;
+			int code = KeyEvent.VK_UNDEFINED;
+			if (bar == 0)
+				code = (i == 9) ? KeyEvent.VK_0 : KeyEvent.VK_1 + i;
+			new KeyBinding("bar" + (bar + 1) + "slot" + (i + 1), group, "Slot " + (i + 1), code, 0, SHIFT) {
+				boolean act(UI ui) {
+					ToolbarWnd w = shownBar(ui, bar);
+					// an item is used with the modifiers held, but not with those of the key itself
+					return w != null && w.useSlot(slot, ui.modflags() & ~key().mods);
+				}
+			};
+		}
+		for (int i = 1; i <= pages; i++) {
+			final int page = i;
+			new KeyBinding("bar" + (bar + 1) + "page" + i, group, "Show page " + i, KeyEvent.VK_UNDEFINED, 0, 0) {
+				boolean act(UI ui) {
+					ToolbarWnd w = shownBar(ui, bar);
+					if (w == null)
+						return false;
+					w.showPage(page);
+					return true;
+				}
+			};
+		}
+	}
 
 	private static void recenter(String id, String name, int code, int mods, int ignore) {
 		new KeyBinding(id, VIEW, name, code, mods, ignore) {
@@ -568,6 +646,11 @@ public abstract class KeyBinding {
 				return true;
 			}
 		};
+
+		toolbar(0, "Digit toolbar", 10, 5);
+		toolbar(1, "Function toolbar", 12, 5);
+		toolbar(2, "Numpad toolbar", 10, 0);
+		toolbar(3, "Qwerty toolbar", 10, 0);
 
 		new KeyBinding("clearIgnored", DEBUG, "Clear the bots' ignore list", KeyEvent.VK_F9, SHIFT, CTRL | ALT) {
 			boolean act(UI ui) {

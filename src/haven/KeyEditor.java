@@ -26,7 +26,6 @@ public class KeyEditor extends Widget {
 		{ "Menus and Windows", null },
 		{ "Letter keys", "Menu buttons (letter in tooltip)" },
 		{ "Esc", "Back one menu level" },
-		{ "Toolbar keys", "Shown on each toolbar" },
 		{ "Enter / Ctrl+Enter", "Craft one / craft all" } };
 
 	private final List<Widget> rows = new ArrayList<Widget>();
@@ -92,7 +91,7 @@ public class KeyEditor extends Widget {
 	}
 
 	public boolean mousewheel(Coord c, int amount) {
-		bar.ch(amount);
+		bar.ch(amount * 3);		// the list is long
 		layout();
 		return true;
 	}

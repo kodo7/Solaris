@@ -714,8 +714,8 @@ public class OptWnd extends Window {
 	    tab = body.new Tab(new Coord(378, 0), 60, "Controls");
 	    final MenuGrid mg = ui.menugrid;
 	    heading(new Coord(10, 30), tab, "Toolbars");
-	    String[][] bars = { { "toolbar1", "Show Digit Toolbar (1 to 0)" }, { "toolbar2", "Show Function Toolbar (F1 to F12)" },
-		{ "toolbar3", "Show Numpad Toolbar" }, { "toolbar4", "Show Qwerty Toolbar (Q to P)" } };
+	    String[][] bars = { { "toolbar1", "Show Digit Toolbar" }, { "toolbar2", "Show Function Toolbar" },
+		{ "toolbar3", "Show Numpad Toolbar" }, { "toolbar4", "Show Qwerty Toolbar" } };
 	    int by = 40;
 	    for (final String[] b : bars) {
 		(new CheckBox(new Coord(10, by), tab, b[1]) {
@@ -727,6 +727,7 @@ public class OptWnd extends Window {
 		}).a = toolbar(mg, b[0]) != null ? toolbar(mg, b[0]).visible : Config.window_props.getProperty(b[0], "true").equals("true");
 		by += 25;
 	    }
+	    new Label(new Coord(10, 140), tab, "Set their keys on the Keys tab.");
 
 	    heading(new Coord(10, 160), tab, "Keys");
 	    (new CheckBox(new Coord(10, 170), tab, "Enable Space Hearthing") {

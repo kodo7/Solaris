@@ -44,8 +44,10 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	private static final int DRAG_PX = 4;
 	private IButton lockbtn, flipbtn, minus, plus;
 	public boolean flipped = false, locked = false;
-	public int belt, key;
+	public int belt;
 	private int base;
+	private KeyBinding[] keys;		// of each slot
+	private KeyBinding.Key[] labelled;	// the key that nums shows
 	private Tex[] nums;
 	private static Tex[] beltNums;
 	public String name;
@@ -66,22 +68,21 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		super(c, Coord.z, parent, name);
 		this.name = name;
 		draw_cap = false;
-		init(0, 10, new Coord(5, 10), KeyEvent.VK_0);
+		init(0, 10, new Coord(5, 10));
 	}
 
-	public ToolbarWnd(Coord c, Widget parent, String name, int belt, int key,
-			int sz, Coord off) {
+	public ToolbarWnd(Coord c, Widget parent, String name, int belt, int sz, Coord off) {
 		super(c, Coord.z, parent, name);
 		this.name = name;
 		draw_cap = false;
-		init(belt, sz, off, key);
+		init(belt, sz, off);
 	}
 
-	public ToolbarWnd(Coord c, Widget parent, String name, int belt, int key) {
+	public ToolbarWnd(Coord c, Widget parent, String name, int belt) {
 		super(c, Coord.z, parent, name);
 		this.name = name;
 		draw_cap = false;
-		init(belt, 10, new Coord(5, 10), key);
+		init(belt, 10, new Coord(5, 10));
 	}
 
 	private void loadOpts() {
@@ -106,7 +107,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		}
 	}
 
-	private void init(int belt, int sz, Coord off, int key) {
+	private void init(int belt, int sz, Coord off) {
 		base = belt;
 		gsz = new Coord(1, sz);
 		this.off = off;
@@ -156,24 +157,37 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		};
 		flipbtn.recthit = true;
 		loadBelt(belt);
-		this.key = key;
 		pack();
-		/* Text rendering is slow, so pre-cache the hotbar numbers. */
+		keys = new KeyBinding[sz];
+		for (int i = 0; i < sz; i++)
+			keys[i] = KeyBinding.slot(belt / BeltPages.PAGES, i);
+		labelled = new KeyBinding.Key[sz];
 		nums = new Tex[sz];
-		for (int i = 0; i < sz; i++) {
-			String slot;
-			if (key == KeyEvent.VK_0) {
-				slot = Integer.toString(i);
-			} else if (key == KeyEvent.VK_F1) {
-				slot = "F" + Integer.toString(i + 1);
-			} else if (key == KeyEvent.VK_NUMPAD0) {
-				slot = "N" + numpadIcons(i);
-			} else {
-				slot = keypadString(i);
-			}
-			nums[i] = new TexI(Utils.outline2(Text.render(slot).img,
-					Color.BLACK, true));
+	}
+
+	/** The slot's key, drawn anew when it changes; null if it has none. Text rendering is slow. */
+	private Tex label(int slot) {
+		KeyBinding.Key k = keys[slot].key();
+		if (!k.equals(labelled[slot])) {
+			if (nums[slot] != null)
+				nums[slot].dispose();
+			String s = k.shortName();
+			nums[slot] = s.isEmpty() ? null : new TexI(Utils.outline2(Text.render(s).img, Color.BLACK, true));
+			labelled[slot] = k;
 		}
+		return nums[slot];
+	}
+
+	/** Uses a slot because of its key; false if there is nothing in it. */
+	boolean useSlot(int slot, int modflags) {
+		if (layout[slot] == null)
+			return false;
+		layout[slot].use(modflags);
+		return true;
+	}
+
+	void showPage(int n) {
+		loadBelt(BeltPages.pick(base, n));
 	}
 
 	protected void nextBelt() {
@@ -255,9 +269,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 				Coord p = getcoord(x, y);
 				g.image(bg, p);
 				int slot = x + y;
-				if (key == KeyEvent.VK_0)
-					slot = (slot + 1) % 10;
-				Slot s = layout[x + y];
+				Slot s = layout[slot];
 				Resource btn = (s == null) ? null : s.getres();
 				if (btn != null) {
 					Image img = btn.layer(Resource.imgc);
@@ -271,7 +283,9 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 						}
 					}
 				}
-				g.aimage(nums[slot], p.add(bg.sz()), 1, 1);
+				Tex num = label(slot);
+				if (num != null)
+					g.aimage(num, p.add(bg.sz()), 1, 1);
 			}
 		}
 		g.chcolor();
@@ -420,7 +434,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 				dragging = pressed = null;
 			} else if (pressed != null) {
 				if (pressed == h)
-					h.use();
+					h.use(ui.modflags());
 				pressed = null;
 			}
 			ui.grabmouse(null);
@@ -551,56 +565,12 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		return (ttfnd.render(tt, 0));
 	}
 
-	private boolean checkKey(char ch, KeyEvent ev) {
-		if (!visible) {
-			return false;
-		}
-		int code = ev.getKeyCode();
-		boolean alt = ev.isAltDown();
-		boolean ctrl = ev.isControlDown();
-		boolean shft = ev.isShiftDown();
-		
-		{
-			int slot;
-			if (alt && key == KeyEvent.VK_F1) {
-				slot = code - KeyEvent.VK_0;
-				if ((slot > 0) && (slot <= 5)) {
-					loadBelt(BeltPages.pick(base, slot));
-					return true;
-				}
-			} else if (ctrl && key == KeyEvent.VK_0) {
-				slot = code - KeyEvent.VK_0;
-				if ((slot > 0) && (slot <= 5)) {
-					loadBelt(BeltPages.pick(base, slot));
-					return true;
-				}
-			} else if (!alt && !ctrl && !(shft && key == KeyEvent.VK_F1)
-					&& (slot = BeltPages.slotForKey(key, code, layout.length)) >= 0) {
-				Slot h = layout[slot];
-				if (h != null)
-					h.use();
-				return true;
-			}
-		}
-		return false;
-	}
-
-	public boolean globtype(char ch, KeyEvent ev) {
-		if (!checkKey(ch, ev))
-			return (super.globtype(ch, ev));
-		else
-			return true;
-	}
-
 	public boolean type(char key, KeyEvent ev) {
 		if (key == 27) {
 			wdgmsg(fbtn, "click");
 			return (true);
 		}
-		if (!checkKey(key, ev))
-			return (super.type(key, ev));
-		else
-			return true;
+		return (super.type(key, ev));
 	}
 
 	public void removedef(int slot) {
@@ -698,11 +668,11 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			return res;
 		}
 
-		public void use() {
+		public void use(int modflags) {
 			UI ui = UI.getInstance();
 			if (isitem) {
 				if (slot >= 0) {
-					ui.slenhud.wdgmsg("belt", slot, 1, ui.modflags());
+					ui.slenhud.wdgmsg("belt", slot, 1, modflags);
 				}
 			} else if (ui.menugrid != null) {
 				Resource r = getres();
@@ -711,74 +681,4 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			}
 		}
 	}
-
-	public static String keypadString(int i){
-		switch(i){
-			case 0:
-				return "Q";
-			case 1:
-				return "W";
-			case 2:
-				return "E";
-			case 3:
-				return "R";
-			case 4:
-				return "T";
-			case 5:
-				return "Y";
-			case 6:
-				return "U";
-			case 7:
-				return "I";
-			case 8:
-				return "O";
-			case 9:
-				return "P";
-		}
-		
-		return "";
-	}
-	
-	public static int keypadNum(int i){
-		switch(i){
-			case 81:
-				return 0;
-			case 87:
-				return 1;
-			case 69:
-				return 2;
-			case 82:
-				return 3;
-			case 84:
-				return 4;
-			case 89:
-				return 5;
-			case 85:
-				return 6;
-			case 73:
-				return 7;
-			case 79:
-				return 8;
-			case 80:
-				return 9;
-		}
-		
-		return -1;
-	}
-	
-	public static String numpadIcons(int i){
-		switch(i){
-			case 10:
-				return "+";
-			case 11:
-				return "-";
-			case 12:
-				return "*";
-			case 13:
-				return "/";
-		}
-		
-		return ""+i;
-	}
-	
 }

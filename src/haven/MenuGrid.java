@@ -154,9 +154,9 @@ public class MenuGrid extends Window {
 		if(Config.toggleCA)
 			JSBotUtils.sendAction("crime");
 			digitbar = new ToolbarWnd(new Coord(0, 300), ui.root, "toolbar1");
-			functionbar = new ToolbarWnd(new Coord(50, 300), ui.root, "toolbar2", BeltPages.base(1), KeyEvent.VK_F1, 12, new Coord(4, 10));
-			numpadbar = new ToolbarWnd(new Coord(100, 300), ui.root, "toolbar3", BeltPages.base(2), KeyEvent.VK_NUMPAD0, 10, new Coord(5, 10));
-			qwertypadbar = new ToolbarWnd(new Coord(150,300), ui.root, "toolbar4", BeltPages.base(3), KeyEvent.VK_Q);
+			functionbar = new ToolbarWnd(new Coord(50, 300), ui.root, "toolbar2", BeltPages.base(1), 12, new Coord(4, 10));
+			numpadbar = new ToolbarWnd(new Coord(100, 300), ui.root, "toolbar3", BeltPages.base(2), 10, new Coord(5, 10));
+			qwertypadbar = new ToolbarWnd(new Coord(150,300), ui.root, "toolbar4", BeltPages.base(3));
 	}
 
 	/* The bar goes first, so that the "Menu" caption is drawn over it. */
