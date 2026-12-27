@@ -1,6 +1,7 @@
 package haven;
 
 import java.awt.Color;
+import java.util.Arrays;
 
 import union.APXUtils;
 
@@ -15,6 +16,7 @@ public class MainMenu extends Widget {
 	private static final int COLUMN = 15;	// where the grid's first column starts
 	private static final Color OPEN = new Color(255, 255, 0, 64);
 	private static final Color PRESSED = new Color(0, 0, 0, 128);
+	private static final String[] WINDOWS = { "inventory", "equipment", "character", "kin", "options" };	// key bindings, in the buttons' order
 
 	private final MenuGrid menu;
 	private final APXUtils.Mine actions;
@@ -35,15 +37,6 @@ public class MainMenu extends Widget {
 			if (b.name.equals(r.name))
 				return true;
 		return false;
-	}
-
-	Resource bykey(char key) {
-		for (Resource b : buttons) {
-			char hk = MenuGrid.letter(b);
-			if (hk != 0 && Character.toUpperCase(hk) == Character.toUpperCase(key))
-				return b;
-		}
-		return null;
 	}
 
 	/** On top of the menu, or underneath when the menu is at the top of the screen. */
@@ -125,7 +118,7 @@ public class MainMenu extends Widget {
 
 	private Resource curttr = null;
 	private boolean curttl = false;
-	private char curtthk;
+	private KeyBinding.Key curttk;
 	private Text curtt = null;
 	private long hoverstart;
 
@@ -139,11 +132,12 @@ public class MainMenu extends Widget {
 		if (!again)
 			hoverstart = now;
 		boolean ttl = (now - hoverstart) > 500;
-		if ((res != curttr) || (ttl != curttl) || (MenuGrid.letter(res) != curtthk)) {
-			curtt = MenuGrid.rendertt(res, ttl);
+		KeyBinding.Key key = KeyBinding.get(WINDOWS[Arrays.asList(buttons).indexOf(res)]).key();
+		if ((res != curttr) || (ttl != curttl) || !key.equals(curttk)) {
+			curtt = MenuGrid.rendertt(res, ttl, key.equals(KeyBinding.Key.NONE) ? null : key.toString());
 			curttr = res;
 			curttl = ttl;
-			curtthk = MenuGrid.letter(res);
+			curttk = key;
 		}
 		return (curtt);
 	}

@@ -217,6 +217,11 @@ public class MenuGrid extends Window {
 	}
 
 	static Text rendertt(Resource res, boolean withpg) {
+		return rendertt(res, withpg, null);
+	}
+
+	/** shortcut: shown after the name, for a button that has a key but no letter. */
+	static Text rendertt(Resource res, boolean withpg, String shortcut) {
 		Resource.AButton ad = res.layer(Resource.action);
 		Resource.Pagina pg = res.layer(Resource.pagina);
 		String tt = ad.name;
@@ -227,6 +232,8 @@ public class MenuGrid extends Window {
 					+ "}" + tt.substring(pos + 1);
 		else if (hk != 0)
 			tt += " [$col[255,255,0]{" + hk + "}]";
+		if (shortcut != null)
+			tt += " [$col[255,255,0]{" + shortcut + "}]";
 		if (withpg && (pg != null)) {
 			tt += "\n\n" + pg.text;
 		}
@@ -569,8 +576,6 @@ public class MenuGrid extends Window {
 			return (true);
 		}
 		Resource r = hotmap.get(Character.toUpperCase(k));
-		if (r == null)
-			r = mainmenu.bykey(k);	// the open submenu's own letters come first
 		if (r != null) {
 			use(r);
 			return (true);

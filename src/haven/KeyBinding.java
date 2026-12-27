@@ -362,12 +362,9 @@ public abstract class KeyBinding {
 		return false;
 	}
 
-	/**
-	 * The letter of a built in menu button. The menu goes by the character typed, after the toolbars had the key,
-	 * and the letters of the open menu's own buttons come before those on the bar above it.
-	 */
+	/** The letter of a built in menu button. The menu goes by the character typed, after the toolbars had the key. */
 	private static final class MenuKey extends KeyBinding {
-		private final String page;		// that the button is on; null: the bar, which is always there
+		private final String page;		// that the button is on
 
 		MenuKey(String id, String name, String button, String page, int code) {
 			super(id, MENU, name, code, 0, 0);
@@ -418,7 +415,7 @@ public abstract class KeyBinding {
 	private boolean clashes(KeyBinding o) {
 		if (this instanceof MenuKey && o instanceof MenuKey) {
 			String a = ((MenuKey) this).page, b = ((MenuKey) o).page;
-			return a == null || b == null || a.equals(b);
+			return a.equals(b);
 		}
 		if (this instanceof MenuKey)
 			return !o.sharesWithMenu();
@@ -702,11 +699,6 @@ public abstract class KeyBinding {
 			}
 		};
 
-		new MenuKey("menuInventory", "Inventory button", "invbtn", null, KeyEvent.VK_I);
-		new MenuKey("menuEquipment", "Equipment button", "equipbtn", null, KeyEvent.VK_Q);
-		new MenuKey("menuCharacter", "Character button", "charbtn", null, KeyEvent.VK_H);
-		new MenuKey("menuKin", "Kin button", "buddybtn", null, KeyEvent.VK_K);
-		new MenuKey("menuOptions", "Options button", "optbtn", null, KeyEvent.VK_O);
 		new MenuKey("menuScripts", "Script menu button", "script_root", "main", KeyEvent.VK_S);
 		new MenuKey("menuActivate", "Activate scripts (in that menu)", "script_start", "scripts", KeyEvent.VK_A);
 		new MenuKey("menuRunning", "Running scripts (in that menu)", "script_stop", "scripts", KeyEvent.VK_M);

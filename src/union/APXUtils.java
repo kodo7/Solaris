@@ -142,8 +142,9 @@ public class APXUtils {
 				"Open Script Menu", 'S', "script_root");
 		my().script_menu.setRootElement(my().scriptRoot);
 
+		// no letters on these five: the window keys on the Keys tab open them
 		my().buddyElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "buddy_listener"}, buddyRes,
-				"Kin", "Open Kin List", 'K', "buddybtn");
+				"Kin", "Open Kin List", (char) 0, "buddybtn");
 		my().buddyElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
@@ -152,7 +153,7 @@ public class APXUtils {
 					}
 				});
 		my().equipElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "equip_listener"}, equipRes,
-				"Equipment", "Open Equipment Window", 'Q', "equipbtn");
+				"Equipment", "Open Equipment Window", (char) 0, "equipbtn");
 		my().equipElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
@@ -161,7 +162,7 @@ public class APXUtils {
 					}
 				});
 		my().charElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "char_listener"}, charRes,
-				"Character", "Open Character Window", 'H', "charbtn");
+				"Character", "Open Character Window", (char) 0, "charbtn");
 		my().charElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
@@ -172,7 +173,7 @@ public class APXUtils {
 					}
 				});
 		my().optElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "opt_listener"}, optRes,
-				"Options", "Open Client Options", 'O', "optbtn");
+				"Options", "Open Client Options", (char) 0, "optbtn");
 		my().optElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
@@ -181,7 +182,7 @@ public class APXUtils {
 					}
 				});
 		my().invElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "inv_listener"}, invRes,
-				"Inventory", "Open Inventory", 'I', "invbtn");
+				"Inventory", "Open Inventory", (char) 0, "invbtn");
 		my().invElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
