@@ -402,7 +402,7 @@ public class MenuGrid extends Window {
 			String[] actions = abtn.ad;
 			if (actions[0].equals("@")) {
 				usecustom(actions);
-			} else {
+			} else if (!actions[0].equals(CustomMenu.menu_prefix)) {	// the client's own buttons are not for the server
 				int k = 0;
 				if (actions[0].equals("crime")) {
 					k = -1;
