@@ -783,13 +783,18 @@ public class OptWnd extends Window {
 	    }).a = Config.autoMenu;
 	    new Label(new Coord(10, 437), tab, "Menu options to take right away, for example: Pick, Harvest");
 	    new TextEntry(new Coord(10, 453), new Coord(380, 20), tab, Config.autoOptions) {
+		// it keeps the focus while another tab is shown, and must not take that tab's keys
 		public boolean type(char c, java.awt.event.KeyEvent ev) {
+		    if (!parent.visible)
+			return false;
 		    boolean ret = super.type(c, ev);
 		    keep();
 		    return ret;
 		}
 
 		public boolean keydown(java.awt.event.KeyEvent ev) {
+		    if (!parent.visible)
+			return false;
 		    boolean ret = super.keydown(ev);
 		    keep();
 		    return ret;
@@ -809,57 +814,7 @@ public class OptWnd extends Window {
 
 	{
 	    tab = body.new Tab(new Coord(444, 0), 46, "Keys");
-	    String[][] keyboard = {
-		{ "Alt+Q", "Crawl" }, { "Alt+W", "Walk" }, { "Alt+E", "Run" }, { "Alt+R", "Sprint" },
-		{ "Ctrl+T", "Character sheet" }, { "Ctrl+B", "Kin list" }, { "Ctrl+M", "Fold the minimap" },
-		{ "Ctrl+F", "Search all actions" }, { "~", "Drink" }, { "F", "Pick up closest herb/critter" },
-		{ "Home", "Recenter the camera" }, { "End", "Take a screenshot" },
-		{ "Enter", "Nearest object's menu" }, { "Ctrl+N", "Night vision" }, { "Ctrl+G", "Ground grid" },
-		{ "Ctrl+X", "X-ray (outlines only)" }, { "Ctrl+H", "Hide objects (Hide tab)" },
-		{ "Ctrl+A", "Portrait, meters, buffs" }, { "Ctrl+Y", "Stop drawing the world" },
-		{ "Ctrl+Z", "Click to tile centers" }, { "Alt+L", "Log out" }, { ":", "Console command" },
-		{ "Space", "Fold the bottom panel" }, { "Ctrl+Space", "Travel to your Village" },
-		{ "Shift+Space", "Travel to your Hearth Fire" }, { "Ctrl+D", "Debug text" }, { "Shift+G", "Server grid" },
-		{ "Shift+F9", "Clear the bots' ignore list" }, { "Shift+F11", "Bot messages in the console" },
-		{ "Shift+F12", "Menu actions in the console" } };
-	    heading(new Coord(10, 30), tab, "Keyboard");
-	    int ky = 50;
-	    for (String[] k : keyboard) {
-		keyLabel(new Coord(10, ky), tab, k[0]);
-		new Label(new Coord(95, ky), tab, k[1]);
-		ky += 16;
-	    }
-	    String[][] other = {
-		{ "Mouse", null },
-		{ "Shift + left click ground", "Queue a walking point" },
-		{ "Ctrl+Shift + click", "Walk there, around things" },
-		{ "Ctrl + pick a menu option", "Walk to it around things first" },
-		{ "Shift + right click ground item", "Pick up all of that kind" },
-		{ "Click minimap", "Walk there (drag: move, wheel: zoom)" },
-		{ "Right click minimap", "Use what is there, change a marker" },
-		{ "Middle mouse drag", "Move the camera (some cameras)" },
-		{ "Ctrl+Alt + left click object", "Bots ignore it" },
-		{ "Items", null },
-		{ "Alt + click item", "Move all of that kind, best first" },
-		{ "Alt + right click item", "Move all of that kind, worst first" },
-		{ "Ctrl+Alt + right click item", "Drop all of that kind" },
-		{ "Menus and Windows", null },
-		{ "Letter keys", "Menu buttons (letter in tooltip)" },
-		{ "Esc", "Back one menu level" },
-		{ "Toolbar keys", "Shown on each toolbar" },
-		{ "Enter / Ctrl+Enter", "Craft one / craft all" } };
-	    int oy = 30;
-	    for (String[] k : other) {
-		if (k[1] == null) {
-		    if (oy > 30) oy += 4;
-		    heading(new Coord(260, oy), tab, k[0]);
-		    oy += 18;
-		    continue;
-		}
-		keyLabel(new Coord(260, oy), tab, k[0]);
-		new Label(new Coord(270, oy + 14), tab, k[1]);
-		oy += 29;
-	    }
+	    new KeyEditor(new Coord(10, 28), tab);
 	}
 
 	new Frame(new Coord(0, 0), new Coord(0, 0), this);

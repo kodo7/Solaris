@@ -216,6 +216,10 @@ public class UI {
 		keygrab = wdg;
 	}
 
+	public boolean grabbing(Widget wdg) {
+		return keygrab == wdg;
+	}
+
 	private void removeid(Widget wdg) {
 		if (rwidgets.containsKey(wdg)) {
 			int id = rwidgets.get(wdg);
@@ -302,6 +306,11 @@ public class UI {
 
 	private boolean swallow = false;
 
+	/** The character that belongs to the key being pressed is for nobody else. */
+	public void swallow() {
+		swallow = true;
+	}
+
 	public void type(KeyEvent ev) {
 		setmods(ev);
 		if (swallow)				// the character that belongs to that key
@@ -327,7 +336,9 @@ public class UI {
 		}
 		if (keygrab == null) {
 			if (!root.keydown(ev)) {
-				if (menugrid != null && Drink.isKey(ev)) {	// not while typing in the chat
+				if (KeyBinding.press(this, ev)) {	// first, so that a changed key wins over the built in ones
+					swallow = true;
+				} else if (menugrid != null && Drink.isKey(ev)) {	// not while typing in the chat
 					swallow = true;
 					Drink.drink(this);
 				} else if (menugrid != null && PickNearest.isKey(ev)) {

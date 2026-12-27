@@ -65,18 +65,6 @@ public class RootWidget extends ConsoleHost {
 				new Profwnd(ui.slenhud, gprof, "Glob prof");
 			} else if (Config.profile && (key == '!')) {
 				new Profwnd(ui.slenhud, ui.mapview.mask.prof, "ILM prof");
-			} else if ((code == KeyEvent.VK_Y) && ctrl) {
-				ui.account.render = !ui.account.render;
-			} else if ((code == KeyEvent.VK_Z) && ctrl) {
-				Config.assign_to_tile = !Config.assign_to_tile;
-			} else if ((code == KeyEvent.VK_N) && ctrl) {
-				Config.nightvision = !Config.nightvision;
-			} else if ((code == KeyEvent.VK_X) && ctrl) {
-				Config.xray = !Config.xray;
-			} else if ((code == KeyEvent.VK_D) && ctrl) {
-				Config.showDebug = !Config.showDebug;
-			} else if ((code == KeyEvent.VK_H) && ctrl) {
-				Config.hide = !Config.hide;
 			} else if ((code == KeyEvent.VK_F) && ctrl) {
 				UI.getInstance().mapview.resetcam();
 			} else if ((code == KeyEvent.VK_Q) && alt) {
@@ -99,12 +87,6 @@ public class RootWidget extends ConsoleHost {
 				ui.minimappanel.fbtn.click();
 			} else if ((code == KeyEvent.VK_L) && alt) {
 				JSBotUtils.logoutChar();
-			} else if ((code == KeyEvent.VK_A) && ctrl) {
-				Config.showMyAvatar = !Config.showMyAvatar;
-			} else if ((code == KeyEvent.VK_G) && ctrl) {
-				Config.grid = !Config.grid;
-			} else if ((code == KeyEvent.VK_G) && shift) {
-				Config.serverGrid = !Config.serverGrid;
 			} else if ((code == KeyEvent.VK_TAB) && ctrl) {
 				if (ui.fight != null)
 					ui.fight.cycleTarget();

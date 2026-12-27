@@ -96,7 +96,8 @@ public final class SettingsFile {
 		{ "showBeast", "true", "Ring dangerous animals (the Animal button)." },
 	};
 
-	static final String HIGHLIGHTS = "Highlights", HIDDEN = "Hidden Objects", ALERTS = "Alerts", OTHER = "Other";
+	static final String HIGHLIGHTS = "Highlights", HIDDEN = "Hidden Objects", ALERTS = "Alerts", KEYS = "Keys",
+			OTHER = "Other";
 
 	private static final Set<String> OBSOLETE = new HashSet<String>(Arrays.asList(
 		"GoogleAPIKey", "autohearth", "dontScaleMMIcons", "fastFlowerAnim", "hearthred", "hearthunknown",
@@ -124,6 +125,7 @@ public final class SettingsFile {
 		Properties opts = Config.options;
 		highlights.clear();
 		Config.hideObjectList.clear();
+		KeyBinding.forget();
 		synchronized (Alerts.class) {
 			Alerts.sounds.clear();
 		}
@@ -174,7 +176,9 @@ public final class SettingsFile {
 					} else if (section.equalsIgnoreCase(HIDDEN)) {
 						if (yes(val))
 							Config.hideObjectList.add(key);
-					} else
+					} else if (section.equalsIgnoreCase(KEYS))
+						KeyBinding.restore(key, val);
+					else
 						opts.setProperty(key, val);
 				}
 			} finally {
@@ -353,6 +357,10 @@ public final class SettingsFile {
 			for (Map.Entry<String, String> e : Alerts.sounds.entrySet())
 				b.append(e.getKey()).append(" = ").append(e.getValue()).append(nl);
 		}
+		b.append(nl).append('[').append(KEYS).append(']').append(nl);
+		b.append("; Shortcuts (the options window's Keys tab). A line without the ; is a changed key; none = no key.").append(nl);
+		for (String line : KeyBinding.settings())
+			b.append(line).append(nl);
 		List<String> other = new ArrayList<String>();
 		for (Object k : opts.keySet())
 			if (!KNOWN.contains(k.toString()) && !OBSOLETE.contains(k.toString()))
