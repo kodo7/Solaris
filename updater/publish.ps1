@@ -1,13 +1,14 @@
-# Publishes the client to players:   .\updater\publish.ps1
+# Publishes the client to players: the "Publish release" button in IntelliJ, or .\updater\publish.ps1
 #
 # Builds the committed code, adds a version to the "release" branch and pushes it together with main.
+# It shows what is new and asks before anything is pushed; -Yes skips the question.
 # Your build.xml is used as it is; your build, classes and lib folders are not touched.
 #
 # -Local <folder> writes the release into that folder instead and pushes nothing. Serve it with
 #   jwebserver -d <full path of the folder> -p 8000
 # then unzip its Solaris.zip into an empty folder and run there:
 #   .\Launcher.bat --source http://127.0.0.1:8000/ --no-launch
-param([string]$Local)
+param([string]$Local, [switch]$Yes)
 
 $ErrorActionPreference = 'Stop'
 $PSNativeCommandUseErrorActionPreference = $false
@@ -70,6 +71,10 @@ try {
         git merge-base --is-ancestor FETCH_HEAD HEAD
         if ($LASTEXITCODE -ne 0) { throw 'GitHub has commits on main that you do not have. Pull them first.' }
     }
+
+    # What gets built is what main gets, even if you commit more while the question below waits.
+    $built = git rev-parse HEAD
+    Assert-Ok 'git rev-parse'
 
     # Build a fresh copy of the committed files, so that nothing else can slip in.
     $source = "$work\source"
@@ -140,6 +145,25 @@ try {
         return
     }
 
+    # A release reaches every player, so show what is in it first.
+    if (-not $Yes) {
+        Write-Host ''
+        $last = if ($parent) { [regex]::Match(((git log -1 --format=%b $parent) -join "`n"), 'Built from main ([0-9a-f]+)').Groups[1].Value }
+        if ($last) {
+            Write-Host 'New since the last release:'
+            $new = @(git log --oneline --no-decorate "$last..$built")
+            if (-not $new) { $new = @('(no new commits)') }
+            $new | ForEach-Object { Write-Host "  $_" }
+        } else {
+            Write-Host 'This is the first release.'
+        }
+        Write-Host 'Publish to players? [y/N] ' -NoNewline
+        if ("$(Read-Host)".Trim() -notmatch '^(y|yes)$') {
+            Write-Host 'Not published.'
+            return
+        }
+    }
+
     # Commit the folder to the release branch without checking that branch out.
     $gitDir = git rev-parse --absolute-git-dir
     git -C $release "--git-dir=$gitDir" "--work-tree=$release" -c core.autocrlf=false add --all --force .
@@ -147,12 +171,11 @@ try {
     $tree = git write-tree
     Assert-Ok 'git write-tree'
     $version = (Get-Content "$release\latest.txt" -Raw).Trim()
-    $built = git rev-parse --short HEAD
-    $commitArgs = @($tree, '-m', "Release $version", '-m', "Built from main $built")
+    $commitArgs = @($tree, '-m', "Release $version", '-m', "Built from main $(git rev-parse --short $built)")
     if ($parent) { $commitArgs += '-p', $parent }
     $commit = git commit-tree @commitArgs
     Assert-Ok 'git commit-tree'
-    git push --atomic origin main "${commit}:refs/heads/release"
+    git push --atomic origin "${built}:refs/heads/main" "${commit}:refs/heads/release"
     Assert-Ok 'git push'
     Write-Host "Published $version. Players get it within about 5 minutes."
     Write-Host 'New players download https://github.com/kodo7/Solaris/raw/release/Solaris.zip'
