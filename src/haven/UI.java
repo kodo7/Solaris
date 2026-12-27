@@ -48,6 +48,7 @@ public class UI {
 	public MiniMap minimap = null;
 	public FlowerMenu popupMenu = null;
 	public Equipory equip;
+	final Hands hands;
 	public Makewindow make_window;
 	CraftWindow craftwnd;
 	/** The recipe last asked for, until the server's crafting widget comes. */
@@ -140,6 +141,7 @@ public class UI {
 	public UI(Coord sz, Session sess) {
 		account = Account.here();
 		account.ui = this;
+		hands = new Hands(this);
 		root = new RootWidget(this, sz);
 		widgets.put(0, root);
 		rwidgets.put(root, 0);
@@ -276,6 +278,7 @@ public class UI {
 		synchronized (this) {
 			if (!rwidgets.containsKey(sender)) return;
 			if (sender == root && msg.equals("gk") && args.length > 0 && Integer.valueOf(9).equals(args[0]) && Drink.showBag(this)) return;
+			if (sender == root && msg.equals("gk") && args.length > 0 && Integer.valueOf(5).equals(args[0]) && hands.show()) return;
 			id = rwidgets.get(sender);
 		}
 		if (msg.equals("act") && args.length == 2 && "theTrav".equals(args[0]) && "hearth".equals(args[1]) && mainview != null) {
@@ -363,6 +366,7 @@ public class UI {
 	public void keyup(KeyEvent ev) {
 		setmods(ev);
 		PickNearest.release(ev);
+		hands.release(ev);
 		if (keygrab == null)
 			root.keyup(ev);
 		else
@@ -395,6 +399,7 @@ public class UI {
 			last_newwidget_time = System.currentTimeMillis();
 		root.update(dt);
 		Drink.tick(this);
+		hands.tick();
 	}
 
 	public void mousedown(MouseEvent ev, Coord c, int button) {

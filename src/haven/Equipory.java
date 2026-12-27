@@ -40,6 +40,7 @@ public class Equipory extends Window implements DTarget {
     static final Tex bg = Resource.loadtex("gfx/hud/equip/bg");
     static final Tex defaultBg = Resource.loadtex("gfx/hud/default/equipbg");
     int avagob = -1;
+    int changes = 0;	// how often the server has said what is in it
     private Label aclbl;
 	
     static Coord ecoords[] = {
@@ -103,12 +104,16 @@ public class Equipory extends Window implements DTarget {
 			equed.set(i++, null);
 		    }
 		}
+		changes++;
 	    }
 	    calcAC();
 	} else if(msg == "setres") {
 	    int i = (Integer)args[0];
 	    Indir<Resource> res = ui.sess.getres((Integer)args[1]);
 	    equed.get(i).chres(res, (Integer)args[2]);
+	    synchronized(ui) {
+		changes++;
+	    }
 	    calcAC();
 	} else if(msg == "settt") {
 	    int i = (Integer)args[0];

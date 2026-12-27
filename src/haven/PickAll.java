@@ -119,7 +119,7 @@ public class PickAll extends Errand {
 				chosen = true;
 				idle = 0;
 			}
-			if (held() != null) {				// this one, or the one before came late
+			if (picked() != null) {				// this one, or the one before came late
 				stow(had);
 				if (full) return true;
 				for (int t = 0; t < 200 && there(g); t += STEP) if (!pause(STEP)) return false;
@@ -156,6 +156,12 @@ public class PickAll extends Errand {
 		return true;
 	}
 
+	/** What a pick brought onto the mouse, not what a hand key lifted. */
+	private Item picked() {
+		Item item = held();
+		return item == null || item.fromHand ? null : item;
+	}
+
 	/** How many things are in the bag, or -1 when it is not open. */
 	private int inBag() {
 		synchronized (ui) {
@@ -173,7 +179,7 @@ public class PickAll extends Errand {
 	 */
 	private void stow(int had) throws InterruptedException {
 		int longest = had >= 0 && shows ? 300 : 80;
-		for (int t = 0; held() == null; t += STEP) {
+		for (int t = 0; picked() == null; t += STEP) {
 			if (had >= 0 && inBag() > had) return;
 			if (t >= longest) {
 				shows = false;
@@ -181,7 +187,7 @@ public class PickAll extends Errand {
 			}
 			if (!pause(STEP)) return;
 		}
-		Item item = held();
+		Item item = picked();
 		if (item == null) return;
 		synchronized (ui) {
 			Inventory bag = ui.m_util.getInventory("Inventory");
@@ -192,8 +198,8 @@ public class PickAll extends Errand {
 			}
 			bag.wdgmsg("drop", free);
 		}
-		for (int t = 0; t < 2000 && held() != null; t += STEP) if (!pause(STEP)) return;
-		if (held() != null) full = true;
+		for (int t = 0; t < 2000 && picked() != null; t += STEP) if (!pause(STEP)) return;
+		if (picked() != null) full = true;
 	}
 
 	/** The first place in the bag where this fits, or null. */

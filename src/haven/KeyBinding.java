@@ -508,6 +508,22 @@ public abstract class KeyBinding {
 		};
 	}
 
+	/** Swaps what is on the mouse with what that hand holds. No key until the player gives it one. */
+	private static void hand(String id, String name, final int square) {
+		new KeyBinding(id, ACTIONS, name, KeyEvent.VK_UNDEFINED, 0, 0) {
+			boolean act(UI ui) {
+				if (ui.menugrid == null)
+					return false;
+				ui.hands.press(square, key().code);
+				return true;
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
+	}
+
 	private static boolean travel(UI ui, String where) {
 		if (ui.menugrid == null)
 			return false;
@@ -585,6 +601,8 @@ public abstract class KeyBinding {
 				return true;
 			}
 		};
+		hand("leftHand", "Left hand", Hands.LEFT);
+		hand("rightHand", "Right hand", Hands.RIGHT);
 
 		new KeyBinding("nearestObject", ACTIONS, "Nearest object's menu", KeyEvent.VK_ENTER, 0, ANY) {
 			boolean act(UI ui) {

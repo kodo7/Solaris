@@ -176,6 +176,10 @@ public abstract class Errand extends Thread {
 
 	/** The item in the mouse hand. */
 	protected Item held() {
+		return held(ui);
+	}
+
+	static Item held(UI ui) {
 		synchronized (ui) {
 			for (Widget w = ui.root.child; w != null; w = w.next)
 				if (w instanceof Item && ((Item) w).isDragging) return (Item) w;

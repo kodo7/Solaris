@@ -44,6 +44,7 @@ public class Item extends Widget implements DTarget {
 	static Resource missing = Resource.load("gfx/invobjs/missing");
 	static Color outcol = new Color(0, 0, 0, 255);
 	public boolean isDragging = false;
+	boolean fromHand = false;	// lifted by a hand key, not something that was picked up
 	public int quality, q2;
 	boolean hq;
 	Coord doff;
@@ -608,6 +609,7 @@ public class Item extends Widget implements DTarget {
 			doff = drag;
 			ui.grabmouse(this);
 			this.c = ui.mc.add(doff.inv());
+			ui.hands.lifted(this);
 		}
 		qmult = Math.sqrt((double) q / 10);
 		calcFEP();
@@ -628,7 +630,7 @@ public class Item extends Widget implements DTarget {
 
 	public boolean dropon(Widget w, Coord c) {
 		for (Widget wdg = w.lchild; wdg != null; wdg = wdg.prev) {
-			if (wdg == this)
+			if (wdg == this || !wdg.visible)	// a hidden window must not catch what is clicked
 				continue;
 			Coord cc = w.xlate(wdg.c, true);
 			if (c.isect(cc, (wdg.hsz == null) ? wdg.sz : wdg.hsz)) {
@@ -649,7 +651,7 @@ public class Item extends Widget implements DTarget {
 
 	public boolean interact(Widget w, Coord c) {
 		for (Widget wdg = w.lchild; wdg != null; wdg = wdg.prev) {
-			if (wdg == this)
+			if (wdg == this || !wdg.visible)
 				continue;
 			Coord cc = w.xlate(wdg.c, true);
 			if (c.isect(cc, (wdg.hsz == null) ? wdg.sz : wdg.hsz)) {
