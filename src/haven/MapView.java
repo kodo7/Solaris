@@ -1412,11 +1412,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	private static final class Look {
 		final List<Pair<String, Color>> hits = new ArrayList<Pair<String, Color>>();
-		final List<String> alerts = new ArrayList<String>();
 		String[] beast;
 		String herbIcon;
 		String way;
-		String fixed;
 		boolean herbs, player;
 	}
 	private final Map<String, Look> looks = new HashMap<String, Look>();
@@ -1432,13 +1430,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		l = new Look();
 		l.herbs = name.contains("herbs");
 		l.player = name.contains("gfx/borka");
-		l.fixed = Alerts.fixed(name);
 		if (!deadBody(name)) {
 			for (Pair<String, Color> pp : Config.minimap_highlights) {
-				if (!name.contains(pp.fst))
-					continue;
-				l.hits.add(pp);
-				l.alerts.add(Alerts.fixed(pp.fst) == null ? pp.fst : null);
+				if (name.contains(pp.fst))
+					l.hits.add(pp);
 			}
 		}
 		if (!l.hits.isEmpty()) {
@@ -1499,8 +1494,6 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					}
 					else
 						ui.minimappanel.mm.profits.add(new Pair<Coord, Color>(mapAt(tg), pp.snd));
-					if (l.alerts.get(h) != null)
-						Alerts.see(tg.id, l.alerts.get(h));
 				}
 				if (Config.show_minimap_profits && (!l.hits.isEmpty() || l.way != null))
 					shown.add(tg);
@@ -1508,10 +1501,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.way));
 					ui.minimappanel.mm.hcolors.put(l.way, WAY_COLOUR);
 				}
-				if (l.fixed != null)
-					Alerts.see(tg.id, l.fixed);
+				Alerts.see(tg, name);
 				if (l.player) {
-					if (!Config.show_minimap_players || (tg.id == playergob))
+					if (tg.id == playergob)
 						continue;
 					Avatar ava = tg.getattr(Avatar.class);
 					if (ava != null) {
@@ -1528,13 +1520,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					if (!included)
 						continue;
 					KinInfo k = tg.getattr(KinInfo.class);
+					Alerts.see(tg, k);
+					if (!Config.show_minimap_players)
+						continue;
 					int group = (k != null && k.group >= 0 && k.group < BuddyWnd.gc.length) ? k.group : 0;
 					ui.minimappanel.mm.players.add(new Pair<Coord, Color>(mapAt(tg), BuddyWnd.gc[group]));
 					shown.add(tg);
-					if (group == 0)
-						Alerts.see(tg.id, Alerts.UNKNOWN);
-					else if (group == 2)
-						Alerts.see(tg.id, Alerts.RED);
 				}
 				if (!l.hits.isEmpty() && l.herbs)
 					circled.add(tg);

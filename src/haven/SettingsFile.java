@@ -126,9 +126,7 @@ public final class SettingsFile {
 		highlights.clear();
 		Config.hideObjectList.clear();
 		KeyBinding.forget();
-		synchronized (Alerts.class) {
-			Alerts.sounds.clear();
-		}
+		Alerts.forget();
 		if (ClientFiles.SETTINGS.isFile()) {
 			read(ClientFiles.SETTINGS, opts);
 			if (oldDefaults()) {
@@ -136,11 +134,12 @@ public final class SettingsFile {
 				readDefaultHighlights();
 				save();
 			}
-			if (addNewHighlights(opts))
+			if (addNewHighlights(opts) | Alerts.giveDefaults(opts))
 				save();
 		} else {
 			merge(opts);
 			addNewHighlights(opts);
+			Alerts.giveDefaults(opts);
 			save();
 			for (String n : new String[] { "haven.conf", "haven.ini" })
 				if (new File(n).isFile())
@@ -170,9 +169,7 @@ public final class SettingsFile {
 						highlights.put(key, val);
 					else if (section.equalsIgnoreCase(ALERTS)) {
 						if (val.length() > 0)
-							synchronized (Alerts.class) {
-								Alerts.sounds.put(key, val);
-							}
+							Alerts.restore(key, val);
 					} else if (section.equalsIgnoreCase(HIDDEN)) {
 						if (yes(val))
 							Config.hideObjectList.add(key);
@@ -351,12 +348,11 @@ public final class SettingsFile {
 		for (String name : hidden)
 			b.append(name).append(" = yes").append(nl);
 		b.append(nl).append('[').append(ALERTS).append(']').append(nl);
-		b.append("; Sound alerts (the options window's Alerts tab): thing = .wav file in the alerts folder.").append(nl);
-		b.append("; player/unknown is white dots, player/red is red kin; the others are lines of the Highlights list.").append(nl);
-		synchronized (Alerts.class) {
-			for (Map.Entry<String, String> e : Alerts.sounds.entrySet())
-				b.append(e.getKey()).append(" = ").append(e.getValue()).append(nl);
-		}
+		b.append("; Alarms (the options window's Alerts tab): part of the picture name = .wav file | on or off | volume in %").append(nl);
+		b.append("; and, if wanted, | dead (rings for dead animals too) | name:what the list calls it.").append(nl);
+		b.append("; player/unknown is white dots, player/red is red kin, and so on.").append(nl);
+		for (String line : Alerts.settings())
+			b.append(line).append(nl);
 		b.append(nl).append('[').append(KEYS).append(']').append(nl);
 		b.append("; Shortcuts (the options window's Keys tab). A line without the ; is a changed key; none = no key.").append(nl);
 		for (String line : KeyBinding.settings())

@@ -696,18 +696,7 @@ public class OptWnd extends Window {
 	{
 			tab = body.new Tab(new Coord(324, 0), 48, "Alerts");
 
-			new AlertList(new Coord(5, 35), new Coord(380, 22 * 21), tab);
-			new Button(new Coord(5, 505), 160, tab, "Open alerts folder") {
-				public void click() {
-					Alerts.files();
-					new Thread(new Runnable() { public void run() {
-						try {
-							java.awt.Desktop.getDesktop().open(Alerts.DIR.getAbsoluteFile());
-						} catch (Exception e) {
-							System.out.println("[alerts] could not open " + Alerts.DIR.getAbsolutePath() + ": " + e);
-						}
-					}}, "Open alerts folder").start();
-				}};
+			new AlertList(new Coord(5, 28), tab);
 		}
 
 	{
