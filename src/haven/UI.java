@@ -328,12 +328,10 @@ public class UI {
 
 	public void keydown(KeyEvent ev) {
 		setmods(ev);
-		swallow = keygrab == null && menugrid != null && ActionSearch.isKey(ev);
 		typingPress = null;
-		if (swallow) {				// here, so that it also works while typing in the chat
-			ActionSearch.toggle(this);
+		swallow = keygrab == null && KeyBinding.first(this, ev) != null;
+		if (swallow)
 			return;
-		}
 		if (keygrab == null && ev.getKeyCode() == KeyEvent.VK_ESCAPE && (minimappanel != null && minimappanel.mm != null && minimappanel.mm.mark(false) || Errand.halt())) {
 			swallow = true;			// stopped walking, picking up or drinking; closes nothing
 			return;
@@ -343,12 +341,9 @@ public class UI {
 				KeyBinding bound = KeyBinding.press(this, ev);	// first, so that a changed key wins over the built in ones
 				if (bound != null) {
 					swallow = bound.swallows();
-				} else if (menugrid != null && Drink.isKey(ev)) {	// not while typing in the chat
-					swallow = true;
+				} else if (menugrid != null && KeyBinding.get("drink").isDefault() && Drink.isKey(ev)) {
+					swallow = true;			// the key left of 1 on other layouts
 					Drink.drink(this);
-				} else if (menugrid != null && PickNearest.isKey(ev)) {
-					swallow = true;
-					PickNearest.press(this);
 				} else {
 					root.globtype((char) 0, ev);
 				}

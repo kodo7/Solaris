@@ -30,10 +30,6 @@ public class ActionSearch {
         return false;
     }
 
-    static boolean isKey(KeyEvent ev) {
-        return ev.getKeyCode() == KeyEvent.VK_F && ev.isControlDown() && !ev.isAltDown() && !ev.isShiftDown();
-    }
-
     /** Opens the window, goes back to it when it is open already, and closes it the second time. */
     static void toggle(UI ui) {
         Mine my = Account.here().own(Mine.class);

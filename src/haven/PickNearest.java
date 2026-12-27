@@ -4,11 +4,11 @@ import java.awt.event.KeyEvent;
 import java.util.HashMap;
 import java.util.Map;
 
-/** The F key: picks up the closest herb, or goes after the closest small animal, whichever is nearer. */
+/** Picks up the closest herb, or goes after the closest small animal, whichever is nearer (the F key). */
 class PickNearest {
 	private static final String CRITTERS = ".*/kritter/(ladybug|moth|dragonfly|hare|frog|rat/body)\\b.*";
 	private static final long SKIP = 30000;
-	private static boolean held = false;
+	private static int held = KeyEvent.VK_UNDEFINED;		// the key that is still down
 
 	/** What there is once per account. */
 	static class Mine {
@@ -17,12 +17,8 @@ class PickNearest {
 		Map<Integer, Long> skip = new HashMap<Integer, Long>();		// could not get these a moment ago
 	}
 
-	static boolean isKey(KeyEvent ev) {
-		return ev.getKeyCode() == KeyEvent.VK_F && !ev.isShiftDown() && !ev.isControlDown() && !ev.isAltDown() && !ev.isAltGraphDown() && !ev.isMetaDown();
-	}
-
 	static void release(KeyEvent ev) {
-		if (ev.getKeyCode() == KeyEvent.VK_F) held = false;
+		if (KeyBinding.Key.of(ev).code == held) held = KeyEvent.VK_UNDEFINED;
 	}
 
 	static boolean critter(Gob g) {
@@ -36,9 +32,9 @@ class PickNearest {
 	}
 
 	/** Once per press: a key that is held down keeps coming. */
-	static void press(UI ui) {
-		if (held) return;
-		held = true;
+	static void press(UI ui, int key) {
+		if (held == key) return;
+		held = key;
 		MapView mv = ui.mainview;
 		Gob me = mv == null ? null : mv.glob.oc.getgob(mv.playergob);
 		if (me == null) return;

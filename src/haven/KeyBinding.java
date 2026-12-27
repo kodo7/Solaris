@@ -199,6 +199,19 @@ public abstract class KeyBinding {
 		return differ == 0;
 	}
 
+	/**
+	 * A key-pressed before any widget has seen it, for the action search, which also works in a text field.
+	 * Only chords and F keys: a plain letter or an AltGr character would be lost to typing.
+	 */
+	static KeyBinding first(UI ui, KeyEvent ev) {
+		Key press = Key.of(ev);
+		boolean chord = (press.mods & (CTRL | ALT)) != 0 && !ev.isAltGraphDown();
+		boolean function = (press.code >= KeyEvent.VK_F1 && press.code <= KeyEvent.VK_F12)
+				|| (press.code >= KeyEvent.VK_F13 && press.code <= KeyEvent.VK_F24);
+		KeyBinding search = all.get("search");
+		return ((chord || function) && search.matches(press, false) && search.act(ui)) ? search : null;
+	}
+
 	/** A key-pressed that no widget wanted: the binding that took it, or null. */
 	public static KeyBinding press(UI ui, KeyEvent ev) {
 		return press(ui, ev, false);
@@ -359,6 +372,31 @@ public abstract class KeyBinding {
 			}
 
 			boolean whileTyping() {
+				return true;
+			}
+		};
+
+		new KeyBinding("search", ACTIONS, "Search all actions", KeyEvent.VK_F, CTRL, 0) {
+			boolean act(UI ui) {
+				if (ui.menugrid == null)
+					return false;
+				ActionSearch.toggle(ui);
+				return true;
+			}
+		};
+		new KeyBinding("drink", ACTIONS, "Drink", KeyEvent.VK_BACK_QUOTE, 0, SHIFT) {
+			boolean act(UI ui) {
+				if (ui.menugrid == null || (Config.profile && isDefault()))		// profiling uses that key
+					return false;
+				Drink.drink(ui);
+				return true;
+			}
+		};
+		new KeyBinding("pick", ACTIONS, "Pick up closest herb/critter", KeyEvent.VK_F, 0, 0) {
+			boolean act(UI ui) {
+				if (ui.menugrid == null)
+					return false;
+				PickNearest.press(ui, key().code);
 				return true;
 			}
 		};

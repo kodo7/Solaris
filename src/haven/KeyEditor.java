@@ -8,10 +8,8 @@ import java.util.List;
 public class KeyEditor extends Widget {
 	private static final int TOP = 36, ROW = 22, ROWS = 19, BUTTON = 140;
 
-	/** Built-in keys that can not be changed yet, then the mouse. A null second part is a heading. */
+	/** The mouse actions and fixed keys, listed for reference. A null second part is a heading. */
 	private static final String[][] FIXED = {
-		{ "Keys not changeable yet", null },
-		{ "Ctrl+F", "Search all actions" }, { "~", "Drink" }, { "F", "Pick up closest herb/critter" },
 		{ "Mouse", null },
 		{ "Shift + left click ground", "Queue a walking point" },
 		{ "Ctrl+Shift + click", "Walk there, around things" },
@@ -143,9 +141,7 @@ public class KeyEditor extends Widget {
 	}
 
 	/** Why this key can not be given to a binding (something takes it before they are asked), or null. */
-	private static String taken(KeyEvent ev, KeyBinding.Key key) {
-		if (ActionSearch.isKey(ev))
-			return "Ctrl+F opens the action search.";
+	private static String taken(KeyBinding.Key key) {
 		switch (key.code) {
 		case KeyEvent.VK_UP:
 		case KeyEvent.VK_DOWN:
@@ -191,8 +187,8 @@ public class KeyEditor extends Widget {
 				assign(binding, null);
 			else if (key.equals(new KeyBinding.Key(KeyEvent.VK_DELETE, 0)))
 				assign(binding, KeyBinding.Key.NONE);
-			else if (taken(ev, key) != null)
-				say(taken(ev, key));
+			else if (taken(key) != null)
+				say(taken(key));
 			else
 				assign(binding, key);
 			return true;
