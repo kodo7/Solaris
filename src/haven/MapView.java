@@ -382,11 +382,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		private final double speed = 0.15, rspeed = 0.15;
 		private double sincemove = 0;
 		private long last = System.currentTimeMillis();
+		private int pushx = 0, pushy = 0;	// which edges the player has been over since the last step
 
 		public void setpos(MapView mv, Gob player, Coord sz) {
 			long now = System.currentTimeMillis();
-			double dt = ((double) (now - last)) / 1000.0;
-			last = now;
 
 			if (needreset) {
 				needreset = false;
@@ -406,49 +405,53 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					ya = -0.15;
 				if (ya > 0.25)
 					ya = 0.25;
+				pushx = pushy = 0;
 				reset = false;
 			}
 			Coord vsz = sz.div(16);
 			Coord vc = new Coord((int) (sz.x * xa), (int) (sz.y * ya));
-			boolean moved = false;
 			if (sc.x < vc.x - vsz.x) {
-				if (xa < 0.25)
-					xa += speed * dt;
-				moved = true;
+				pushx = 1;
 				mc = mc.add(s2m(new Coord(sc.x - (vc.x - vsz.x) - 4, 0)));
 			}
 			if (sc.x > vc.x + vsz.x) {
-				if (xa > -0.25)
-					xa -= speed * dt;
-				moved = true;
+				pushx = -1;
 				mc = mc.add(s2m(new Coord(sc.x - (vc.x + vsz.x) + 4, 0)));
 			}
 			if (sc.y < vc.y - vsz.y) {
-				if (ya < 0.25)
-					ya += speed * dt;
-				moved = true;
+				pushy = 1;
 				mc = mc.add(s2m(new Coord(0, sc.y - (vc.y - vsz.y) - 2)));
 			}
 			if (sc.y > vc.y + vsz.y) {
-				if (ya > -0.15)
-					ya -= speed * dt;
-				moved = true;
+				pushy = -1;
 				mc = mc.add(s2m(new Coord(0, sc.y - (vc.y + vsz.y) + 2)));
 			}
-			if (!moved) {
-				sincemove += dt;
-				if (sincemove > 1) {
-					if (xa < -0.1)
-						xa += rspeed * dt;
-					if (xa > 0.1)
-						xa -= rspeed * dt;
-					if (ya < -0.1)
-						ya += rspeed * dt;
-					if (ya > 0.1)
-						ya -= rspeed * dt;
+			// It follows the player every frame, but changes how far it looks ahead in steps of 20 ms,
+			// which makes that the same at any frame rate.
+			long steps = (now - last) / 20;
+			if (steps > 0) {
+				double dt = steps * 0.02;
+				last += steps * 20;
+				if ((pushx > 0 && xa < 0.25) || (pushx < 0 && xa > -0.25))
+					xa += pushx * speed * dt;
+				if ((pushy > 0 && ya < 0.25) || (pushy < 0 && ya > -0.15))
+					ya += pushy * speed * dt;
+				if (pushx == 0 && pushy == 0) {
+					sincemove += dt;
+					if (sincemove > 1) {
+						if (xa < -0.1)
+							xa += rspeed * dt;
+						if (xa > 0.1)
+							xa -= rspeed * dt;
+						if (ya < -0.1)
+							ya += rspeed * dt;
+						if (ya > 0.1)
+							ya -= rspeed * dt;
+					}
+				} else {
+					sincemove = 0;
 				}
-			} else {
-				sincemove = 0;
+				pushx = pushy = 0;
 			}
 			mv.mc = mc.add(s2m(mv.sz.add(sz.inv()).div(2)));
 		}
