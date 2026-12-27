@@ -1,0 +1,6 @@
+build/
+classes/
+.idea/
+solaris-public.iml
+updater/updater.iml
+lib/game-res.jar
