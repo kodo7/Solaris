@@ -32,9 +32,6 @@ import java.io.IOException;
 
 import javax.media.opengl.GLException;
 
-import union.JSBotUtils;
-import union.KerriUtils;
-
 import com.sun.opengl.util.Screenshot;
 
 public class RootWidget extends ConsoleHost {
@@ -53,53 +50,19 @@ public class RootWidget extends ConsoleHost {
 
 	public boolean globtype(char key, KeyEvent ev) {
 		if (!super.globtype(key, ev)) {
-			int code = ev.getKeyCode();
 			boolean ctrl = ev.isControlDown();
-			boolean alt = ev.isAltDown();
-			boolean shift = ev.isShiftDown();
 			if (Config.profile && (key == '`')) {
 				new Profwnd(ui.slenhud, ui.mapview.prof, "MV prof");
-			} else if (code == KeyEvent.VK_ENTER) {
-				JSBotUtils.doClick(JSBotUtils.findNearestMapObject(110), 3, 0);
 			} else if (Config.profile && (key == '~')) {
 				new Profwnd(ui.slenhud, gprof, "Glob prof");
 			} else if (Config.profile && (key == '!')) {
 				new Profwnd(ui.slenhud, ui.mapview.mask.prof, "ILM prof");
-			} else if ((code == KeyEvent.VK_F) && ctrl) {
-				UI.getInstance().mapview.resetcam();
-			} else if ((code == KeyEvent.VK_Q) && alt) {
-				ui.speedget.setspeed(0, true);
-			} else if ((code == KeyEvent.VK_W) && alt) {
-				ui.speedget.setspeed(1, true);
-			} else if ((code == KeyEvent.VK_E) && alt) {
-				ui.speedget.setspeed(2, true);
-			} else if ((code == KeyEvent.VK_F12) && shift) {
-				Config.mgridDebug = !Config.mgridDebug;
-				System.out.println("Action debugging: "+Boolean.toString(Config.mgridDebug));
-			} else if ((code == KeyEvent.VK_F11) && ui.modshift) {
-				JSBotUtils.showDebugToConsole = !JSBotUtils.showDebugToConsole;
-				System.out.println("Debugging: "+Boolean.toString(JSBotUtils.showDebugToConsole));
-			} else if ((code == KeyEvent.VK_R) && alt) {
-				ui.speedget.setspeed(3, true);
-			} else if ((code == KeyEvent.VK_F9) && ui.modshift) {
-					KerriUtils.clearOL();
-			} else if ((code == KeyEvent.VK_M) && ctrl) {
-				ui.minimappanel.fbtn.click();
-			} else if ((code == KeyEvent.VK_L) && alt) {
-				JSBotUtils.logoutChar();
-			} else if ((code == KeyEvent.VK_TAB) && ctrl) {
-				if (ui.fight != null)
-					ui.fight.cycleTarget();
 			} else if (((int) key == 2) & ctrl) {// CTRL-B have code of 02
 				BuddyWnd.getInstance().toggleShown();
 			} else if (((int) key == 20) & ctrl) {// CTRL-T have code of 20
 				if (UI.getInstance().wnd_char != null) {
 					UI.getInstance().wnd_char.toggle();
 				}
-			} else if (code == KeyEvent.VK_HOME) {
-				ui.mapview.resetcam();
-			} else if (code == KeyEvent.VK_END) {
-				screenshot = true;
 			} else if (key == ':') {
 				entercmd();
 			} else if (key != 0) {

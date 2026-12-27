@@ -4,6 +4,9 @@ import java.awt.event.KeyEvent;
 import java.lang.reflect.Field;
 import java.util.*;
 
+import union.JSBotUtils;
+import union.KerriUtils;
+
 /**
  * The keyboard shortcuts that can be changed (options window, Keys tab). Only changes are kept, under
  * [Keys] in settings.ini. UI offers a key-pressed here before it becomes a global key, and drops the
@@ -139,6 +142,11 @@ public abstract class KeyBinding {
 	/** Does what the key is for. False: not now, so the press goes on to whatever else uses it. */
 	abstract boolean act(UI ui);
 
+	/** False: the character that comes with the key still goes where it would. */
+	boolean swallows() {
+		return true;
+	}
+
 	public static Collection<KeyBinding> all() {
 		return Collections.unmodifiableCollection(all.values());
 	}
@@ -162,16 +170,16 @@ public abstract class KeyBinding {
 		return differ == 0;
 	}
 
-	/** A key-pressed that no widget wanted: true if a binding took it. */
-	public static boolean press(UI ui, KeyEvent ev) {
+	/** A key-pressed that no widget wanted: the binding that took it, or null. */
+	public static KeyBinding press(UI ui, KeyEvent ev) {
 		Key press = Key.of(ev);
 		for (KeyBinding b : all.values())
 			if (b.matches(press, false) && b.act(ui))
-				return true;
+				return b;
 		for (KeyBinding b : all.values())		// only then those that ignore an extra modifier
 			if (b.matches(press, true) && b.act(ui))
-				return true;
-		return false;
+				return b;
+		return null;
 	}
 
 	private void change(Key key) {
@@ -234,9 +242,82 @@ public abstract class KeyBinding {
 		return ret;
 	}
 
-	private static final String TOGGLES = "Toggles";
+	private static final String MOVEMENT = "Movement", ACTIONS = "Actions", VIEW = "Camera and windows",
+			TOGGLES = "Toggles", DEBUG = "Bots and debugging";
+	private static final int ANY = SHIFT | CTRL | ALT;
+
+	private static void recenter(String id, String name, int code, int mods, int ignore) {
+		new KeyBinding(id, VIEW, name, code, mods, ignore) {
+			boolean act(UI ui) {
+				if (ui.mapview == null)
+					return false;
+				ui.mapview.resetcam();
+				return true;
+			}
+		};
+	}
 
 	static {
+		String[] speeds = { "Crawl", "Walk", "Run", "Sprint" };
+		int[] speedKeys = { KeyEvent.VK_Q, KeyEvent.VK_W, KeyEvent.VK_E, KeyEvent.VK_R };
+		for (int i = 0; i < speeds.length; i++) {
+			final int speed = i;
+			new KeyBinding(speeds[i].toLowerCase(Locale.ROOT), MOVEMENT, speeds[i], speedKeys[i], ALT, SHIFT | CTRL) {
+				boolean act(UI ui) {
+					if (ui.speedget == null)
+						return false;
+					ui.speedget.setspeed(speed, true);
+					return true;
+				}
+			};
+		}
+
+		new KeyBinding("nearestObject", ACTIONS, "Nearest object's menu", KeyEvent.VK_ENTER, 0, ANY) {
+			boolean act(UI ui) {
+				if (ui.mapview == null || (key().code == KeyEvent.VK_ENTER && ui.make_window != null))	// Enter crafts
+					return false;
+				JSBotUtils.doClick(JSBotUtils.findNearestMapObject(110), 3, 0);
+				return true;
+			}
+
+			boolean swallows() {
+				return key().code != KeyEvent.VK_ENTER;		// Enter also activates dialogs
+			}
+		};
+		new KeyBinding("cycleTarget", ACTIONS, "Cycle combat target", KeyEvent.VK_TAB, CTRL, SHIFT | ALT) {
+			boolean act(UI ui) {
+				if (ui.fight == null)
+					return false;
+				ui.fight.cycleTarget();
+				return true;
+			}
+		};
+		new KeyBinding("logout", ACTIONS, "Log out", KeyEvent.VK_L, ALT, SHIFT | CTRL) {
+			boolean act(UI ui) {
+				if (ui.sess == null)
+					return false;
+				JSBotUtils.logoutChar();
+				return true;
+			}
+		};
+
+		recenter("recenter", "Recenter the camera", KeyEvent.VK_HOME, 0, ANY);
+		recenter("recenter2", "Recenter the camera (2nd key)", KeyEvent.VK_F, CTRL | SHIFT, ALT);
+		new KeyBinding("screenshot", VIEW, "Take a screenshot", KeyEvent.VK_END, 0, ANY) {
+			boolean act(UI ui) {
+				RootWidget.screenshot = true;
+				return true;
+			}
+		};
+		new KeyBinding("minimap", VIEW, "Fold the minimap", KeyEvent.VK_M, CTRL, SHIFT | ALT) {
+			boolean act(UI ui) {
+				if (ui.minimappanel == null)
+					return false;
+				ui.minimappanel.fbtn.click();
+				return true;
+			}
+		};
+
 		new KeyBinding("nightvision", TOGGLES, "Night vision", KeyEvent.VK_N, CTRL, SHIFT | ALT) {
 			boolean act(UI ui) {
 				Config.nightvision = !Config.nightvision;
@@ -288,6 +369,27 @@ public abstract class KeyBinding {
 		new KeyBinding("debugText", TOGGLES, "Debug text", KeyEvent.VK_D, CTRL, SHIFT | ALT) {
 			boolean act(UI ui) {
 				Config.showDebug = !Config.showDebug;
+				return true;
+			}
+		};
+
+		new KeyBinding("clearIgnored", DEBUG, "Clear the bots' ignore list", KeyEvent.VK_F9, SHIFT, CTRL | ALT) {
+			boolean act(UI ui) {
+				KerriUtils.clearOL();
+				return true;
+			}
+		};
+		new KeyBinding("botMessages", DEBUG, "Bot messages in the console", KeyEvent.VK_F11, SHIFT, CTRL | ALT) {
+			boolean act(UI ui) {
+				JSBotUtils.showDebugToConsole = !JSBotUtils.showDebugToConsole;
+				System.out.println("Debugging: " + JSBotUtils.showDebugToConsole);
+				return true;
+			}
+		};
+		new KeyBinding("menuActions", DEBUG, "Menu actions in the console", KeyEvent.VK_F12, SHIFT, CTRL | ALT) {
+			boolean act(UI ui) {
+				Config.mgridDebug = !Config.mgridDebug;
+				System.out.println("Action debugging: " + Config.mgridDebug);
 				return true;
 			}
 		};

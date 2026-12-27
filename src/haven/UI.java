@@ -336,8 +336,9 @@ public class UI {
 		}
 		if (keygrab == null) {
 			if (!root.keydown(ev)) {
-				if (KeyBinding.press(this, ev)) {	// first, so that a changed key wins over the built in ones
-					swallow = true;
+				KeyBinding bound = KeyBinding.press(this, ev);	// first, so that a changed key wins over the built in ones
+				if (bound != null) {
+					swallow = bound.swallows();
 				} else if (menugrid != null && Drink.isKey(ev)) {	// not while typing in the chat
 					swallow = true;
 					Drink.drink(this);

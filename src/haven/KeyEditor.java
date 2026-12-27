@@ -11,15 +11,11 @@ public class KeyEditor extends Widget {
 	/** Built-in keys that can not be changed yet, then the mouse. A null second part is a heading. */
 	private static final String[][] FIXED = {
 		{ "Keys not changeable yet", null },
-		{ "Alt+Q", "Crawl" }, { "Alt+W", "Walk" }, { "Alt+E", "Run" }, { "Alt+R", "Sprint" },
-		{ "Ctrl+T", "Character sheet" }, { "Ctrl+B", "Kin list" }, { "Ctrl+M", "Fold the minimap" },
+		{ "Ctrl+T", "Character sheet" }, { "Ctrl+B", "Kin list" },
 		{ "Ctrl+F", "Search all actions" }, { "~", "Drink" }, { "F", "Pick up closest herb/critter" },
-		{ "Home", "Recenter the camera" }, { "End", "Take a screenshot" },
-		{ "Enter", "Nearest object's menu" }, { "Alt+L", "Log out" }, { ":", "Console command" },
+		{ ":", "Console command" },
 		{ "Space", "Fold the bottom panel" }, { "Ctrl+Space", "Travel to your Village" },
 		{ "Shift+Space", "Travel to your Hearth Fire" },
-		{ "Shift+F9", "Clear the bots' ignore list" }, { "Shift+F11", "Bot messages in the console" },
-		{ "Shift+F12", "Menu actions in the console" },
 		{ "Mouse", null },
 		{ "Shift + left click ground", "Queue a walking point" },
 		{ "Ctrl+Shift + click", "Walk there, around things" },
