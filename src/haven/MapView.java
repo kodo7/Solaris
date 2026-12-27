@@ -1532,7 +1532,6 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 		}
 		ui.minimappanel.mm.shown = shown;
-		Alerts.endFrame();
 	}
 
 	private void drawtracking(GOut g) {

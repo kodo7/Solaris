@@ -15,7 +15,7 @@ public class Alerts {
 	private static final String[] KIN = { UNKNOWN, "player/green", RED, "player/blue", "player/teal", "player/yellow", "player/purple", "player/orange" };
 	private static final String COIN = "ND_MarioCoin.wav", HEADS_UP = "ND_YoHeadsUp.wav";
 	static final int MAX_VOLUME = 200, HUNGRY = 55;
-	private static final long FORGET_MS = 60000, AGAIN_MS = 1500;
+	private static final long AGAIN_MS = 1500;
 	static final String GIVEN = "alarmDefaults";		// the setting that says that DEFAULTS were put in once
 
 	/** What Hurricane has for the things of this game: key, sound, volume, on. (Its volume of 50 is our 100%.) */
@@ -70,13 +70,14 @@ public class Alerts {
 
 	/** What there is once per account. */
 	static class Mine {
-		final Map<Integer, Long> heard = new HashMap<Integer, Long>();	// object -> when it was last in view
 		boolean hungry = false;
 	}
 
 	private static final LinkedHashMap<String, Alarm> alarms = new LinkedHashMap<String, Alarm>();
 	private static final Alarm NONE = new Alarm("");
 	private static final Map<String, Alarm> found = new HashMap<String, Alarm>();	// picture names -> their alarm
+	/** The objects, animals and characters that rang already, until the client is closed. */
+	private static final Set<Integer> heard = new HashSet<Integer>();
 	private static final Map<String, Long> lastPlayed = new HashMap<String, Long>();
 	private static final Map<String, byte[]> clips = new HashMap<String, byte[]>();
 	private static final Map<String, Long> clipTimes = new HashMap<String, Long>();
@@ -276,7 +277,10 @@ public class Alerts {
 		}
 		if (a == NONE || (!a.dead && dead(all)))
 			return;
-		see(g.id, a);
+		if (!Config.isAlertOn)
+			return;
+		if (heard.add(g.id))
+			found(a);
 	}
 
 	private static boolean dead(String all) {
@@ -290,29 +294,20 @@ public class Alerts {
 	static synchronized void see(Gob g, KinInfo k) {
 		int group = (k != null && k.group >= 0 && k.group < KIN.length) ? k.group : 0;
 		Alarm a = alarms.get(group == 0 && k != null && (k.type & 2) != 0 ? VILLAGE : KIN[group]);
-		if (a != null && a.on)
-			see(g.id, a);
+		if (a == null || !a.on || !Config.isAlertOn)
+			return;
+		if (heard.add(g.id))
+			found(a);
 	}
 
-	/** Rings once for each object, and again when it comes back after a minute. */
-	private static void see(int id, Alarm a) {
+	/** Something that did not ring yet. */
+	private static void found(Alarm a) {
 		long now = System.currentTimeMillis();
-		Long last = Account.here().own(Mine.class).heard.put(id, now);
-		if (last != null && now - last < FORGET_MS)
-			return;
 		Long played = lastPlayed.get(a.key);
 		if (played != null && now - played < AGAIN_MS)		// a whole group of them
 			return;
 		lastPlayed.put(a.key, now);
 		play(a);
-	}
-
-	/** All that is in view was seen. */
-	static synchronized void endFrame() {
-		long now = System.currentTimeMillis();
-		for (Iterator<Long> i = Account.here().own(Mine.class).heard.values().iterator(); i.hasNext();)
-			if (now - i.next() >= FORGET_MS)
-				i.remove();
 	}
 
 	public static synchronized void ring(String key) {
