@@ -186,26 +186,31 @@ public class CharWnd extends Window {
 	}
 
 	class NAttr extends Attr {
-		Label lbl;
+		Label lbl, mod;
 
 		NAttr(String nm, int x, int y) {
 			super(nm);
 			this.lbl = new Label(new Coord(x, y), cattr, "0");
+			this.mod = new Label(new Coord(x + 30, y), cattr, "");
 			update();
 		}
 
+		/** The base value, and next to it the value with bonuses if that differs. */
+		void values(int base, int total) {
+			lbl.settext(Integer.toString(base));
+			lbl.setcolor(Color.WHITE);
+			mod.settext((total == base) ? "" : Integer.toString(total));
+			mod.setcolor((total > base) ? buff : debuff);
+			String tip = null;
+			if (total > base)
+				tip = String.format("%d + %d", base, total - base);
+			else if (total < base)
+				tip = String.format("%d - %d", base, base - total);
+			lbl.tooltip = mod.tooltip = tip;
+		}
+
 		public void update() {
-			lbl.settext(Integer.toString(attr.comp));
-			if (attr.comp < attr.base) {
-				lbl.setcolor(debuff);
-				lbl.tooltip = String.format("%d - %d", attr.base, attr.base - attr.comp);
-			} else if (attr.comp > attr.base) {
-				lbl.setcolor(buff);
-				lbl.tooltip = String.format("%d + %d", attr.base, attr.comp - attr.base);
-			} else {
-				lbl.setcolor(Color.WHITE);
-				lbl.tooltip = null;
-			}
+			values(attr.base, attr.comp);
 			if ((nm == "intel") && my().study != null) {
 				my().study.setattnlimit(attr.comp);
 			}
@@ -241,7 +246,7 @@ public class CharWnd extends Window {
 			super(nm, x, y);
 			tvalb = attr.base;
 			tvalc = attr.comp;
-			minus = new IButton(new Coord(x + 30, y), cattr,
+			minus = new IButton(new Coord(x + 60, y), cattr,
 					Resource.loadimg("gfx/hud/charsh/minusup"),
 					Resource.loadimg("gfx/hud/charsh/minusdown")) {
 				public void click() {
@@ -258,7 +263,7 @@ public class CharWnd extends Window {
 					return (true);
 				}
 			};
-			plus = new IButton(new Coord(x + 45, y), cattr,
+			plus = new IButton(new Coord(x + 75, y), cattr,
 					Resource.loadimg("gfx/hud/charsh/plusup"),
 					Resource.loadimg("gfx/hud/charsh/plusdown")) {
 				public void click() {
@@ -278,19 +283,12 @@ public class CharWnd extends Window {
 		}
 
 		void upd() {
-			lbl.settext(Integer.toString(tvalc));
+			values(tvalb, tvalc);
 			if (tvalb > attr.base) {
-				lbl.setcolor(new Color(128, 128, 255));
-				lbl.tooltip = String.format("%d", attr.base);
-			} else if (attr.comp > attr.base) {
-				lbl.setcolor(buff);
-				lbl.tooltip = String.format("%d + %d", attr.base, attr.comp - attr.base);
-			} else if (attr.comp < attr.base) {
-				lbl.setcolor(debuff);
-				lbl.tooltip = String.format("%d - %d", attr.base, attr.base - attr.comp);
-			} else {
-				lbl.setcolor(Color.WHITE);
-				lbl.tooltip = null;
+				Color raised = new Color(128, 128, 255);
+				lbl.setcolor(raised);
+				mod.setcolor(raised);
+				lbl.tooltip = mod.tooltip = String.format("%d", attr.base);
 			}
 			updexp();
 		}
@@ -956,10 +954,10 @@ public class CharWnd extends Window {
 	}
 
 	public CharWnd(Coord c, Widget parent, int studyid) {
-		super(c, new Coord(400, 355), parent, "Character Sheet");
+		super(c, new Coord(430, 355), parent, "Character Sheet");
 		ui.wnd_char = this;
 		int y;
-		cattr = new Widget(Coord.z, new Coord(400, 320), this);
+		cattr = new Widget(Coord.z, new Coord(430, 320), this);
 		new Label(new Coord(10, 10), cattr, "Base Attributes:");
 		y = 25;
 		baseval(y += 15, "str", "Strength");
