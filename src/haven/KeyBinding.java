@@ -274,6 +274,35 @@ public abstract class KeyBinding {
 		return ret;
 	}
 
+	/** A key the server answers to by its character. Moved elsewhere, it sends that character from there. */
+	private static final class ServerKey extends KeyBinding {
+		private final int sends;
+
+		ServerKey(String id, String name, int code, int mods, int sends) {
+			super(id, VIEW, name, code, mods, SHIFT);
+			this.sends = sends;
+		}
+
+		boolean act(UI ui) {
+			if (isDefault() || ui.slenhud == null)
+				return false;		// unchanged, the character does it by itself
+			ui.root.wdgmsg("gk", sends);
+			return true;
+		}
+
+		boolean whileTyping() {
+			return true;
+		}
+	}
+
+	/** Whether what the server does for this character has been moved to another key. */
+	static boolean replaced(char c) {
+		for (KeyBinding b : all.values())
+			if (b instanceof ServerKey && ((ServerKey) b).sends == c && !b.isDefault())
+				return true;
+		return false;
+	}
+
 	private static final String MOVEMENT = "Movement", ACTIONS = "Actions", VIEW = "Camera and windows",
 			TOGGLES = "Toggles", DEBUG = "Bots and debugging";
 	private static final int ANY = SHIFT | CTRL | ALT;
@@ -395,6 +424,9 @@ public abstract class KeyBinding {
 				return true;
 			}
 		};
+		new ServerKey("inventory", "Inventory", KeyEvent.VK_TAB, 0, 9);
+		new ServerKey("equipment", "Equipment", KeyEvent.VK_E, CTRL, 5);
+		new ServerKey("globalChat", "Global chat", KeyEvent.VK_C, CTRL, 3);
 		new KeyBinding("kin", VIEW, "Kin list", KeyEvent.VK_B, CTRL, SHIFT) {
 			boolean act(UI ui) {
 				BuddyWnd w = BuddyWnd.getInstance();

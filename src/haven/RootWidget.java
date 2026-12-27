@@ -58,7 +58,7 @@ public class RootWidget extends ConsoleHost {
 				new Profwnd(ui.slenhud, ui.mapview.mask.prof, "ILM prof");
 			} else if (key == ':' && KeyBinding.get("console").isDefault()) {
 				entercmd();
-			} else if (key != 0) {
+			} else if (key != 0 && !KeyBinding.replaced(key)) {
 				wdgmsg("gk", (int) key);
 			}
 		}
