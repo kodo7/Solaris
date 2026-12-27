@@ -205,22 +205,25 @@ public class Window extends Widget implements DTarget {
 		}
 	}
 
-	public void draw(GOut og) {
-		GOut g = og.reclip(tlo, wsz);
-
+	static void drawbg(GOut g, Coord sz) {
 		if (Config.customTheme) {
 			// Fill the background with the custom color from Config
 			g.chcolor(Config.uiColor); // Set the color
-			g.frect(new Coord(0, 0), wsz); // Fill the entire area with the color
+			g.frect(new Coord(0, 0), sz); // Fill the entire area with the color
 			g.chcolor(); // Reset the color
 		} else {
 			Coord bgc = new Coord();
-			for (bgc.y = 3; bgc.y < wsz.y - 6; bgc.y += bg.sz().y) {
-				for (bgc.x = 3; bgc.x < wsz.x - 6; bgc.x += bg.sz().x)
-					g.image(bg, bgc, new Coord(3, 3), wsz.add(new Coord(-6, -6)));
+			for (bgc.y = 3; bgc.y < sz.y - 6; bgc.y += bg.sz().y) {
+				for (bgc.x = 3; bgc.x < sz.x - 6; bgc.x += bg.sz().x)
+					g.image(bg, bgc, new Coord(3, 3), sz.add(new Coord(-6, -6)));
 			}
 		}
+	}
 
+	public void draw(GOut og) {
+		GOut g = og.reclip(tlo, wsz);
+
+		drawbg(g, wsz);
 		cdraw(og.reclip(xlate(Coord.z, true), sz));
 		wbox.draw(g, Coord.z, wsz);
 
