@@ -60,6 +60,7 @@ public class MenuGrid extends Window {
 	public ToolbarWnd functionbar;
 	public ToolbarWnd numpadbar;
 	public ToolbarWnd qwertypadbar;
+	private MainMenu mainmenu;
 	public HashMap<String, MenuElemetUseListener> listeners = new HashMap<String, MenuElemetUseListener>();
 	static final BufferedImage grip = Resource.loadimg("gfx/hud/gripbr");
 	static final Coord gzsz = new Coord(16, 17);
@@ -129,7 +130,7 @@ public class MenuGrid extends Window {
 		}
 		Collection<Resource> tobe = new HashSet<Resource>();
 		for (Resource r : all) {
-			if (r.layer(Resource.action).parent == p)
+			if (r.layer(Resource.action).parent == p && (mainmenu == null || !mainmenu.holds(r)))
 				tobe.add(r);
 		}
 		return (tobe.toArray(cp));
@@ -140,6 +141,8 @@ public class MenuGrid extends Window {
 		getSubResources(null);
 		ui.menugrid = this;
 		APXUtils.addMenu();
+		mainmenu = new MainMenu(this, APXUtils.my());
+		raise();
 		ToolbarWnd.loadBelts();
 		fbtn.visible = false;
 		cbtn.visible = false;
@@ -154,6 +157,19 @@ public class MenuGrid extends Window {
 			functionbar = new ToolbarWnd(new Coord(50, 300), ui.root, "toolbar2", BeltPages.base(1), KeyEvent.VK_F1, 12, new Coord(4, 10));
 			numpadbar = new ToolbarWnd(new Coord(100, 300), ui.root, "toolbar3", BeltPages.base(2), KeyEvent.VK_NUMPAD0, 10, new Coord(5, 10));
 			qwertypadbar = new ToolbarWnd(new Coord(150,300), ui.root, "toolbar4", BeltPages.base(3), KeyEvent.VK_Q);
+	}
+
+	/* The bar goes first, so that the "Menu" caption is drawn over it. */
+	public void raise() {
+		if (mainmenu != null)
+			mainmenu.raise();
+		super.raise();
+	}
+
+	public void destroy() {
+		if (mainmenu != null)
+			ui.destroy(mainmenu);
+		super.destroy();
 	}
 
 	private static Comparator<Resource> sorter = new Comparator<Resource>() {
@@ -195,7 +211,7 @@ public class MenuGrid extends Window {
 		}
 	}
 
-	private static Text rendertt(Resource res, boolean withpg) {
+	static Text rendertt(Resource res, boolean withpg) {
 		Resource.AButton ad = res.layer(Resource.action);
 		Resource.Pagina pg = res.layer(Resource.pagina);
 		String tt = ad.name;
@@ -534,6 +550,8 @@ public class MenuGrid extends Window {
 			return (true);
 		}
 		Resource r = hotmap.get(Character.toUpperCase(k));
+		if (r == null)
+			r = mainmenu.bykey(k);	// the open submenu's own letters come first
 		if (r != null) {
 			use(r);
 			return (true);
