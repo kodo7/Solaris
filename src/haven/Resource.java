@@ -210,8 +210,8 @@ public class Resource implements Comparable<Resource>, Prioritized,
 	public static Resource load(String name, int ver, int prio) {
 		Resource res;
 		if (name.startsWith(CustomMenu.menu_prefix)) {
-			synchronized (CustomMenu.pagina_cache) {
-				res = CustomMenu.pagina_cache.get(name);
+			synchronized (CustomMenu.cache()) {
+				res = CustomMenu.cache().get(name);
 			}
 			return res;
 		}

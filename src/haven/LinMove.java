@@ -27,6 +27,10 @@
 package haven;
 
 public class LinMove extends Moving {
+	private static volatile double rate = 1.1;		// how much longer than 60 ms the server takes for a step, learned
+	private final long began = System.currentTimeMillis();
+	private long toldAt = began;
+	private double told = 0;
 	Coord s, t;
 	int c;
 	double a;
@@ -47,6 +51,40 @@ public class LinMove extends Moving {
 		return(s.add(m));
 	}
 
+	/** Where it ends. */
+	public Coord end() {
+		return t;
+	}
+
+	/** Units in a millisecond. */
+	public double speed() {
+		return c <= 0 ? 0 : s.dist(t) / (c * 60 * rate);
+	}
+
+	/** How many milliseconds it still takes to the end. The drawn position is a bit behind this. */
+	public synchronized double left() {
+		return Math.max(0, (c - told) * 60 * rate - (System.currentTimeMillis() - toldAt));
+	}
+
+	/** Where it will be in so many milliseconds, 0 for now. */
+	public Coord in(double ms) {
+		double far = c <= 0 ? 1 : Math.max(0, Math.min(1, 1 - (left() - ms) / (c * 60 * rate)));
+		return new Coord((int) Math.round(s.x + (t.x - s.x) * far), (int) Math.round(s.y + (t.y - s.y) * far));
+	}
+
+	/** The server says that it is at step l of c now, or at the end. */
+	synchronized void tell(int l) {
+		if (l < 0 || l > c) l = c;
+		long now = System.currentTimeMillis();
+		double at = l < c ? l + 0.5 : l;				// it is somewhere in that step
+		if (l == c || Math.abs((c - at) * 60 * rate - left()) > 90) {
+			toldAt = now;
+			told = at;
+		}
+		double r = l < 15 ? 0 : (now - began) / (at * 60);
+		if (r > 0.85 && r < 1.4) rate += (r - rate) * 0.4;	// else it was stopped halfway
+	}
+
 	public Coord getr() {
 		return gob.rc;
 	}
@@ -60,6 +98,7 @@ public class LinMove extends Moving {
 	}
 	
 	public void setl(int l) {
+		tell(l);
 		double a = ((double)l) / ((double)c);
 		if(a > this.a)
 			this.a = a;

@@ -37,7 +37,14 @@ import java.util.List;
 import java.util.Map;
 
 public class BuddyWnd extends Window {
-	public static BuddyWnd instance;
+	/** What there is once per account. */
+	static class Mine {
+		BuddyWnd instance;
+	}
+
+	public static BuddyWnd getInstance() {
+		return Account.here().own(Mine.class).instance;
+	}
 	private List<Buddy> buddies = new ArrayList<Buddy>();
 	public Map<Integer, Buddy> idmap = new HashMap<Integer, Buddy>();
 	private BuddyList bl;
@@ -416,7 +423,7 @@ public class BuddyWnd extends Window {
 
 	public BuddyWnd(Coord c, Widget parent) {
 		super(c, new Coord(400, 370), parent, "Kin");
-		instance = this;
+		Account.here().own(Mine.class).instance = this;
 		bl = new BuddyList(new Coord(10, 5), new Coord(180, 280), this) {
 			public void changed(Buddy b) {
 				if (b != null)

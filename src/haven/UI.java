@@ -37,7 +37,7 @@ import union.JSBotUtils;
 
 public class UI {
 	
-	static public UI instance;
+	final Account account;
 	public RootWidget root;
 	public SlenHud slenhud;
 	public MenuGrid menugrid;
@@ -66,6 +66,8 @@ public class UI {
 	public boolean modshift, modctrl, modmeta, modsuper;
 	long lastevent = System.currentTimeMillis();
 	public Widget mouseon;
+	/** The item whose tooltip is on the screen, or null. */
+	public Item hoverItem;
 	public FSMan fsm;
 	public Console cons = new WidgetConsole();
 	private Collection<AfterDraw> afterdraws = null;
@@ -133,12 +135,18 @@ public class UI {
 	}
 
 	public UI(Coord sz, Session sess) {
-		instance = this;
+		account = Account.here();
+		account.ui = this;
 		root = new RootWidget(this, sz);
 		widgets.put(0, root);
 		rwidgets.put(root, 0);
 		this.sess = sess;
 		m_util = new addons.HavenUtil(this);
+	}
+
+	/** The one of the account this thread works for. (Scripts write UI.instance for it.) */
+	public static UI getInstance() {
+		return Account.here().ui;
 	}
 
 	public void setreceiver(Receiver rcvr) {
@@ -260,7 +268,12 @@ public class UI {
 		int id;
 		synchronized (this) {
 			if (!rwidgets.containsKey(sender)) return;
+			if (sender == root && msg.equals("gk") && args.length > 0 && Integer.valueOf(9).equals(args[0]) && Drink.showBag(this)) return;
 			id = rwidgets.get(sender);
+		}
+		if (msg.equals("act") && args.length == 2 && "theTrav".equals(args[0]) && "hearth".equals(args[1]) && mainview != null) {
+			Gob me = sess == null ? null : sess.glob.oc.getgob(mainview.playergob);
+			if (me != null) Account.here().travels(me.getr());
 		}
 		if (rcvr != null)
 			rcvr.rcvmsg(id, msg, args);
@@ -287,8 +300,12 @@ public class UI {
 		modmeta = (mod & (InputEvent.ALT_DOWN_MASK | InputEvent.ALT_GRAPH_DOWN_MASK)) != 0;
 	}
 
+	private boolean swallow = false;
+
 	public void type(KeyEvent ev) {
 		setmods(ev);
+		if (swallow)				// the character that belongs to that key
+			return;
 		if (keygrab == null) {
 			if (!root.type(ev.getKeyChar(), ev))
 				root.globtype(ev.getKeyChar(), ev);
@@ -299,9 +316,27 @@ public class UI {
 
 	public void keydown(KeyEvent ev) {
 		setmods(ev);
+		swallow = keygrab == null && menugrid != null && ActionSearch.isKey(ev);
+		if (swallow) {				// here, so that it also works while typing in the chat
+			ActionSearch.toggle(this);
+			return;
+		}
+		if (keygrab == null && ev.getKeyCode() == KeyEvent.VK_ESCAPE && (minimappanel != null && minimappanel.mm != null && minimappanel.mm.mark(false) || Errand.halt())) {
+			swallow = true;			// stopped walking, picking up or drinking; closes nothing
+			return;
+		}
 		if (keygrab == null) {
-			if (!root.keydown(ev))
-				root.globtype((char) 0, ev);
+			if (!root.keydown(ev)) {
+				if (menugrid != null && Drink.isKey(ev)) {	// not while typing in the chat
+					swallow = true;
+					Drink.drink(this);
+				} else if (menugrid != null && PickNearest.isKey(ev)) {
+					swallow = true;
+					PickNearest.press(this);
+				} else {
+					root.globtype((char) 0, ev);
+				}
+			}
 		} else {
 			keygrab.keydown(ev);
 		}
@@ -309,6 +344,7 @@ public class UI {
 
 	public void keyup(KeyEvent ev) {
 		setmods(ev);
+		PickNearest.release(ev);
 		if (keygrab == null)
 			root.keyup(ev);
 		else
@@ -340,6 +376,7 @@ public class UI {
 		if (mapview == null)
 			last_newwidget_time = System.currentTimeMillis();
 		root.update(dt);
+		Drink.tick(this);
 	}
 
 	public void mousedown(MouseEvent ev, Coord c, int button) {

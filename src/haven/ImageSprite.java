@@ -60,9 +60,9 @@ public abstract class ImageSprite extends Sprite {
 			} else {
 				g.image(img.tex(), sc().add(img.o));
 				if (Config.objectHighlighting) {
-					if (UI.instance == null || UI.instance.mapview == null)
+					if (UI.getInstance() == null || UI.getInstance().mapview == null)
 						return;
-					Gob mg = UI.instance.mapview.objectUnderMouse;
+					Gob mg = UI.getInstance().mapview.objectUnderMouse;
 					Gob og = (Gob) owner;
 					if ((mg != null) && (og != null) && (og.id == mg.id)) {
 						drawol(g, Color.RED);

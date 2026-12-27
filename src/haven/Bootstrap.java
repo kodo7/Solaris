@@ -36,6 +36,7 @@ public class Bootstrap implements UI.Receiver {
     Queue<Message> msgs = new LinkedList<Message>();
     String inituser = null;
     byte[] initcookie = null;
+    String notice = null;		// shown on the login screen
 	
     public static class Message {
 	int id;
@@ -148,6 +149,8 @@ public class Bootstrap implements UI.Receiver {
 	ui = hp.newui(null);
 	ui.setreceiver(this);
 	ui.bind(new LoginScreen(ui.root), 1);
+	if(notice != null)
+	    ui.uimsg(1, "error", notice);
 	String username;
 	boolean savepw = false;
 	Utils.setpref("password", "");
@@ -155,6 +158,10 @@ public class Bootstrap implements UI.Receiver {
 	if(Utils.getpref("savedtoken", "").length() == 64)
 	    token = Utils.hex2byte(Utils.getpref("savedtoken", null));
 	username = Utils.getpref("username", "");
+	if(Account.here().taken(username)) {	// that one is playing already, so this is for somebody else
+	    username = "";
+	    token = null;
+	}
 	String authserver = (Config.authserv == null)?address:Config.authserv;
 	retry: do {
 	    byte[] cookie;

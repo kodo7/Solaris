@@ -14,43 +14,51 @@ import union.jsbot.*;
 
 public class JSBotUtils {
 	// variables here
-	public static Glob glob = null;
+	/** What there is once per account. */
+	public static class Mine {
+		public Coord rectOffset;
+		public Coord rectSize;
+
+		/* Some Variables for scripts */
+		public volatile Img hourGlass = null;
+		public volatile int playerID = -1;
+		public volatile int playerStamina = 0;
+		public volatile int playerSHP = 0;
+		public volatile int playerHHP = 0;
+		public volatile int playerMHP = 0;
+		public volatile int playerHungry = 0;
+		public volatile int playerVillageAuthCurrent = 0;
+		public volatile int playerVillageAuthMax = 0;
+		public volatile int playerHappy = 0;
+		public volatile int playerTowards = 0;
+		public volatile boolean haveAggro = false;
+		/* End of vars for scripts */
+
+		public volatile Window lastCreatedWindow = null;
+		public ArrayList<IMeter> currentMeters = new ArrayList<IMeter>();
+	}
+
+	public static Mine my() {
+		return Account.here().own(Mine.class);
+	}
 
 	static int use_pf = 0;
-	public static Coord rectOffset;
-	public static Coord rectSize;
 	public static boolean sWarnings = true;
 
-	/* Some Variables for scripts */
-	public static Img hourGlass = null;
-	public static int playerID = -1;
-	public static int playerStamina = 0;
-	public static int playerSHP = 0;
-	public static int playerHHP = 0;
-	public static int playerMHP = 0;
-	public static int playerHungry = 0;
-	public static int playerVillageAuthCurrent = 0;
-	public static int playerVillageAuthMax = 0;
-	public static int playerHappy = 0;
-	public static int playerTowards = 0;
-	public static boolean haveAggro = false;
-	/* End of vars for scripts */
 	public static boolean showDebugToConsole = false; // for debugging, toggles
 														// by Shift+F11
-
-	public static Window lastCreatedWindow = null;
 
 	/* Remote Widget Handler */
 	public static void OnWidgetRecieve(Widget wdg, int id, String type) {
 		if (wdg instanceof IMeter) { // Stamina / SHP / HHP / Hungry
-			currentMeters.add((IMeter) wdg);
+			my().currentMeters.add((IMeter) wdg);
 		}
 		if (wdg instanceof Img) { // Hourgalss on
 			if (((Img) wdg).textureName.contains("gfx/hud/prog/"))
-				hourGlass = (Img) wdg;
+				my().hourGlass = (Img) wdg;
 		}
 		if (wdg instanceof Window) { // Last created window
-			lastCreatedWindow = (Window) wdg;
+			my().lastCreatedWindow = (Window) wdg;
 			if (((Window)wdg).cap.text.equals("Change Name")) {
 				@SuppressWarnings("unused")
 				Button btnGen = new Button(new Coord(210, 20), 35, wdg, "Gen") {
@@ -63,7 +71,7 @@ public class JSBotUtils {
 			}
 		}
 		if (wdg instanceof Fightview) { // Aggro
-			haveAggro = true;
+			my().haveAggro = true;
 		}
 		if (showDebugToConsole) {
 			System.out.println("Widget: " + wdg.getClass().toString()
@@ -75,13 +83,13 @@ public class JSBotUtils {
 	public static void OnWidgetRemove(Widget wdg, int id) {
 		if (wdg instanceof Img) { // Hourgalss off
 			if (((Img) wdg).textureName.contains("gfx/hud/prog/"))
-				hourGlass = null;
+				my().hourGlass = null;
 		}
 		if (wdg instanceof Fightview) { // Aggro
-			haveAggro = false;
+			my().haveAggro = false;
 		}
 		if(wdg instanceof Window) {
-			lastCreatedWindow = null;
+			my().lastCreatedWindow = null;
 		}
 	}
 
@@ -95,45 +103,44 @@ public class JSBotUtils {
 	/* End of remote widget handlers */
 
 	/* Meter Handlers */
-	public static ArrayList<IMeter> currentMeters = new ArrayList<IMeter>();
 
 	public static void updateMeters() {
-		for (IMeter meter : currentMeters) {
+		for (IMeter meter : my().currentMeters) {
 			if (meter.tooltip == null)
 				continue;
 			String meter_info = ((String) meter.tooltip).replaceAll(
 					"[^\\d/%]+", "");
 			if (meter.name.contains("nrj")) {
-				playerStamina = Integer.parseInt(meter_info.replace("%", ""));
+				my().playerStamina = Integer.parseInt(meter_info.replace("%", ""));
 				continue;
 			}
 			if (meter.name.contains("hp")) {
 				String[] hpbuf = meter_info.split("/");
-				playerSHP = Integer.parseInt(hpbuf[0]);
-				playerHHP = Integer.parseInt(hpbuf[1]);
-				playerMHP = Integer.parseInt(hpbuf[2]);
+				my().playerSHP = Integer.parseInt(hpbuf[0]);
+				my().playerHHP = Integer.parseInt(hpbuf[1]);
+				my().playerMHP = Integer.parseInt(hpbuf[2]);
 				continue;
 			}
 			if (meter.name.contains("hngr")) {
 				String[] buf = meter_info.split("%");
-				playerHungry = Integer.parseInt(buf[1]);
+				my().playerHungry = Integer.parseInt(buf[1]);
 				continue;
 			}
 			if (meter.name.contains("happy")) {
 				String[] buf = meter_info.split("%");
 				if (buf.length > 1) {
-					playerHappy = Integer.parseInt(buf[0]);
-					playerTowards = Integer.parseInt(buf[1]);
+					my().playerHappy = Integer.parseInt(buf[0]);
+					my().playerTowards = Integer.parseInt(buf[1]);
 				} else {
-					playerHappy = 0;
-					playerTowards = Integer.parseInt(buf[0]);
+					my().playerHappy = 0;
+					my().playerTowards = Integer.parseInt(buf[0]);
 				}
 				continue;
 			}
 			if (meter.name.contains("auth")) {
 				String[] buf = meter_info.split("/");
-				playerVillageAuthCurrent = Integer.parseInt(buf[0]);
-				playerVillageAuthMax = Integer.parseInt(buf[1]);
+				my().playerVillageAuthCurrent = Integer.parseInt(buf[0]);
+				my().playerVillageAuthMax = Integer.parseInt(buf[1]);
 				continue;
 			}
 		}
@@ -143,11 +150,11 @@ public class JSBotUtils {
 
 	// APX's new functions
 	public static JSWindow getWindow(String name) {
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(name)) {
-					return new JSWindow(UI.instance.getId(wdg));
+					return new JSWindow(UI.getInstance().getId(wdg));
 				}
 		}
 		return null;
@@ -155,11 +162,11 @@ public class JSBotUtils {
 
 	public static JSWindow[] getWindows(String name) {
 		ArrayList<JSWindow> windows = new ArrayList<JSWindow>();
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(name)) {
-					windows.add(new JSWindow(UI.instance.getId(wdg)));
+					windows.add(new JSWindow(UI.getInstance().getId(wdg)));
 				}
 		}
 		JSWindow[] a = new JSWindow[windows.size()];
@@ -170,10 +177,10 @@ public class JSBotUtils {
 
 	public static JSChat[] getChats() {
 		ArrayList<JSChat> chats = new ArrayList<JSChat>();
-		Widget root = (Widget) UI.instance.chat;
+		Widget root = (Widget) UI.getInstance().chat;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof ChatHW)
-				chats.add(new JSChat(UI.instance.getId(wdg)));
+				chats.add(new JSChat(UI.getInstance().getId(wdg)));
 		}
 		JSChat[] a = new JSChat[chats.size()];
 		for (int i = 0; i < chats.size(); i++)
@@ -186,7 +193,7 @@ public class JSBotUtils {
 	
 	// leaves party
 	public static void leaveParty() {
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Partyview) {
 				((Partyview)wdg).leaveParty();
@@ -197,7 +204,7 @@ public class JSBotUtils {
 
 	// buddy
 	public static boolean buddyAct(String charname, String action) {
-		Map<Integer, Buddy> bIDMap = BuddyWnd.instance.idmap;
+		Map<Integer, Buddy> bIDMap = BuddyWnd.getInstance().idmap;
 		if (bIDMap == null)
 			return false;
 		Set<Integer> keys = bIDMap.keySet();
@@ -205,7 +212,7 @@ public class JSBotUtils {
 			Buddy b = bIDMap.get(k);
 			if (b != null)
 				if (b.name.text.equals(charname)) {
-					BuddyWnd.instance.wdgmsg(action, k.intValue());
+					BuddyWnd.getInstance().wdgmsg(action, k.intValue());
 					break;
 				}
 		}
@@ -214,14 +221,14 @@ public class JSBotUtils {
 
 	// rendering
 	public static void setRenderMode(boolean val) {
-		Config.render_enable = val;
+		Account.here().render = val;
 	}
 
 	// return centre of screen
 	public static Coord getCenterScreenCoord() {
 		Coord sc, sz;
-		if (UI.instance.mainview != null) {
-			sz = UI.instance.mainview.sz;
+		if (UI.getInstance().mainview != null) {
+			sz = UI.getInstance().mainview.sz;
 			sc = new Coord((int) Math.round(Math.random() * 200 + sz.x / 2
 					- 100), (int) Math.round(Math.random() * 200 + sz.y / 2
 					- 100));
@@ -231,7 +238,7 @@ public class JSBotUtils {
 	}
 
 	public static JSBuff[] getBuffs() {
-		Set<Integer> buffs = UI.instance.sess.glob.buffs.keySet();
+		Set<Integer> buffs = UI.getInstance().sess.glob.buffs.keySet();
 		Object[] b = buffs.toArray();
 		JSBuff[] a = new JSBuff[b.length];
 		for (int i = 0; i < b.length; i++) {
@@ -243,7 +250,7 @@ public class JSBotUtils {
 
 	// logouts character from game
 	public static void logoutChar() {
-		UI.instance.sess.close();
+		UI.getInstance().sess.close();
 	}
 
 	// return tile type at given coords
@@ -252,83 +259,83 @@ public class JSBotUtils {
 		mC = mC.div(tileSize);
 		Coord tile = new Coord(x, y);
 		mC = mC.add(tile);
-		return UI.instance.mainview.getTileFix(mC);
+		return UI.getInstance().mainview.getTileFix(mC);
 	}
 	
 	public static int absTileType(int x, int y) {
-		return UI.instance.mainview.getTileFix(new Coord(x, y));
+		return UI.getInstance().mainview.getTileFix(new Coord(x, y));
 	}
 
 	// clicks at object with modifier
 	public static void doClick(int obj_id, int btn, int modflags) {
 		//Coord sc, sz, oc;
-		Gob o = glob.oc.getgob(obj_id);
+		Gob o = Glob.getInstance().oc.getgob(obj_id);
 		if (o == null)
 			return;
-		if (UI.instance.mainview != null) {
-			//Coord sz = UI.instance.mainview.sz;
+		if (UI.getInstance().mainview != null) {
+			//Coord sz = UI.getInstance().mainview.sz;
 			/*Coord sc = new Coord((int) Math.round(Math.random() * 200 + sz.x / 2
 					- 100), (int) Math.round(Math.random() * 200 + sz.y / 2
 					- 100));*/
 			Coord oc = o.position();
 
-			UI.instance.mainview.wdgmsg("click", new Coord(400, 300), oc, btn, modflags, obj_id,
+			UI.getInstance().mainview.wdgmsg("click", new Coord(400, 300), oc, btn, modflags, obj_id,
 					oc);
 		}
 	}
 
 	// clicks on the map by given btn with given modifer
 	public static void mapClick(int x, int y, int btn, int mod) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_click(x, y, btn, mod);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_click(x, y, btn, mod);
 	}
 
 	// moves with a given offset
 	public static void mapMoveStep(int x, int y) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_move_step(x, y);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_move_step(x, y);
 	}
 
 	// absolute coords
 	public static void mapAbsClick(int x, int y, int btn, int mod) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_abs_click(x, y, btn, mod);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_abs_click(x, y, btn, mod);
 	}
 
 	// moves to object with given offset from object
 	public static void mapMove(int objid, int x, int y) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_move(objid, new Coord(x, y));
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_move(objid, new Coord(x, y));
 	}
 
 	// RMB at 'ground' with KB modifier
 	public static void mapInteractClick(int x, int y, int mod) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_interact_click(x, y, mod);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_interact_click(x, y, mod);
 	}
 
 	// same shit, but clicks at object
 	public static void mapInteractClick(int objid, int mod) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_interact_click(objid, mod);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_interact_click(objid, mod);
 	}
 
 	// absolute
 	public static void mapAbsInteractClick(int x, int y, int mod) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_abs_interact_click(x, y, mod);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_abs_interact_click(x, y, mod);
 	}
 
 	// places bUI.instanceld at given coords (tiles)
 	public static void mapPlace(int x, int y, int btn, int mod) {
-		if (UI.instance.mainview != null)
-			UI.instance.mainview.map_place(x, y, btn, mod);
+		if (UI.getInstance().mainview != null)
+			UI.getInstance().mainview.map_place(x, y, btn, mod);
 	}
 
 	// block operates with players coords
 	public static Coord MyCoord() {
 		Gob pl;
-		if (((pl = glob.oc.getgob(playerID)) != null)) {
+		if (((pl = Glob.getInstance().oc.getgob(my().playerID)) != null)) {
 			return pl.position();
 		} else {
 			return new Coord(0, 0);
@@ -347,42 +354,42 @@ public class JSBotUtils {
 	public static void selectPopupMenuOpt(String OptName) {
 		if (!havePopupMenu())
 			return;
-		UI.instance.popupMenu.SelectOpt(OptName);
+		UI.getInstance().popupMenu.SelectOpt(OptName);
 	}
 
 	public static boolean havePopupMenu() {
-		return (UI.instance.popupMenu != null);
+		return (UI.getInstance().popupMenu != null);
 	}
 
 	public static boolean popupBtn(String txt) {
 		if (!havePopupMenu())
 			return false;
-		return UI.instance.popupMenu.haveOpt(txt);
+		return UI.getInstance().popupMenu.haveOpt(txt);
 	}
 	
 	public static void closePopup() {
 		if (havePopupMenu())
-			UI.instance.popupMenu.closeMenu();
+			UI.getInstance().popupMenu.closeMenu();
 	}
 
 	// sends action
 	public static void sendAction(String act_name) {
-		if (UI.instance.menugrid != null) {
-			UI.instance.menugrid.wdgmsg("act", act_name);
+		if (UI.getInstance().menugrid != null) {
+			UI.getInstance().menugrid.wdgmsg("act", act_name);
 		}
 	}
 
 	// duble action
 	public static void sendAction(String act_name, String act_name2) {
-		if (UI.instance.menugrid != null) {
-			UI.instance.menugrid.wdgmsg("act", new Object[] { act_name,
+		if (UI.getInstance().menugrid != null) {
+			UI.getInstance().menugrid.wdgmsg("act", new Object[] { act_name,
 					act_name2 });
 		}
 	}
 
 	// error messages
 	public static void slenPrint(String msg) {
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof SlenHud)
 				((SlenHud) wdg).error(msg);
@@ -391,20 +398,20 @@ public class JSBotUtils {
 
 	// opens different windows
 	public static void openInventory() {
-		UI.instance.root.wdgmsg("gk", 9);
+		UI.getInstance().root.wdgmsg("gk", 9);
 	}
 
 	public static void openEquipment() {
-		UI.instance.root.wdgmsg("gk", 5);
+		UI.getInstance().root.wdgmsg("gk", 5);
 	}
 
 	public static void openSheet() {
-		UI.instance.root.wdgmsg("gk", 20);
+		UI.getInstance().root.wdgmsg("gk", 20);
 	}
 
 	// true if window exist
 	public static boolean haveWindow(String name) {
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap != null
@@ -418,7 +425,7 @@ public class JSBotUtils {
 
 	// true if current cursor name == given name
 	public static boolean isCursorName(String cur) {
-		String[] sl = UI.instance.root.cursor.name.split("/");
+		String[] sl = UI.getInstance().root.cursor.name.split("/");
 		if (sl[sl.length - 1].equals(cur))
 			return true;
 		else
@@ -427,15 +434,15 @@ public class JSBotUtils {
 
 	// returns cursor name
 	public static String getCursorName() {
-		String[] sl = UI.instance.root.cursor.name.split("/");
+		String[] sl = UI.getInstance().root.cursor.name.split("/");
 		return sl[sl.length - 1]; // name
 	}
 
 	// returns full object name
 	public static String objectResName(int objId) {
 		String name = "";
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if (gob.id == objId) {
 					name = gob.resname();
 					break;
@@ -448,8 +455,8 @@ public class JSBotUtils {
 	// returns coords of given obj
 	public static Coord objCoords(int objId) {
 		Coord c = new Coord();
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if (gob.id == objId) {
 					c = gob.position();
 					break;
@@ -460,8 +467,8 @@ public class JSBotUtils {
 	}
 
 	public static boolean objIsPlayer(int objId) {
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if (gob.id == objId) {
 					Avatar ava = gob.getattr(Avatar.class);
 					if (ava != null) {
@@ -474,8 +481,8 @@ public class JSBotUtils {
 	}
 
 	public static boolean objIsSitting(int objId) {
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if (gob.id == objId) {
 					Layered lay = gob.getattr(Layered.class);
 					if (lay != null) {
@@ -493,8 +500,8 @@ public class JSBotUtils {
 	}
 
 	public static boolean objIsCarrying(int objId) {
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if (gob.id == objId) {
 					Layered lay = gob.getattr(Layered.class);
 					if (lay != null) {
@@ -521,8 +528,8 @@ public class JSBotUtils {
 		double min = radius;
 		Gob min_gob = null;
 
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				double len = gob.position().dist(my);
 				boolean m = ((name.length() > 0 && gob.resname().contains(name)) || name
 						.length() < 1);
@@ -542,8 +549,8 @@ public class JSBotUtils {
 		double min = radius;
 		Gob min_gob = null;
 
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				double len = gob.position().dist(abs);
 				boolean m = ((name.length() > 0 && gob.resname().contains(name)) || name
 						.length() < 1);
@@ -565,8 +572,8 @@ public class JSBotUtils {
 		double min = 5;
 		Gob min_gob = null;
 
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				double len = gob.position().dist(my);
 				boolean m = ((name.length() > 0 && gob.resname().contains(name)) || name
 						.length() < 1);
@@ -588,9 +595,9 @@ public class JSBotUtils {
 		double min = radius;
 		Gob min_gob = null;
 
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
-				if (gob.id == playerID)
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
+				if (gob.id == my().playerID)
 					continue;
 				double len = gob.position().dist(my);
 				if (len < min) {
@@ -619,8 +626,8 @@ public class JSBotUtils {
 		myCurrentCoord = myCurrentCoord.add(objectOffset); // making offset
 															// point
 		double minRadius = radius; // find rad
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				double objectDistance = gob.position().dist(myCurrentCoord) / 11; // currently
 																					// with
 																					// offset
@@ -643,21 +650,21 @@ public class JSBotUtils {
 
 	// drops object from hand
 	public static void dropObj(int m) {
-		UI.instance.mainview.drop_thing(m);
+		UI.getInstance().mainview.drop_thing(m);
 	}
 
 	// at hands
 	public static JSItem getItemDrag() {
-		for (Widget wdg = UI.instance.root.child; wdg != null; wdg = wdg.next) {
+		for (Widget wdg = UI.getInstance().root.child; wdg != null; wdg = wdg.next) {
 			if ((wdg instanceof Item) && (((Item) wdg).isDragging))
-				return (new JSItem(UI.instance.getId(wdg)));
+				return (new JSItem(UI.getInstance().getId(wdg)));
 		}
 		return null;
 	}
 
 	// true if smth is dragging
 	public static boolean isDragging() {
-		for (Widget wdg = UI.instance.root.child; wdg != null; wdg = wdg.next) {
+		for (Widget wdg = UI.getInstance().root.child; wdg != null; wdg = wdg.next) {
 			if ((wdg instanceof Item) && (((Item) wdg).isDragging))
 				return true;
 		}
@@ -666,9 +673,9 @@ public class JSBotUtils {
 	
 	public static JSInventory getStudy() {
 		//if (CharWnd.Study.getInventory() != null)
-		for (Widget wdg = CharWnd.study.child; wdg != null; wdg = wdg.next) {
+		for (Widget wdg = CharWnd.my().study.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Inventory)
-				return new JSInventory(UI.instance.getId(wdg));
+				return new JSInventory(UI.getInstance().getId(wdg));
 		}
 		return null;
 	}
@@ -681,7 +688,7 @@ public class JSBotUtils {
 		if (type < 0 || type > 2)
 			return "";
 		int boxPos = 0;
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(wnd))
@@ -711,7 +718,7 @@ public class JSBotUtils {
 			pos = 1;
 		ArrayList<Img> empty = new ArrayList<Img>();
 		ArrayList<Img> full  = new ArrayList<Img>();
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(wnd))
@@ -743,7 +750,7 @@ public class JSBotUtils {
 	
 	public static int windowImgs(String wnd, boolean free) {
 		int cnt = 0;
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(wnd))
@@ -768,7 +775,7 @@ public class JSBotUtils {
 			pos = 1;
 		ArrayList<Img> empty = new ArrayList<Img>();
 		ArrayList<Img> full  = new ArrayList<Img>();
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(wnd))
@@ -804,7 +811,7 @@ public class JSBotUtils {
 		if (type != 0 && type != 1 && type != 2)
 			return;
 		int bPos = 0;
-		Widget root = UI.instance.root;
+		Widget root = UI.getInstance().root;
 		for (Widget wdg = root.child; wdg != null; wdg = wdg.next) {
 			if (wdg instanceof Window)
 				if (((Window) wdg).cap.text.equals(wnd))
@@ -830,8 +837,8 @@ public class JSBotUtils {
 
 	// true if given craft wnd is ready
 	public static boolean checkCraft(String wnd) {
-		if (UI.instance.make_window != null)
-			return (UI.instance.make_window.is_ready && UI.instance.make_window.craft_name
+		if (UI.getInstance().make_window != null)
+			return (UI.getInstance().make_window.is_ready && UI.getInstance().make_window.craft_name
 					.equals(wnd)) ? true : false;
 		else
 			return false;
@@ -839,15 +846,15 @@ public class JSBotUtils {
 
 	// crafts item
 	public static void craftItem(int all) {
-		if (UI.instance.make_window != null)
-			UI.instance.wdgmsg(UI.instance.make_window, "make", all);
+		if (UI.getInstance().make_window != null)
+			UI.getInstance().wdgmsg(UI.getInstance().make_window, "make", all);
 	}
 
 	// returns object binary data
 	public static int getObjectBlob(int id, int index) {
 		int r = 0;
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if (gob.id == id) {
 					r = gob.GetBlob(index);
 					break;
@@ -860,7 +867,7 @@ public class JSBotUtils {
 	// operates with speedget
 	public static int getSpeed() {
 		try {
-			return UI.instance.speedget.getspeed();
+			return UI.getInstance().speedget.getspeed();
 		} catch (Exception e) {
 			return 0;
 		}
@@ -868,7 +875,7 @@ public class JSBotUtils {
 
 	public static int setSpeed(int speed) {
 		try {
-			UI.instance.speedget.setspeed(speed);
+			UI.getInstance().speedget.setspeed(speed);
 			return 1;
 		} catch (Exception e) {
 			return 0;
@@ -877,7 +884,7 @@ public class JSBotUtils {
 
 	// true if player moving
 	public static boolean isMoving() {
-		Gob me = UI.instance.mainview.glob.oc.getgob(playerID);
+		Gob me = UI.getInstance().mainview.glob.oc.getgob(my().playerID);
 		Moving m = me.getattr(Moving.class);
 		if (m == null)
 			return false;
@@ -887,7 +894,7 @@ public class JSBotUtils {
 
 	// true if moving
 	public static boolean isMoving(int gob) {
-		Gob me = UI.instance.mainview.glob.oc.getgob(gob);
+		Gob me = UI.getInstance().mainview.glob.oc.getgob(gob);
 		Moving m = me.getattr(Moving.class);
 		if (m == null)
 			return false;
@@ -897,7 +904,7 @@ public class JSBotUtils {
 
 	// dragging at hand
 	public static boolean haveDragItem() {
-		for (Widget wdg = UI.instance.root.child; wdg != null; wdg = wdg.next) {
+		for (Widget wdg = UI.getInstance().root.child; wdg != null; wdg = wdg.next) {
 			if ((wdg instanceof Item) && (((Item) wdg).isDragging))
 				return true;
 		}
@@ -906,15 +913,15 @@ public class JSBotUtils {
 
 	// true if craft wnd is ready
 	public static boolean isCraftReady() {
-		if (UI.instance.make_window != null)
-			return UI.instance.make_window.is_ready ? true : false;
+		if (UI.getInstance().make_window != null)
+			return UI.getInstance().make_window.is_ready ? true : false;
 		return false;
 	}
 
 	// returns object health
 	public static int getObjectHealth(int objid) {
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc)
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc)
 				if (gob.id == objid)
 					return gob.getHealth();
 		}
@@ -923,11 +930,11 @@ public class JSBotUtils {
 
 	/* Other */
 	public static boolean haveHourGlass() {
-		return (hourGlass != null);
+		return (my().hourGlass != null);
 	}
 	
 	public static int getProgress() {
-		Img prog = hourGlass;
+		Img prog = my().hourGlass;
 		if (prog == null) {
 			return -1;
 		}
@@ -936,16 +943,16 @@ public class JSBotUtils {
 	}
 	
 	public static void forfeit() {
-		if (UI.instance.wnd_char != null) {
-			UI.instance.wnd_char.wdgmsg("forfeit", 0);
+		if (UI.getInstance().wnd_char != null) {
+			UI.getInstance().wnd_char.wdgmsg("forfeit", 0);
 		}
 	}
 	
 	public static String get_wish(int i) {
-		if (i > 2 || UI.instance.wnd_char.ancw == null || UI.instance.wnd_char.ancw.wishes[i] == null) {
+		if (i > 2 || UI.getInstance().wnd_char.ancw == null || UI.getInstance().wnd_char.ancw.wishes[i] == null) {
 			return "";
 		} else {
-			for (Widget it = UI.instance.wnd_char.ancw.wishes[i].child; it != null; it = it.next) {
+			for (Widget it = UI.getInstance().wnd_char.ancw.wishes[i].child; it != null; it = it.next) {
 				if (it instanceof Item) {
 					Item buf = (Item) it;
 					return buf.GetResName();
@@ -956,27 +963,27 @@ public class JSBotUtils {
 	}
 	
 	public static int get_numen() {
-		if (UI.instance.wnd_char.ancw == null || UI.instance.wnd_char.ancw.numen == null) {
+		if (UI.getInstance().wnd_char.ancw == null || UI.getInstance().wnd_char.ancw.numen == null) {
 			return -1;
 		}
-		return Integer.parseInt(UI.instance.wnd_char.ancw.numen.text);
+		return Integer.parseInt(UI.getInstance().wnd_char.ancw.numen.text);
 	}
 	
 	public static int get_belief(String name) {
-		if (UI.instance.wnd_char.beliefs == null)
+		if (UI.getInstance().wnd_char.beliefs == null)
 			return -255;
-		if (UI.instance.wnd_char.beliefs.get(name) != null) {
-			CharWnd.Belief b = UI.instance.wnd_char.beliefs.get(name);
+		if (UI.getInstance().wnd_char.beliefs.get(name) != null) {
+			CharWnd.Belief b = UI.getInstance().wnd_char.beliefs.get(name);
 			return b.getval();
 		} else
 			return -255;
 	}
 
 	public static boolean buy_belief(String name, int val) {
-		if (UI.instance.wnd_char.beliefs == null)
+		if (UI.getInstance().wnd_char.beliefs == null)
 			return false;
-		if (UI.instance.wnd_char.beliefs.get(name) != null) {
-			CharWnd.Belief b = UI.instance.wnd_char.beliefs.get(name);
+		if (UI.getInstance().wnd_char.beliefs.get(name) != null) {
+			CharWnd.Belief b = UI.getInstance().wnd_char.beliefs.get(name);
 			b.buy(val);
 			return true;
 		} else
@@ -984,7 +991,7 @@ public class JSBotUtils {
 	}
 
 	public static Gob getPlayerSelf() {
-		return glob.oc.getgob(playerID);
+		return Glob.getInstance().oc.getgob(my().playerID);
 	}
 
 	public static boolean inTheHouse() {
@@ -997,12 +1004,12 @@ public class JSBotUtils {
 	}
 	
 	public static void drawGroundRect(Coord offset, Coord size) {
-		rectOffset = offset;
-		rectSize = size;
+		my().rectOffset = offset;
+		my().rectSize = size;
 	}
 	
 	public static boolean haveCharlist() {
-		if(Charlist.instance != null)
+		if(Charlist.getInstance() != null)
 			return true;
 		else
 			return false;
@@ -1025,7 +1032,7 @@ public class JSBotUtils {
 	
 	public static Coord[] areaSelector(Coord wpos) {
 		final Coord [] ret = new Coord[4];
-		new MapMod(wpos, UI.instance.root){
+		new MapMod(wpos, UI.getInstance().root){
 			// I like Java for this shit 
 			public void wdgmsg(Widget sender, String msg, Object... args) {
 				if (sender == accept) {
@@ -1048,8 +1055,8 @@ public class JSBotUtils {
 		if(blob < 0) blob = 0;
 		ArrayList<Integer> objects = new ArrayList<Integer>();
 		Coord bottomRight = new Coord(abs.add(size.mul(11)));
-		synchronized (glob.oc) {
-			for (Gob gob : glob.oc) {
+		synchronized (Glob.getInstance().oc) {
+			for (Gob gob : Glob.getInstance().oc) {
 				if(gob.GetBlob(0) == blob){
 					Coord gc = gob.position();
 					if(gc.x >= abs.x && gc.y >= abs.y &&
@@ -1071,15 +1078,15 @@ public class JSBotUtils {
 	}
 	
 	public static boolean haveParty() {
-		return glob.party.memb.size() > 1;
+		return Glob.getInstance().party.memb.size() > 1;
 	}
 	
 	public static String[] getFepList() {
-		return CharWnd.foodm.getElsNames();
+		return CharWnd.my().foodm.getElsNames();
 	}
 	
 	public static double getFepByName(String id) {
-		return CharWnd.foodm.getFepValue(id);
+		return CharWnd.my().foodm.getFepValue(id);
 	}
 	
 	public static int getMaxStatValue() {
@@ -1095,6 +1102,6 @@ public class JSBotUtils {
 	}
 	
 	public static double getCurrentFepCap() {
-		return ((double) CharWnd.foodm.getCap() / 10);
+		return ((double) CharWnd.my().foodm.getCap() / 10);
 	}
 }

@@ -1,6 +1,9 @@
 package union;
 
+import java.util.Collections;
+import java.util.Map;
 import java.util.TreeMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import union.jsbot.JSGUI_Button;
 import union.jsbot.JSGUI_CheckBox;
@@ -11,8 +14,8 @@ import union.jsbot.JSGUI_Window;
 import haven.*;
 
 public class JSGUI {
-	private static TreeMap<Integer, Widget> local_widgets = new TreeMap<Integer, Widget>();
-	private static int local_index = 0;
+	private static final Map<Integer, Widget> local_widgets = Collections.synchronizedMap(new TreeMap<Integer, Widget>());
+	private static final AtomicInteger last_index = new AtomicInteger();	// bots of several accounts count here at the same time
 	
 	public static abstract class JSGUI_Widget {
 		protected int wdgid;
@@ -34,47 +37,47 @@ public class JSGUI {
 		}
 		
 		public void destroy() {
-			synchronized (UI.instance) { wdg().destroyAll(); }
+			synchronized (UI.getInstance()) { wdg().destroyAll(); }
 			local_widgets.remove(wdgid);
 		}
 	}
 	
 	public static JSGUI_Window createWindow(Coord pos, Coord size, String caption) {
-		local_index++;
+		int local_index = last_index.incrementAndGet();
 		Window wnd;
-		synchronized (UI.instance) { wnd = new Window(pos, size, UI.instance.root, caption); }
+		synchronized (UI.getInstance()) { wnd = new Window(pos, size, UI.getInstance().root, caption); }
 		local_widgets.put(local_index, wnd);
 		return new JSGUI_Window(local_index);	
 	}
 	
 	public static JSGUI_Button createButton(JSGUI_Widget parent, Coord pos, int width, String text) {
-		local_index++;
+		int local_index = last_index.incrementAndGet();
 		Button btn;
-		synchronized (UI.instance) { btn = new Button(pos, width, parent.wdg(), text); }
+		synchronized (UI.getInstance()) { btn = new Button(pos, width, parent.wdg(), text); }
 		local_widgets.put(local_index, btn);
 		return new JSGUI_Button(local_index);	
 	}
 	
 	public static JSGUI_Label createLabel(JSGUI_Widget parent, Coord pos, String text) {
-		local_index++;
+		int local_index = last_index.incrementAndGet();
 		Label lbl;
-		synchronized (UI.instance) { lbl = new Label(pos, parent.wdg(), text); }
+		synchronized (UI.getInstance()) { lbl = new Label(pos, parent.wdg(), text); }
 		local_widgets.put(local_index, lbl);
 		return new JSGUI_Label(local_index);	
 	}
 	
 	public static JSGUI_TextEntry createEntry(JSGUI_Widget parent, Coord pos, Coord size, String deftext) {
-		local_index++;
+		int local_index = last_index.incrementAndGet();
 		TextEntry entry;
-		synchronized (UI.instance) { entry = new TextEntry(pos, size, parent.wdg(), deftext); }
+		synchronized (UI.getInstance()) { entry = new TextEntry(pos, size, parent.wdg(), deftext); }
 		local_widgets.put(local_index, entry);
 		return new JSGUI_TextEntry(local_index);
 	}
 	
 	public static JSGUI_CheckBox createBox(JSGUI_Widget parent, Coord pos, String text) {
-		local_index++;
+		int local_index = last_index.incrementAndGet();
 		CheckBox cbox;
-		synchronized (UI.instance) { cbox = new CheckBox(pos, parent.wdg(), text); }
+		synchronized (UI.getInstance()) { cbox = new CheckBox(pos, parent.wdg(), text); }
 		local_widgets.put(local_index, cbox);
 		return new JSGUI_CheckBox(local_index);
 	}

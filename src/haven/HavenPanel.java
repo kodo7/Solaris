@@ -51,7 +51,8 @@ import javax.media.opengl.GLException;
 
 @SuppressWarnings("serial")
 public class HavenPanel extends GLCanvas implements Runnable {
-	UI ui;
+	UI ui;			// the one on the screen, of that account
+	private Account account;
 	boolean inited = false, rdr = false;
 	int w, h;
 	public long fd = 20, fps = 0;
@@ -126,7 +127,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 
 	public void init() {
 		setFocusTraversalKeysEnabled(false);
-		ui = new UI(new Coord(w, h), null);
+		ui = newui(null);
 		addKeyListener(new KeyAdapter() {
 			public void keyTyped(KeyEvent e) {
 				checkfs();
@@ -238,10 +239,12 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		ui.fsm = this.fsm;
 	}
 
+	/** A new screen for the account of this thread. */
 	UI newui(Session sess) {
-		ui = new UI(new Coord(w, h), sess);
+		UI ui = new UI(new Coord(w, h), sess);
 		ui.root.gprof = prof;
 		ui.fsm = this.fsm;
+		ui.account.screen = ui;
 		return (ui);
 	}
 
@@ -259,13 +262,28 @@ public class HavenPanel extends GLCanvas implements Runnable {
 
 	long last_tick = 0;
 
+	/** This can come on another thread than run(). */
 	void redraw(GL gl) {
+		Account was = Account.bind(account);
+		try {
+			redraw2(gl);
+		} finally {
+			Account.bind(was);
+		}
+	}
+
+	private void redraw2(GL gl) {
 		GOut g = new GOut(gl, getContext(), MainFrame.getInnerSize());
 		long dt = System.currentTimeMillis() - last_tick;
 		last_tick = System.currentTimeMillis();
 		synchronized (ui) {
 			ui.update(dt);
 		}
+		Account.tickOthers(dt);
+		gl.glMatrixMode(GL.GL_PROJECTION);
+		gl.glLoadIdentity();
+		gl.glOrtho(0, getWidth(), getHeight(), 0, -1, 1);
+		Account.drawOthers(g);
 		gl.glMatrixMode(GL.GL_PROJECTION);
 		gl.glLoadIdentity();
 		gl.glOrtho(0, getWidth(), 0, getHeight(), -1, 1);
@@ -290,7 +308,9 @@ public class HavenPanel extends GLCanvas implements Runnable {
 			g.atext("FPS: " + fps, new Coord(10, 545), 0, 1);
 		}
 
-		Object tooltip = ui.root.tooltip(mousepos, true);
+		AccountBar.draw(g);
+		ui.hoverItem = null;		// its tooltip() sets it
+		Object tooltip = AccountBar.over(mousepos) ? AccountBar.tooltip(mousepos) : ui.root.tooltip(mousepos, true);
 		Tex tt = null;
 		if (tooltip != null) {
 			if (tooltip instanceof Text) {
@@ -335,13 +355,31 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		}
 	}
 
+	/** Does this mouse event belong to the portraits? */
+	private boolean bar(MouseEvent me) {
+		Coord c = new Coord(me.getX(), me.getY());
+		if (me.getID() == MouseEvent.MOUSE_PRESSED)
+			return AccountBar.mousedown(c, me.getButton());
+		if (me.getID() == MouseEvent.MOUSE_RELEASED)
+			return AccountBar.mouseup(c, me.getButton());
+		if (me.getID() == MouseEvent.MOUSE_MOVED || me.getID() == MouseEvent.MOUSE_DRAGGED) {
+			if (AccountBar.mousemove(c)) {
+				mousepos = c;
+				return true;
+			}
+		}
+		return false;
+	}
+
 	void dispatch() {
 		synchronized (events) {
 			InputEvent e = null;
-			while ((e = events.poll()) != null) {
+			while (account == Account.shown() && (e = events.poll()) != null) {	// the rest is for the other one
 				if (e instanceof MouseEvent) {
 					MouseEvent me = (MouseEvent) e;
-					if (me.getID() == MouseEvent.MOUSE_PRESSED) {
+					if (bar(me)) {
+						// not for the session
+					} else if (me.getID() == MouseEvent.MOUSE_PRESSED) {
 						ui.mousedown(me, new Coord(me.getX(), me.getY()),
 								me.getButton());
 					} else if (me.getID() == MouseEvent.MOUSE_RELEASED) {
@@ -396,6 +434,12 @@ public class HavenPanel extends GLCanvas implements Runnable {
 				fd = 1000 / (background() ? Config.BG_FPS : Config.FPS);
 				if (Config.profile)
 					curf = prof.new Frame();
+				Account next = Account.shown();
+				if (next.screen != null || account == null) {	// a new one needs a moment until there is something to show
+					account = next;
+					if (next.screen != null) ui = next.screen;
+				}
+				Account.bind(account);
 				synchronized (ui) {
 					if (ui.sess != null)
 						ui.sess.glob.oc.ctick();

@@ -274,6 +274,12 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.showCropStages;
+	    (new CheckBox(new Coord(220, 450), tab, "Show Total Damage Over Heads") {
+		public void changed(boolean val) {
+		    Config.showDamage = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.showDamage;
 
 	    heading(new Coord(10, 425), tab, "Pathfinder");
 	    (new CheckBox(new Coord(10, 435), tab, "Draw Pathfinder Path") {
@@ -740,9 +746,65 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.landMemo;
+	    heading(new Coord(260, 160), tab, "Auras");
+	    (new CheckBox(new Coord(260, 170), tab, "Ladybugs, Silkmoths, Dragonflies") {
+		public void changed(boolean val) {
+		    Config.critterAuras = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.critterAuras;
+	    (new CheckBox(new Coord(260, 195), tab, "Right Click Critter And Herb Auras") {
+		public void changed(boolean val) {
+		    Config.clickAuras = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.clickAuras;
 	    new Label(new Coord(30, 280), tab, "Space Hearthing: Space travels to your Hearth Fire, Shift+Space folds the panel.");
 	    new Label(new Coord(30, 295), tab, "Ctrl Lift: Ctrl + right click an object to lift it.");
 	    new Label(new Coord(30, 310), tab, "Land Memorizing off: Ctrl + right click on land is a plain right click.");
+	    heading(new Coord(10, 345), tab, "Helpers");
+	    (new CheckBox(new Coord(10, 355), tab, "Click The Minimap To Walk There") {
+		public void changed(boolean val) {
+		    Config.mapWalk = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.mapWalk;
+	    (new CheckBox(new Coord(10, 380), tab, "Drink By Itself When Stamina Is Low") {
+		public void changed(boolean val) {
+		    Config.autoDrink = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.autoDrink;
+	    (new CheckBox(new Coord(10, 405), tab, "Take The Only Option Of A Menu Right Away") {
+		public void changed(boolean val) {
+		    Config.autoMenu = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.autoMenu;
+	    new Label(new Coord(10, 437), tab, "Menu options to take right away, for example: Pick, Harvest");
+	    new TextEntry(new Coord(10, 453), new Coord(380, 20), tab, Config.autoOptions) {
+		public boolean type(char c, java.awt.event.KeyEvent ev) {
+		    boolean ret = super.type(c, ev);
+		    keep();
+		    return ret;
+		}
+
+		public boolean keydown(java.awt.event.KeyEvent ev) {
+		    boolean ret = super.keydown(ev);
+		    keep();
+		    return ret;
+		}
+
+		private void keep() {
+		    if (!text.equals(Config.autoOptions)) {
+			Config.autoOptions = text;
+			Config.saveOptions();
+		    }
+		}
+	    };
+	    new Label(new Coord(30, 480), tab, "Minimap off: only Ctrl + click walks there. Esc or a click in the world stops the walk.");
+	    new Label(new Coord(30, 494), tab, "Drinking: below 40% stamina, while you stand still and nothing else is going on.");
+	    new Label(new Coord(30, 508), tab, "Menus: hold Shift while you right click to see the menu anyway.");
 	}
 
 	{
@@ -750,7 +812,8 @@ public class OptWnd extends Window {
 	    String[][] keyboard = {
 		{ "Alt+Q", "Crawl" }, { "Alt+W", "Walk" }, { "Alt+E", "Run" }, { "Alt+R", "Sprint" },
 		{ "Ctrl+T", "Character sheet" }, { "Ctrl+B", "Kin list" }, { "Ctrl+M", "Fold the minimap" },
-		{ "Ctrl+F, Home", "Recenter the camera" }, { "End", "Take a screenshot" },
+		{ "Ctrl+F", "Search all actions" }, { "~", "Drink" }, { "F", "Pick up closest herb/critter" },
+		{ "Home", "Recenter the camera" }, { "End", "Take a screenshot" },
 		{ "Enter", "Nearest object's menu" }, { "Ctrl+N", "Night vision" }, { "Ctrl+G", "Ground grid" },
 		{ "Ctrl+X", "X-ray (outlines only)" }, { "Ctrl+H", "Hide objects (Hide tab)" },
 		{ "Ctrl+A", "Portrait, meters, buffs" }, { "Ctrl+Y", "Stop drawing the world" },
@@ -764,14 +827,16 @@ public class OptWnd extends Window {
 	    for (String[] k : keyboard) {
 		keyLabel(new Coord(10, ky), tab, k[0]);
 		new Label(new Coord(95, ky), tab, k[1]);
-		ky += 17;
+		ky += 16;
 	    }
 	    String[][] other = {
 		{ "Mouse", null },
 		{ "Shift + left click ground", "Queue a walking point" },
 		{ "Ctrl+Shift + click", "Walk there, around things" },
 		{ "Ctrl + pick a menu option", "Walk to it around things first" },
-		{ "Ctrl + click minimap", "Walk there (drag: move the map)" },
+		{ "Shift + right click ground item", "Pick up all of that kind" },
+		{ "Click minimap", "Walk there (drag: move, wheel: zoom)" },
+		{ "Right click minimap", "Use what is there, change a marker" },
 		{ "Middle mouse drag", "Move the camera (some cameras)" },
 		{ "Ctrl+Alt + left click object", "Bots ignore it" },
 		{ "Items", null },
@@ -786,14 +851,14 @@ public class OptWnd extends Window {
 	    int oy = 30;
 	    for (String[] k : other) {
 		if (k[1] == null) {
-		    if (oy > 30) oy += 8;
+		    if (oy > 30) oy += 4;
 		    heading(new Coord(260, oy), tab, k[0]);
-		    oy += 20;
+		    oy += 18;
 		    continue;
 		}
 		keyLabel(new Coord(260, oy), tab, k[0]);
 		new Label(new Coord(270, oy + 14), tab, k[1]);
-		oy += 32;
+		oy += 29;
 	    }
 	}
 

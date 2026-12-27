@@ -55,7 +55,7 @@ public class ChatHW extends HWindow {
 	}
 
 	public ChatHW(Widget parent, String title, boolean closable) {
-		super((Widget) UI.instance.chat, title, closable);
+		super((Widget) UI.getInstance().chat, title, closable);
 		in = new TextEntry(new Coord(0, sz.y - 20), new Coord(sz.x, 20), this,
 				"");
 		in.canactivate = true;

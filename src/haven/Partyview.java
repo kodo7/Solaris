@@ -38,7 +38,14 @@ public class Partyview extends Widget {
 	Member ol = null;
 	Map<Member, Avaview> avs = new HashMap<Member, Avaview>();
 	Button leave = null;
-	public static Partyview instace;
+	/** What there is once per account. */
+	static class Mine {
+		Partyview instance;
+	}
+
+	public static Partyview getInstance() {
+		return Account.here().own(Mine.class).instance;
+	}
 
 	static {
 		Widget.addtype("pv", new WidgetFactory() {
@@ -51,7 +58,7 @@ public class Partyview extends Widget {
 	Partyview(Coord c, Widget parent, int ign) {
 		super(c, new Coord(84, 140), parent);
 		this.ign = ign;
-		instace = this;
+		Account.here().own(Mine.class).instance = this;
 		update();
 	}
 

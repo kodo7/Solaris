@@ -23,8 +23,8 @@ public class JSGob {
 	 * @return true если объект в пати с вами
 	 */
 	public boolean isInParty() {
-		synchronized (JSBotUtils.glob.party.memb) {
-			for (Party.Member m : JSBotUtils.glob.party.memb.values()) {
+		synchronized (Glob.getInstance().party.memb) {
+			for (Party.Member m : Glob.getInstance().party.memb.values()) {
 				if (m.gobid == gob_id)
 					return true;
 			}
@@ -83,7 +83,7 @@ public class JSGob {
 					bs.y = 0;
 				}
 			}
-		} else if (g.resname().equals("gfx/terobjs/hearth-play") && g.getattr(KinInfo.class) == null) {
+		} else if (UI.getInstance().m_util.ownHearth(g)) {
 			bs.x = 0;
 			bs.y = 0;
 		} else if (g.resname().contains("/gates/") && g.GetBlob(0) == 2) {
@@ -121,7 +121,7 @@ public class JSGob {
 					bc.y = 0;
 				}
 			}
-		} else if (g.resname().equals("gfx/terobjs/hearth-play") && g.getattr(KinInfo.class) == null) {
+		} else if (UI.getInstance().m_util.ownHearth(g)) {
 			bc.x = 0;
 			bc.y = 0;
 		} else if (g.resname().contains("/gates/") && g.GetBlob(0) == 2) {
@@ -217,14 +217,14 @@ public class JSGob {
 	 */
 	public void doClick(int btn, int mod) {
 		if(!isActual()) return;
-		if (UI.instance.mainview != null) {
-			//Coord sz = UI.instance.mainview.sz;
+		if (UI.getInstance().mainview != null) {
+			//Coord sz = UI.getInstance().mainview.sz;
 			/*Coord sc = new Coord((int) Math.round(Math.random() * 200 + sz.x / 2
 					- 100), (int) Math.round(Math.random() * 200 + sz.y / 2
 					- 100));*/
 			Coord oc = position();
 
-			UI.instance.mainview.wdgmsg("click", new Coord(400, 300), oc, btn, mod, gob_id,
+			UI.getInstance().mainview.wdgmsg("click", new Coord(400, 300), oc, btn, mod, gob_id,
 					oc);
 		}
 	}
@@ -235,12 +235,12 @@ public class JSGob {
 	 */
 	public void offsetMove(Coord offset) {
 		if(!isActual()) return;
-		if(UI.instance.mainview != null) {
-			Coord sz = UI.instance.mainview.sz;
+		if(UI.getInstance().mainview != null) {
+			Coord sz = UI.getInstance().mainview.sz;
 			Coord sc = new Coord((int) Math.round(Math.random() * 200 + sz.x / 2 - 100),
 					(int) Math.round(Math.random() * 200 + sz.y / 2 - 100));
 			Coord oc = position().add(offset);
-			UI.instance.mainview.wdgmsg("click", sc, oc, 1, 0, gob_id, oc);
+			UI.getInstance().mainview.wdgmsg("click", sc, oc, 1, 0, gob_id, oc);
 		}
 	}
 	
@@ -250,14 +250,14 @@ public class JSGob {
 	 */
 	public void interactClick(int mod) {
 		if(!isActual()) return;
-		if (UI.instance.mainview != null) {
-			//Coord sz = UI.instance.mainview.sz;
+		if (UI.getInstance().mainview != null) {
+			//Coord sz = UI.getInstance().mainview.sz;
 			/*Coord sc = new Coord((int) Math.round(Math.random() * 200 + sz.x / 2
 					- 100), (int) Math.round(Math.random() * 200 + sz.y / 2
 					- 100));*/
 			Coord oc = position();
 
-			UI.instance.mainview.wdgmsg("itemact", new Coord(400, 300), oc,
+			UI.getInstance().mainview.wdgmsg("itemact", new Coord(400, 300), oc,
 					mod, gob_id, oc);
 		}
 	}
@@ -335,8 +335,8 @@ public class JSGob {
 	}
 	
 	private Gob gob() {
-		synchronized (JSBotUtils.glob.oc) {
-			return JSBotUtils.glob.oc.getgob(gob_id);
+		synchronized (Glob.getInstance().oc) {
+			return Glob.getInstance().oc.getgob(gob_id);
 		}
 	}
 }

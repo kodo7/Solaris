@@ -55,7 +55,7 @@ public class JSChat {
 	}
 
 	private ChatHW wdg() {
-		return (ChatHW) UI.instance.getWidget(remote_id);
+		return (ChatHW) UI.getInstance().getWidget(remote_id);
 	}
 
 	/**

@@ -87,14 +87,14 @@ public class JSInventory {
 				if (i instanceof Item) {
 					Item buf = (Item) i;
 					if (itemmasks.length > 0 && itemmasks[0].equals(""))
-						items.add(new JSItem(UI.instance.getId(buf)));
+						items.add(new JSItem(UI.getInstance().getId(buf)));
 					else {
 						String res = buf.GetResName();
 						boolean include = false;
 						for (String iname : itemmasks) {
 							/*boolean exclude = iname.startsWith("!");
 							if (buf.GetResName().contains(iname) && !exclude) {
-								items.add(new JSItem(UI.instance.getId(buf)));
+								items.add(new JSItem(UI.getInstance().getId(buf)));
 								break;
 							}*/
 							if (iname.startsWith("!")) {
@@ -107,7 +107,7 @@ public class JSInventory {
 							}
 						}
 						if (include) {
-							items.add(new JSItem(UI.instance.getId(buf)));
+							items.add(new JSItem(UI.getInstance().getId(buf)));
 						}
 					}
 				}
@@ -138,14 +138,14 @@ public class JSInventory {
 				if (i instanceof Item) {
 					Item buf = (Item) i;
 					if (itemmasks.length > 0 && itemmasks[0].equals(""))
-						items.add(new JSItem(UI.instance.getId(buf)));
+						items.add(new JSItem(UI.getInstance().getId(buf)));
 					else {
 						String res = buf.GetResName();
 						boolean include = false;
 						for (String iname : itemmasks) {
 							/*boolean exclude = iname.startsWith("!");
 							if (buf.GetResName().equalsIgnoreCase(iname) && !exclude) {
-								items.add(new JSItem(UI.instance.getId(buf)));
+								items.add(new JSItem(UI.getInstance().getId(buf)));
 								break;
 							}*/
 							if (iname.startsWith("!")) {
@@ -158,7 +158,7 @@ public class JSInventory {
 							}
 						}
 						if (include) {
-							items.add(new JSItem(UI.instance.getId(buf)));
+							items.add(new JSItem(UI.getInstance().getId(buf)));
 						}
 					}
 				}
@@ -354,7 +354,7 @@ public class JSInventory {
 	}
 
 	private Inventory wdg() {
-		Widget wdg = UI.instance.getWidget(remote_id);
+		Widget wdg = UI.getInstance().getWidget(remote_id);
 		if (wdg instanceof Inventory) {
 			return (Inventory) wdg;
 		} else

@@ -66,7 +66,7 @@ public class RootWidget extends ConsoleHost {
 			} else if (Config.profile && (key == '!')) {
 				new Profwnd(ui.slenhud, ui.mapview.mask.prof, "ILM prof");
 			} else if ((code == KeyEvent.VK_Y) && ctrl) {
-				Config.render_enable = !Config.render_enable;
+				ui.account.render = !ui.account.render;
 			} else if ((code == KeyEvent.VK_Z) && ctrl) {
 				Config.assign_to_tile = !Config.assign_to_tile;
 			} else if ((code == KeyEvent.VK_N) && ctrl) {
@@ -78,7 +78,7 @@ public class RootWidget extends ConsoleHost {
 			} else if ((code == KeyEvent.VK_H) && ctrl) {
 				Config.hide = !Config.hide;
 			} else if ((code == KeyEvent.VK_F) && ctrl) {
-				UI.instance.mapview.resetcam();
+				UI.getInstance().mapview.resetcam();
 			} else if ((code == KeyEvent.VK_Q) && alt) {
 				ui.speedget.setspeed(0, true);
 			} else if ((code == KeyEvent.VK_W) && alt) {
@@ -109,10 +109,10 @@ public class RootWidget extends ConsoleHost {
 				if (ui.fight != null)
 					ui.fight.cycleTarget();
 			} else if (((int) key == 2) & ctrl) {// CTRL-B have code of 02
-				BuddyWnd.instance.toggleShown();
+				BuddyWnd.getInstance().toggleShown();
 			} else if (((int) key == 20) & ctrl) {// CTRL-T have code of 20
-				if (UI.instance.wnd_char != null) {
-					UI.instance.wnd_char.toggle();
+				if (UI.getInstance().wnd_char != null) {
+					UI.getInstance().wnd_char.toggle();
 				}
 			} else if (code == KeyEvent.VK_HOME) {
 				ui.mapview.resetcam();
@@ -128,6 +128,7 @@ public class RootWidget extends ConsoleHost {
 	}
 
 	public void draw(GOut g) {
+		boolean screenshot = RootWidget.screenshot && !Account.hidden();
 		if (screenshot && Config.sshot_noui) {
 			visible = false;
 		}
@@ -135,7 +136,7 @@ public class RootWidget extends ConsoleHost {
 		drawcmd(g, new Coord(20, 580));
 		if (screenshot && (!Config.sshot_nonames || names_ready)) {
 			visible = true;
-			screenshot = false;
+			RootWidget.screenshot = false;
 			try {
 				Coord s = MainFrame.getInnerSize();
 				String stamp = Utils.sessdate(System.currentTimeMillis());

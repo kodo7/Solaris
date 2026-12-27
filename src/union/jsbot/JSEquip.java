@@ -15,9 +15,9 @@ public class JSEquip {
 	 */
 	public int emptyCount() {
 		int count = 0;
-		if (UI.instance.equip.equed != null) {
-			for (int i = 0; i < UI.instance.equip.equed.size(); i++)
-				if (UI.instance.equip.equed.get(i) != null)
+		if (UI.getInstance().equip.equed != null) {
+			for (int i = 0; i < UI.getInstance().equip.equed.size(); i++)
+				if (UI.getInstance().equip.equed.get(i) != null)
 					count++;
 		}
 		return (16 - count);
@@ -36,9 +36,9 @@ public class JSEquip {
 		if (slot > 15)
 			slot = 15;
 		int q = -1;
-		if (UI.instance.equip.equed != null)
-			if (UI.instance.equip.equed.get(slot) != null)
-				q = UI.instance.equip.equed.get(slot).quality;
+		if (UI.getInstance().equip.equed != null)
+			if (UI.getInstance().equip.equed.get(slot) != null)
+				q = UI.getInstance().equip.equed.get(slot).quality;
 		return q;
 	}
 
@@ -55,9 +55,9 @@ public class JSEquip {
 		if (slot > 15)
 			slot = 15;
 		String n = "";
-		if (UI.instance.equip.equed != null)
-			if (UI.instance.equip.equed.get(slot) != null)
-				n = UI.instance.equip.equed.get(slot).GetResName();
+		if (UI.getInstance().equip.equed != null)
+			if (UI.getInstance().equip.equed.get(slot) != null)
+				n = UI.getInstance().equip.equed.get(slot).GetResName();
 		return n;
 	}
 
@@ -74,9 +74,9 @@ public class JSEquip {
 		if (slot > 15)
 			slot = 15;
 		String n = "";
-		if (UI.instance.equip.equed != null)
-			if (UI.instance.equip.equed.get(slot) != null)
-				n = UI.instance.equip.equed.get(slot).name();
+		if (UI.getInstance().equip.equed != null)
+			if (UI.getInstance().equip.equed.get(slot) != null)
+				n = UI.getInstance().equip.equed.get(slot).name();
 		return n;
 	}
 
@@ -91,9 +91,9 @@ public class JSEquip {
 			slot = 0;
 		if (slot > 15)
 			slot = 15;
-		if (UI.instance.equip.epoints != null)
-			if (UI.instance.equip.epoints.get(slot) != null) {
-				Inventory i = UI.instance.equip.epoints.get(slot);
+		if (UI.getInstance().equip.epoints != null)
+			if (UI.getInstance().equip.epoints.get(slot) != null) {
+				Inventory i = UI.getInstance().equip.epoints.get(slot);
 				Coord c = new Coord(0, 0);
 				i.wdgmsg("drop", c);
 			}
@@ -145,12 +145,12 @@ public class JSEquip {
 		if (slot > 15)
 			slot = 15;
 		Coord c = new Coord(0, 0);
-		if (UI.instance.equip.equed != null)
-			if (UI.instance.equip.equed.get(slot) != null) {
+		if (UI.getInstance().equip.equed != null)
+			if (UI.getInstance().equip.equed.get(slot) != null) {
 				if (act.equals("itemact")) {
-					UI.instance.equip.wdgmsg("itemact", slot);
+					UI.getInstance().equip.wdgmsg("itemact", slot);
 				} else
-					UI.instance.equip.wdgmsg(act, slot, c);
+					UI.getInstance().equip.wdgmsg(act, slot, c);
 			}
 	}
 }

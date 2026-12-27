@@ -74,7 +74,6 @@ public class Config {
 	public static Set<String> hideObjectList;
 	public static HashMap<Pattern, String> smileys;
 	public static boolean nightvision;
-	public static String currentCharName;
 	public static Properties options, window_props;
 	public static int sfxVol;
 	public static int musicVol;
@@ -89,6 +88,13 @@ public class Config {
 	public static boolean showRadius = true;
 	public static boolean showHidden = true;
 	public static boolean showBeast = true;
+	public static boolean mapWalk = true;
+	public static boolean autoDrink = false;
+	public static boolean autoMenu = false;
+	public static boolean showDamage = true;
+	public static boolean critterAuras = true;
+	public static boolean clickAuras = true;
+	public static String autoOptions = "";	// menu options to take right away, with commas between them
 	public static boolean showDirection;
 	public static boolean showNames;
 	public static boolean showOtherNames;
@@ -135,7 +141,6 @@ public class Config {
 	public static boolean show_minimap_radius = true;
 	public static boolean show_gob_health = true;
 	public static boolean no_scent_smoke = true;
-	public static boolean render_enable = true;
 	public static boolean use_wasd = true;
 	public static ArrayList<Pair<String, Color>> minimap_highlights = new ArrayList<Pair<String, Color>>();
 	public static HashMap<String, HashMap<String, Float>> FEPMap = new HashMap<String, HashMap<String, Float>>();
@@ -176,7 +181,6 @@ public class Config {
 			timestamp = false;
 			nightvision = true;
 			zoom = false;
-			currentCharName = "";
 			options = new Properties();
 			window_props = new Properties();
 			hideObjectList = Collections.synchronizedSet(new HashSet<String>());
@@ -454,6 +458,13 @@ public class Config {
 		enableSpaceHearth = options.getProperty("enableSpaceHearth", "false").equals("true");
 		enableLiftClick = options.getProperty("enableLiftClick", "false").equals("true");
 		landMemo = options.getProperty("landMemo", "false").equals("true");
+		mapWalk = options.getProperty("mapWalk", "true").equals("true");
+		autoDrink = options.getProperty("autoDrink", "false").equals("true");
+		autoMenu = options.getProperty("autoMenu", "false").equals("true");
+		autoOptions = options.getProperty("autoOptions", "");
+		showDamage = options.getProperty("showDamage", "true").equals("true");
+		critterAuras = options.getProperty("critterAuras", "true").equals("true");
+		clickAuras = options.getProperty("clickAuras", "true").equals("true");
 		tileAA = options.getProperty("tileAA", "false").equals("true");
 		drawIcons = options.getProperty("drawIcons", "true").equals("true");
 		flaskMeters = options.getProperty("flaskMeters", "false").equals("true");
@@ -572,6 +583,13 @@ public class Config {
 		options.setProperty("enableSpaceHearth", enableSpaceHearth ? "true" : "false");
 		options.setProperty("enableLiftClick", enableLiftClick ? "true" : "false");
 		options.setProperty("landMemo", landMemo ? "true" : "false");
+		options.setProperty("mapWalk", mapWalk ? "true" : "false");
+		options.setProperty("autoDrink", autoDrink ? "true" : "false");
+		options.setProperty("autoMenu", autoMenu ? "true" : "false");
+		options.setProperty("autoOptions", autoOptions);
+		options.setProperty("showDamage", showDamage ? "true" : "false");
+		options.setProperty("critterAuras", critterAuras ? "true" : "false");
+		options.setProperty("clickAuras", clickAuras ? "true" : "false");
 		options.setProperty("flaskMeters", flaskMeters ? "true":"false");
 		options.setProperty("hideTressp", hideTressp ? "true" : "false");
 		options.setProperty("hideTheft", hideTheft ? "true" : "false");

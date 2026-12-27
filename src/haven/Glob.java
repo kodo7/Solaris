@@ -46,12 +46,10 @@ public class Glob {
 	public Map<String, CAttr> cattr = new HashMap<String, CAttr>();
 	public Map<Integer, Buff> buffs = new TreeMap<Integer, Buff>();
 	public java.awt.Color amblight = null;
-	public static Glob instance = null;
 
 	public Glob(Session sess) {
-		instance = this;
+		Account.here().glob = this;
 		this.sess = sess;
-		JSBotUtils.glob = this;
 		map = new MCache(sess);
 		party = new Party(this);
 		// adding extended commands
@@ -77,6 +75,11 @@ public class Glob {
 		paginae.add(Resource.load("paginae/add/hide/ston"));
 	}
 
+	/** The one of the account this thread works for. */
+	public static Glob getInstance() {
+		return Account.here().glob;
+	}
+
 	public static class CAttr extends Observable {
 		String nm;
 		int base, comp;
@@ -92,7 +95,7 @@ public class Glob {
 				return;
 			int delta = (this.base > 0) ? base - this.base : 0;
 			if(delta > 0) {
-				UI.instance.cons.out.println("Your "+nm.toUpperCase()+" raised by "+delta+" points");
+				UI.getInstance().cons.out.println("Your "+nm.toUpperCase()+" raised by "+delta+" points");
 			}
 			this.base = base;
 			this.comp = comp;

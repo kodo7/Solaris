@@ -5,14 +5,19 @@ import ender.timer.TimerController;
 
 public class TimerPanel extends Window {
     
-    private static TimerPanel instance;
+    /** What there is once per account. */
+    static class Mine {
+	TimerPanel instance;
+    }
+
     private Button btnnew;
     
     public static void toggle(){
-	if(instance == null){
-	    instance = new TimerPanel(UI.instance.root);
+	Mine my = Account.here().own(Mine.class);
+	if(my.instance == null){
+	    my.instance = new TimerPanel(UI.getInstance().root);
 	} else {
-	    UI.instance.destroy(instance);
+	    UI.getInstance().destroy(my.instance);
 	}
     }
     
@@ -59,7 +64,7 @@ public class TimerPanel extends Window {
     
     @Override
     public void destroy() {
-	instance = null;
+	Account.here().own(Mine.class).instance = null;
 	super.destroy();
     }
 

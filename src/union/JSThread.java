@@ -12,6 +12,7 @@ import org.mozilla.javascript.Context;
 import org.mozilla.javascript.ScriptableObject;
 
 import union.JSBot.JSDeprecatedHaven;
+import haven.Account;
 import union.JSUtils.StoppableContext;
 import union.JSUtils.StoppedExecutionException;
 import union.jsbot.JSHaven;
@@ -19,7 +20,14 @@ import union.jsbot.JSHaven;
 @SuppressWarnings("deprecation")
 public class JSThread extends Thread {
 	/* Static */
-	public static HashMap<String, JSThread> scriptThreads = new HashMap<String, JSThread>();
+	/** What there is once per account. */
+	public static class Mine {
+		final HashMap<String, JSThread> scriptThreads = new HashMap<String, JSThread>();
+	}
+
+	public static HashMap<String, JSThread> threads() {
+		return Account.here().own(Mine.class).scriptThreads;
+	}
 	/* End of static */
 	public JSScriptInfo scriptInfo;
 	public StoppableContext jsContext;
@@ -35,8 +43,8 @@ public class JSThread extends Thread {
 		jsContext = new StoppableContext();
 		jsContext.setGeneratingDebug(true);
 		jsContext.setGeneratingSource(true);
-		synchronized (scriptThreads) {
-			scriptThreads.put(scriptInfo.scrUniq, this);
+		synchronized (threads()) {
+			threads().put(scriptInfo.scrUniq, this);
 		}
 		try {
 			jsScope = jsContext.initStandardObjects();
@@ -86,23 +94,23 @@ public class JSThread extends Thread {
 	}
 	
 	public void Stop() {
-		UI.instance.m_util.forceStop();
+		UI.getInstance().m_util.forceStop();
 		jsContext.Stop();
 	}
 	
 	public void OnStart() {
 		System.out.printf("%s Started.\n", toString());
-		UI.instance.slenhud.error(scriptInfo.scrName + " started.");
-		UI.instance.cons.out.println(scriptInfo.scrName + " started.");
+		UI.getInstance().slenhud.error(scriptInfo.scrName + " started.");
+		UI.getInstance().cons.out.println(scriptInfo.scrName + " started.");
 	}
 	
 	public void OnStop() {
-		UI.instance.m_util.forceStop();
+		UI.getInstance().m_util.forceStop();
 		scriptInfo.scrThread = null;
 		if (scriptInfo.lastModified != 0) {
 			System.out.printf("%s Finished.\n", toString());
-			UI.instance.slenhud.error(scriptInfo.scrName + " finished.");
-			UI.instance.cons.out.println(scriptInfo.scrName + " finished.");
+			UI.getInstance().slenhud.error(scriptInfo.scrName + " finished.");
+			UI.getInstance().cons.out.println(scriptInfo.scrName + " finished.");
 		}
 	}
 }

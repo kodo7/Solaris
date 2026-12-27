@@ -34,7 +34,14 @@ public class Charlist extends Widget {
     public int height, y;
     public Button sau, sad;
     public List<Char> chars = new ArrayList<Char>();
-    public static Charlist instance;
+	/** What there is once per account. */
+	static class Mine {
+		Charlist instance;
+	}
+
+	public static Charlist getInstance() {
+		return Account.here().own(Mine.class).instance;
+	}
 
     
     public static class Char {
@@ -73,7 +80,7 @@ public class Charlist extends Widget {
 		}
 	    };
 	sau.visible = sad.visible = false;
-	instance = this;
+	Account.here().own(Mine.class).instance = this;
     }
     
     public void scroll(int amount) {
@@ -118,7 +125,9 @@ public class Charlist extends Widget {
     }
     
     public static boolean choose_player(String name) {
+    	Charlist instance = getInstance();
     	if (instance != null) {
+    		Account.here().title(name);
     		instance.wdgmsg("play", name);
     		return true;
     	}
@@ -130,8 +139,8 @@ public class Charlist extends Widget {
 	    synchronized(chars) {
 		for(Char c : chars) {
 		    if(sender == c.plb) {
-			Config.currentCharName = c.name;
-			MainFrame.instance.setTitle(c.name);
+			Account.here().charName = c.name;
+			ui.account.title(c.name);
 			wdgmsg("play", c.name);
 		    }
 	    }
@@ -162,6 +171,6 @@ public class Charlist extends Widget {
     
     @Override
     public void destroy() {
-     instance = null;
+     Account.here().own(Mine.class).instance = null;
     }
 }

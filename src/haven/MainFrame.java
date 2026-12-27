@@ -204,22 +204,13 @@ public class MainFrame extends Frame implements Runnable, FSMan {
 		havenPanel.setfsm(this);
 		ui.start();
 		try {
-			while (true) {
-				Bootstrap bill = new Bootstrap();
-				if (Config.defserv != null)
-					bill.setaddr(Config.defserv);
-				if ((Config.authuser != null) && (Config.authck != null)) {
-					bill.setinitcookie(Config.authuser, Config.authck);
-					Config.authck = null;
-				}
-				Session sess = bill.run(havenPanel);
-				RemoteUI rui = new RemoteUI(sess);
-				rui.run(havenPanel.newui(sess));
-			}
+			Account.shown().start();
+			Account.await();
 		} catch (InterruptedException e) {
 			
 		} finally {
 			ui.interrupt();
+			Account.leave();
 			dispose();
 		}
 	}

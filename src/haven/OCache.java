@@ -143,15 +143,15 @@ public class OCache implements Iterable<Gob> {
     public void checkqueue(){
 	if(!ismoving && !movequeue.isEmpty()){
 	    ismoving = true;
-	    UI.instance.mapview.moveto = movequeue.poll();
+	    UI.getInstance().mapview.moveto = movequeue.poll();
 	    movequeue.remove(0);
 	}
     }
     
     public boolean isplayerid(int id){
-	if((UI.instance != null)
-		&& (UI.instance.mapview != null)
-		&& (UI.instance.mapview.playergob == id)){
+	if((UI.getInstance() != null)
+		&& (UI.getInstance().mapview != null)
+		&& (UI.getInstance().mapview.playergob == id)){
 	    return true;
 	}
 	return false;
@@ -177,6 +177,7 @@ public class OCache implements Iterable<Gob> {
 	    return;
 	LinMove lm = (LinMove)m;
 	if((l < 0) || (l >= lm.c)) {
+	    lm.tell(l);
 	    g.delattr(Moving.class);
 	    if(isplayer){
 		ismoving = false;

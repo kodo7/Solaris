@@ -65,17 +65,17 @@ public class GenericTree {
 		}
 		
 		public void AddToMenu() {
-			if (Glob.instance != null) {
-				synchronized (Glob.instance.paginae) {
-					Glob.instance.paginae.add(res);
+			if (Glob.getInstance() != null) {
+				synchronized (Glob.getInstance().paginae) {
+					Glob.getInstance().paginae.add(res);
 				}
 			}
 		}
 		
 		public void RemoveFromMenu() {
-			if (Glob.instance != null) {
-				synchronized (Glob.instance.paginae) {
-					Glob.instance.paginae.remove(res);
+			if (Glob.getInstance() != null) {
+				synchronized (Glob.getInstance().paginae) {
+					Glob.getInstance().paginae.remove(res);
 				}
 			}
 			RemoveListener();
@@ -83,11 +83,11 @@ public class GenericTree {
 		
 		public void SetListener(union.CustomMenu.MenuElemetUseListener lst) {
 			//Kerri: fixed param by java tip (quick fix)
-			if (UI.instance != null && action.length > 1) UI.instance.menugrid.listeners.put(action[1], lst);
+			if (UI.getInstance() != null && action.length > 1) UI.getInstance().menugrid.listeners.put(action[1], lst);
 		}
 		
 		public void RemoveListener() {
-			if (UI.instance != null && action.length > 1) UI.instance.menugrid.listeners.remove(action[1]);
+			if (UI.getInstance() != null && action.length > 1) UI.getInstance().menugrid.listeners.remove(action[1]);
 		}
 	}
 	

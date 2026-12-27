@@ -24,10 +24,20 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			.loadimg("gfx/hud/locko");
 	private static final BufferedImage ilockoh = Resource
 			.loadimg("gfx/hud/lockoh");
-	@SuppressWarnings("unchecked")
-	private static final Indir<Resource>[] defbelt = new Indir[10];
 	public final static Coord bgsz = bg.sz().add(-1, -1);
-	private static final Properties beltsConfig = new Properties();
+
+	/** What there is once per account. */
+	static class Mine {
+		@SuppressWarnings("unchecked")
+		final Indir<Resource>[] defbelt = new Indir[10];
+		final Properties beltsConfig = new Properties();
+		int last_used_slot = 0;
+	}
+
+	private static Mine my() {
+		return Account.here().own(Mine.class);
+	}
+
 	private Coord gsz, off, beltNumC;
 	Slot pressed, dragging, layout[];
 	private Coord pressc;
@@ -175,11 +185,11 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	}
 
 	public static void loadBelts() {
-		beltsConfig.clear();
-		java.io.File configFileName = ClientFiles.belts(Config.currentCharName);
+		my().beltsConfig.clear();
+		java.io.File configFileName = ClientFiles.belts(Account.here().charName);
 		try {
-			synchronized (beltsConfig) {
-				beltsConfig.load(new FileInputStream(configFileName));
+			synchronized (my().beltsConfig) {
+				my().beltsConfig.load(new FileInputStream(configFileName));
 			}
 		} catch (FileNotFoundException e) {
 		} catch (IOException e) {
@@ -189,8 +199,8 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 	private static void movePages() {
 		boolean changed;
-		synchronized (beltsConfig) {
-			changed = BeltPages.migrate(beltsConfig);
+		synchronized (my().beltsConfig) {
+			changed = BeltPages.migrate(my().beltsConfig);
 		}
 		if (changed)
 			saveBelts();
@@ -200,9 +210,9 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		belt = beltNr % BELTS_NUM;
 		if (belt < 0)
 			belt += BELTS_NUM;
-		synchronized (beltsConfig) {
+		synchronized (my().beltsConfig) {
 			for (int slot = 0; slot < layout.length; slot++) {
-				String icon = beltsConfig.getProperty("belt_" + belt + "_"
+				String icon = my().beltsConfig.getProperty("belt_" + belt + "_"
 						+ slot, "");
 				if (icon.length() > 0) {
 					layout[slot] = new Slot(icon, belt, slot);
@@ -214,11 +224,11 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	}
 
 	public static void saveBelts() {
-		synchronized (beltsConfig) {
-			java.io.File configFileName = ClientFiles.belts(Config.currentCharName);
+		synchronized (my().beltsConfig) {
+			java.io.File configFileName = ClientFiles.belts(Account.here().charName);
 			try {
-				beltsConfig.store(new FileOutputStream(configFileName),
-						"Belts actions for " + Config.currentCharName);
+				my().beltsConfig.store(new FileOutputStream(configFileName),
+						"Belts actions for " + Account.here().charName);
 			} catch (FileNotFoundException e) {
 			} catch (IOException e) {
 			}
@@ -603,11 +613,11 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	}
 
 	public static void setbelt(int slot, Indir<Resource> res) {
-		synchronized (defbelt) {
-			defbelt[slot] = res;
+		synchronized (my().defbelt) {
+			my().defbelt[slot] = res;
 		}
 		if (res == null) {
-			MenuGrid mnu = UI.instance.menugrid;
+			MenuGrid mnu = UI.getInstance().menugrid;
 			if (mnu.digitbar != null) mnu.digitbar.removedef(slot);
 			if (mnu.functionbar != null) mnu.functionbar.removedef(slot);
 			if (mnu.numpadbar != null) mnu.numpadbar.removedef(slot);
@@ -617,30 +627,30 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 	public static Indir<Resource> getbelt(int slot) {
 		Indir<Resource> res;
-		synchronized (defbelt) {
-			res = defbelt[slot];
+		synchronized (my().defbelt) {
+			res = my().defbelt[slot];
 		}
 		return res;
 	}
 
-	private static int last_used_slot = 0;
 	public static int getbeltslot() {
-		synchronized (defbelt) {
-			for (int i = 0; i < defbelt.length; i++) {
-				System.out.println(defbelt[i]);
-				if (defbelt[i] == null) {
+		Mine my = my();
+		synchronized (my().defbelt) {
+			for (int i = 0; i < my().defbelt.length; i++) {
+				System.out.println(my().defbelt[i]);
+				if (my().defbelt[i] == null) {
 					return i;
 				}
 			}
 		}
-		int ret = last_used_slot;
-		last_used_slot++; if (last_used_slot > 9) last_used_slot = 0;
+		int ret = my.last_used_slot;
+		my.last_used_slot++; if (my.last_used_slot > 9) my.last_used_slot = 0;
 		return ret;
 	}
 
 	private static void setbeltslot(int belt, int slot, String value) {
-		synchronized (beltsConfig) {
-			beltsConfig.setProperty("belt_" + belt + "_" + slot, value);
+		synchronized (my().beltsConfig) {
+			my().beltsConfig.setProperty("belt_" + belt + "_" + slot, value);
 		}
 		saveBelts();
 	}
@@ -672,7 +682,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 		public Resource getres() {
 			if (!isitem && custom()) {
-				Resource r = union.CustomMenu.pagina_cache.get(action);
+				Resource r = union.CustomMenu.cache().get(action);
 				if (r != null)
 					res = r;
 				return r;
@@ -689,7 +699,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		}
 
 		public void use() {
-			UI ui = UI.instance;
+			UI ui = UI.getInstance();
 			if (isitem) {
 				if (slot >= 0) {
 					ui.slenhud.wdgmsg("belt", slot, 1, ui.modflags());

@@ -133,7 +133,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				int pgob = -1;
 				if (args.length > 2) {
 					pgob = (Integer) args[2];
-					JSBotUtils.playerID = pgob;
+					JSBotUtils.my().playerID = pgob;
 				}
 				return (new MapView(c, sz, parent, mc, pgob));
 			}
@@ -809,8 +809,15 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return (ui.m_util.checkPlayerSitting() && player.getc().equals(boat.getc()) );
 	}
 
+	/** Not while a right click on the ground means something else: put down, cancel, memorize the land. */
+	private boolean auraClicks() {
+		int mod = this.ui.modflags();
+		return (mod == 0 || mod == 1 || mod == 3) && this.plob == null && this.ui.menugrid.pathfindAction == null && this.ui.root.cursor != null && this.ui.root.cursor.name.endsWith("/arw") && this.ui.m_util.getPlayerGob() != null && !this.ui.m_util.checkPlayerCarry();
+	}
+
 	public boolean mousedown(Coord c, int button) {
 		setfocus(this);
+		if (button == 1 || button == 3) Errand.cancel();
 		Coord c0 = c;
 		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
 		Gob hit = gobatpos(c);
@@ -827,6 +834,19 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				return true;
 			} catch (GrabberException e) {
 			}
+		}
+
+		if (hit == null && button == 3 && auraClicks()) {
+			Gob near = Auras.at(this, c, circled);
+			if (near != null) {
+				hit = near;
+				mc = near.position();
+			}
+		}
+
+		if (button == 3 && ui.modflags() == 1 && plob == null && PickAll.wants(hit) && !ui.m_util.checkPlayerCarry()) {
+			PickAll.pick(ui, hit);
+			return true;
 		}
 
 		int modflag = ui.modflags();
@@ -1286,7 +1306,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 	}
 
-	private void drawradius(GOut g, Coord c, int radius) {
+	void drawradius(GOut g, Coord c, int radius) {
 		g.fellipse(c, new Coord((int) (radius * 4 * Math.sqrt(0.5)),
 				(int) (radius * 2 * Math.sqrt(0.5))));
 	}
@@ -1346,6 +1366,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	static Coord mapAt(Gob g) {
 		return (g.getattr(Following.class) != null) ? g.position() : g.rc;
 	}
+
+	private Gob lit = null;			// the mouse is in its circle
 
 	private static String[] beast(String name) {
 		if (deadBody(name)) return null;
@@ -1438,10 +1460,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				scanCurioses();
 			}
 			if (Config.show_minimap_profits) {
-				g.chcolor(255, 153, 51, 96);
 				for (Gob tg : circled)
-					if (tg.sc != null)
-						drawradius(g, tg.sc, 15);
+					if (tg.sc != null) {
+						g.chcolor(255, 153, 51, Auras.alpha(tg == lit));
+						drawradius(g, tg.sc, Auras.RADIUS);
+					}
 				g.chcolor();
 			}
 		} catch (Exception e) {
@@ -1459,6 +1482,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		ui.minimappanel.mm.hherbs.clear();
 		ui.minimappanel.mm.players.clear();
 		circled.clear();
+		List<Gob> shown = new ArrayList<Gob>();
 		synchronized (glob.oc) {
 			for (Gob tg : glob.oc) {
 				String name = tg.resname();
@@ -1478,6 +1502,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					if (l.alerts.get(h) != null)
 						Alerts.see(tg.id, l.alerts.get(h));
 				}
+				if (Config.show_minimap_profits && (!l.hits.isEmpty() || l.way != null))
+					shown.add(tg);
 				if (l.way != null) {
 					ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.way));
 					ui.minimappanel.mm.hcolors.put(l.way, WAY_COLOUR);
@@ -1504,6 +1530,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					KinInfo k = tg.getattr(KinInfo.class);
 					int group = (k != null && k.group >= 0 && k.group < BuddyWnd.gc.length) ? k.group : 0;
 					ui.minimappanel.mm.players.add(new Pair<Coord, Color>(mapAt(tg), BuddyWnd.gc[group]));
+					shown.add(tg);
 					if (group == 0)
 						Alerts.see(tg.id, Alerts.UNKNOWN);
 					else if (group == 2)
@@ -1513,14 +1540,15 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					circled.add(tg);
 			}
 		}
+		ui.minimappanel.mm.shown = shown;
 		Alerts.endFrame();
 	}
 
 	private void drawtracking(GOut g) {
 		g.chcolor(255, 0, 255, 128);
 		Coord oc = viewoffset(sz, mc);
-		for (int i = 0; i < TrackingWnd.instances.size(); i++) {
-			TrackingWnd wnd = TrackingWnd.instances.get(i);
+		for (int i = 0; i < TrackingWnd.instances().size(); i++) {
+			TrackingWnd wnd = TrackingWnd.instances().get(i);
 			if (wnd.pos == null) {
 				continue;
 			}
@@ -1686,8 +1714,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 		}//for
 		// for JSRect
-		if(JSBotUtils.rectOffset != null && JSBotUtils.rectSize != null){
-			if(JSBotUtils.rectSize.x > 0 && JSBotUtils.rectSize.y > 0){
+		if(JSBotUtils.my().rectOffset != null && JSBotUtils.my().rectSize != null){
+			if(JSBotUtils.my().rectSize.x > 0 && JSBotUtils.my().rectSize.y > 0){
 				for (y = 0; y < (sz.y / sth) + 2; y++) {
 					for (x = 0; x < (sz.x / stw) + 3; x++) {
 						for (i = 0; i < 2; i++) {
@@ -1695,9 +1723,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 							sc = m2s(ctc.mul(tileSize)).add(oc);
 							sc.x -= tileSize.x * 2;
 							sc.x += tileSize.x * 2;
-							if( JSBotUtils.MyCoord().div(tileSize).add(JSBotUtils.rectOffset).x == ctc.x && 
-									JSBotUtils.MyCoord().div(tileSize).add(JSBotUtils.rectOffset).y == ctc.y)
-								drawJSRect(g, sc, JSBotUtils.rectSize);
+							if( JSBotUtils.MyCoord().div(tileSize).add(JSBotUtils.my().rectOffset).x == ctc.x && 
+									JSBotUtils.MyCoord().div(tileSize).add(JSBotUtils.my().rectOffset).y == ctc.y)
+								drawJSRect(g, sc, JSBotUtils.my().rectSize);
 						}
 					}
 				}
@@ -1794,10 +1822,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		else
 			drawPlaceObjectEffect(g);
 
+		lit = Auras.lit(this, pmousepos, circled);
 		if (Config.showBeast) {
 			drawBeastRadius(g);
 		}
 		drawcurioses(g);
+		Auras.draw(g, this, lit);
 		drawtracking(g);
 
 		if (curf != null)
@@ -2026,6 +2056,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					}
 				}
 			}
+			Damage.draw(g, this);
 			for (Speaking s : speaking) {
 				s.draw(g, s.gob.sc.add(s.off));
 			}
@@ -2146,7 +2177,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	Coord lastWASD = new Coord(0, 0);
 	public void update(long dt)
 	{
-		if (Config.use_wasd) {
+		if (Config.use_wasd && !Account.hidden()) {
 			Coord newWASD = APXUtils.updateWASD();
 			if (!newWASD.equals(lastWASD)) {
 				lastWASD = newWASD;
@@ -2210,8 +2241,17 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public void draw(GOut og) {
-		if(!Config.render_enable)
-		{
+		boolean hidden = Account.hidden();
+		if (!ui.account.render || hidden) {			// everything but the drawing
+			if (hidden) {
+				if (moveto != null) {
+					wdgmsg("click", moveto, moveto, 1, 0);
+					moveto = null;
+				}
+				checkmappos();
+				if (ui.minimappanel != null && ui.minimappanel.mm != null)
+					scanCurioses();		// for the alert sounds, and the dots on its map
+			}
 			Coord requl = mc.add(-500, -500).div(tileSize).div(cmaps);
 			Coord reqbr = mc.add(500, 500).div(tileSize).div(cmaps);
 			Coord cgc = new Coord(0, 0);
@@ -2333,7 +2373,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				g.atext("Tile coord: " + mouseAtTile.toString(), new Coord(10, ay), 0, 1);
 				ay = ay + margin;
 			}
-			g.atext("Current cursor: " + UI.instance.root.cursor.name.replace("gfx/hud/curs/", ""),
+			g.atext("Current cursor: " + UI.getInstance().root.cursor.name.replace("gfx/hud/curs/", ""),
 					new Coord(10, ay), 0, 1);
 			ay = ay + margin;
 			g.atext("Player id: " + playergob, new Coord(10, ay), 0, 1);

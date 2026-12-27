@@ -92,6 +92,7 @@ public class Session {
 	byte[] cookie;
 	final Map<Integer, Indir<Resource>> rescache = new TreeMap<Integer, Indir<Resource>>();
 	public final Glob glob;
+	private final Account account = Account.here();
 
 	@SuppressWarnings("serial")
 	public class MessageException extends RuntimeException {
@@ -347,7 +348,7 @@ public class Session {
 			} else if (msg.type == Message.RMSG_PARTY) {
 				glob.party.msg(msg);
 			} else if (msg.type == Message.RMSG_SFX) {
-				if (!Config.isSoundOn)
+				if (!Config.isSoundOn || Account.hidden())
 					return;// Sound effects disabled
 				Indir<Resource> res = getres(msg.uint16());
 				Audio.play(res);
@@ -357,15 +358,7 @@ public class Session {
 				String resnm = msg.string();
 				int resver = msg.uint16();
 				boolean loop = !msg.eom() && (msg.uint8() != 0);
-				if (Music.enabled) {
-					if (resnm.equals("")) {
-						Music.play(null, false);
-						nowPlaying = null;
-					} else if (Config.musicWanted(resnm)) {
-						Music.play(Resource.load(resnm, resver), loop);
-						nowPlaying = resnm;
-					}
-				}
+				account.music(resnm, resver, loop);
 			} else if (msg.type == Message.RMSG_TILES) {
 				glob.map.tilemap(msg);
 			} else if (msg.type == Message.RMSG_BUFF) {
@@ -645,7 +638,7 @@ public class Session {
 	}
 
 	public void close() {
-		Config.render_enable = true;
+		account.render = true;
 		sworker.interrupt();
 	}
 

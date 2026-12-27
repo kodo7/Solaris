@@ -37,7 +37,7 @@ public class KerriUtils {
 	
 	//minimap panel button curio
 	public static void makeButtonSC() {
-		new IButton(new Coord(140, 8), UI.instance.minimappanel,
+		new IButton(new Coord(140, 8), UI.getInstance().minimappanel,
 				Resource.loadimg("gfx/hud/buttons/curiosityu"), Resource.loadimg("gfx/hud/buttons/curiosityd")) {
 			//я в душе не ибу правильно ли это, я в яву не могу
 			//оверрайд так через жопу подстанавливается автоматически, не ругайте меня, это хотябы вроде работает
@@ -48,7 +48,7 @@ public class KerriUtils {
 			public void click() {
 				Config.show_minimap_profits = !Config.show_minimap_profits;
 				setPushed(Config.show_minimap_profits);
-				UI.instance.slenhud.error("Show objects on minimap: "+Boolean.toString(Config.show_minimap_profits));
+				UI.getInstance().slenhud.error("Show objects on minimap: "+Boolean.toString(Config.show_minimap_profits));
 				Config.saveOptions();
 			}
 		}.tooltip = "Show different shit on minimap";
@@ -56,7 +56,7 @@ public class KerriUtils {
 
 	//minimap panel button other players
 	public static void makeButtonOP() {
-		new IButton(new Coord(160, 8), UI.instance.minimappanel, Resource.loadimg("gfx/hud/buttons/humanu"),
+		new IButton(new Coord(160, 8), UI.getInstance().minimappanel, Resource.loadimg("gfx/hud/buttons/humanu"),
 				Resource.loadimg("gfx/hud/buttons/humand")) {
 			@Override
 			public void setPushed(boolean pushed) {
@@ -65,7 +65,7 @@ public class KerriUtils {
 			public void click() {
 				Config.show_minimap_players = !Config.show_minimap_players;
 				setPushed(Config.show_minimap_players);
-				UI.instance.slenhud.error("Show hearthlings on minimap: "+Boolean.toString(Config.show_minimap_players));
+				UI.getInstance().slenhud.error("Show hearthlings on minimap: "+Boolean.toString(Config.show_minimap_players));
 				Config.saveOptions();
 			}
 		}.tooltip = "Show other players on minimap";
@@ -73,7 +73,7 @@ public class KerriUtils {
 	
 	//minimap panel button vision radius
 	public static void makeButtonVR() {
-		new IButton(new Coord(180, 8), UI.instance.minimappanel, Resource.loadimg("gfx/hud/buttons/radiusu"),
+		new IButton(new Coord(180, 8), UI.getInstance().minimappanel, Resource.loadimg("gfx/hud/buttons/radiusu"),
 				Resource.loadimg("gfx/hud/buttons/radiusd")) {
 			@Override
 			public void setPushed(boolean pushed) {
@@ -83,7 +83,7 @@ public class KerriUtils {
 
 				Config.show_minimap_radius = !Config.show_minimap_radius;
 				setPushed(Config.show_minimap_radius);
-				UI.instance.slenhud.error("Show vision rect: "+Boolean.toString(Config.show_minimap_radius));
+				UI.getInstance().slenhud.error("Show vision rect: "+Boolean.toString(Config.show_minimap_radius));
 				Config.saveOptions();
 			}
 		}.tooltip = "Show vision radius on minimap";
@@ -91,7 +91,7 @@ public class KerriUtils {
 	
 	//minimap panel buton object health
 	public static void makeButtonOH() {
-		new IButton(new Coord(200, 8), UI.instance.minimappanel, Resource.loadimg("gfx/hud/buttons/healthu"),
+		new IButton(new Coord(200, 8), UI.getInstance().minimappanel, Resource.loadimg("gfx/hud/buttons/healthu"),
 				Resource.loadimg("gfx/hud/buttons/healthd")) {
 			@Override
 			public void setPushed(boolean pushed) {
@@ -100,16 +100,16 @@ public class KerriUtils {
 			public void click() {
 				Config.show_gob_health = !Config.show_gob_health;
 				setPushed(Config.show_gob_health);
-				UI.instance.slenhud.error("Show objects health: "+Boolean.toString(Config.show_gob_health));
+				UI.getInstance().slenhud.error("Show objects health: "+Boolean.toString(Config.show_gob_health));
 				Config.saveOptions();
 			}
 		}.tooltip = "Show objects health";
 	}
 
 	public static void drawPlayersAtMinimap(GOut g, Coord tc, Coord hsz) {
-		if (UI.instance.minimap == null) return;
-		synchronized (UI.instance.minimap.players) {
-			for (Pair<Coord, Color> arg : UI.instance.minimap.players) {
+		if (UI.getInstance().minimap == null) return;
+		synchronized (UI.getInstance().minimap.players) {
+			for (Pair<Coord, Color> arg : UI.getInstance().minimap.players) {
 				Coord ptc = arg.fst.div(tileSize).add(tc.inv()).add(hsz.div(2));
 
 				int circleRadiusOuter = 5;
@@ -130,10 +130,10 @@ public class KerriUtils {
 	};
 
 	public static void drawProfitMinimap(GOut g, Coord tc, Coord hsz) {
-		if(UI.instance.minimap == null) return;
+		if(UI.getInstance().minimap == null) return;
 		java.util.List<Pair<Coord, Color>> dots;
-		synchronized (UI.instance.minimap.profits) {
-			dots = new java.util.ArrayList<Pair<Coord, Color>>(UI.instance.minimap.profits);
+		synchronized (UI.getInstance().minimap.profits) {
+			dots = new java.util.ArrayList<Pair<Coord, Color>>(UI.getInstance().minimap.profits);
 		}
 		java.util.Collections.sort(dots, new java.util.Comparator<Pair<Coord, Color>>() {
 			public int compare(Pair<Coord, Color> a, Pair<Coord, Color> b) { return BY_PLACE.compare(a.fst, b.fst); }
@@ -183,10 +183,10 @@ public class KerriUtils {
 
 	//draw herbs and animals at minimap
 	public static void drawHerbsMinimap(GOut g, Coord tc, Coord hsz) {
-		if(UI.instance.minimap == null) return;
+		if(UI.getInstance().minimap == null) return;
 		java.util.List<Pair<Coord, String>> icons;
-		synchronized (UI.instance.minimap.hherbs) {
-			icons = new java.util.ArrayList<Pair<Coord, String>>(UI.instance.minimap.hherbs);
+		synchronized (UI.getInstance().minimap.hherbs) {
+			icons = new java.util.ArrayList<Pair<Coord, String>>(UI.getInstance().minimap.hherbs);
 		}
 		java.util.Collections.sort(icons, new java.util.Comparator<Pair<Coord, String>>() {
 			public int compare(Pair<Coord, String> a, Pair<Coord, String> b) {
@@ -198,7 +198,7 @@ public class KerriUtils {
 			for (Pair<Coord, String> arg : icons) {
 				Coord ptc = arg.fst.div(tileSize).add(tc.inv())
 						.add(hsz.div(2));
-				Color col = UI.instance.minimap.hcolors.get(arg.snd);
+				Color col = UI.getInstance().minimap.hcolors.get(arg.snd);
 				if (col == null) col = Color.GRAY;
 				Tex t = mmicon(arg.snd, col);
 				if (t != null) {
@@ -216,9 +216,9 @@ public class KerriUtils {
 
 	//draw vision square
 	public static void drawVisSquare(GOut g, Coord tc, Coord hsz) {
-		if(JSBotUtils.playerID == -1)
+		if(JSBotUtils.my().playerID == -1)
 			return;
-		if(UI.instance.minimap == null) return;
+		if(UI.getInstance().minimap == null) return;
 		Coord current; 
 		if(JSBotUtils.getPlayerSelf() == null)
 			current = new Coord(0, 0);
@@ -230,7 +230,7 @@ public class KerriUtils {
 		}
 		Coord ptc = current.div(tileSize).add(tc.inv()).add(hsz.div(2));
 		g.chcolor(255, 255, 255, 64);
-		g.frect(ptc.sub(42, 42), new Coord(85, 85));
+		g.frect(ptc.sub(60, 60), new Coord(121, 121));		// what the server shows us: 60 tiles to each side and our own
 		g.chcolor();
 	}
 	

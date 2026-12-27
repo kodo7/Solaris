@@ -119,7 +119,10 @@ public class Window extends Widget implements DTarget {
 				- wbox.bt.sz().y - wbox.bb.sz().y - mrgn.y);
 		placecbtn();
 		setfocustab(true);
-		parent.setfocus(this);
+		if (Drink.hides(this, cap))
+			this.visible = false;
+		else
+			parent.setfocus(this);
 		loadpos();
 	}
 

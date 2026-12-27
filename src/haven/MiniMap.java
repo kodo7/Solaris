@@ -44,8 +44,11 @@ import java.net.URL;
 import java.net.URLConnection;
 import java.security.AccessController;
 import java.security.PrivilegedAction;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
@@ -59,11 +62,9 @@ public class MiniMap extends Widget {
 	static Map<String, Tex> grids = new WeakHashMap<String, Tex>();
 	static Set<String> loading = new HashSet<String>();
 	static Loader loader = new Loader();
-	static Coord mappingStartPoint = null;
 	static long mappingSession = 0;
-	static Map<String, Coord> gridsHashes = new TreeMap<String, Coord>();
-	static Map<Coord, String> coordHashes = new TreeMap<Coord, String>();
-	static Map<Coord, Tex> caveTex = new TreeMap<Coord, Tex>();
+	static Map<String, Coord> gridsHashes = Collections.synchronizedMap(new TreeMap<String, Coord>());
+	static Map<Coord, String> coordHashes = Collections.synchronizedMap(new TreeMap<Coord, String>());
 
 	static final Map<Coord, String> known = new TreeMap<Coord, String>();
 	static volatile File keepDir = null;
@@ -71,6 +72,16 @@ public class MiniMap extends Widget {
 	static final java.util.regex.Pattern KEPT = java.util.regex.Pattern.compile("(-?\\d+)_(-?\\d+)_[0-9a-f]{12}");
 
 	static final Object keepLock = new Object();
+
+	/** What there is once per account. */
+	static class Mine {
+		final Map<Coord, Tex> caveTex = new TreeMap<Coord, Tex>();
+	}
+
+	static Map<Coord, Tex> caveTex() {
+		return Account.here().own(Mine.class).caveTex;
+	}
+
 	static File keepDir() {
 		synchronized (keepLock) {
 			long now = System.currentTimeMillis();
@@ -175,9 +186,12 @@ public class MiniMap extends Widget {
 	public Coord off = new Coord(0, 0), doff = new Coord(0, 0);
 	boolean hidden = false, grid = false;;
 	MapView mv;
-	boolean dm = false;
-	public int scale = 4;
-	double scales[] = { 0.5, 0.66, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2 };
+	boolean dm = false, dragged = false;
+	private Coord down = Coord.z;
+	volatile boolean marking = false;			// the next click places a marker
+	volatile List<Gob> shown = new ArrayList<Gob>();	// the things behind all the dots and pictures
+	public int scale = 6;
+	double scales[] = { 0.25, 0.35, 0.5, 0.66, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2 };
 
 	/* New minimap functions */
 	public Set<Pair<Coord, Color>> profits = new HashSet<Pair<Coord, Color>>();
@@ -361,11 +375,18 @@ public class MiniMap extends Widget {
 		}
 	}
 	
-	private Coord localToReal(Coord lc) {
-		Gob pl = ui.sess.glob.oc.getgob(mv.playergob);
-		if (pl == null) return Coord.z;
-		Coord at = MapView.mapAt(pl);
-		return at.add(lc.sub(at.div(tileSize).add(mv.mc.div(tileSize).add(off.div(scales[scale])).inv()).add(sz.div(scales[scale]).div(2))).mul(tileSize));
+	/** The tile under this point of the map. The same sums as in draw(). */
+	Coord tile(Coord lc) {
+		double scale = getScale();
+		Coord ul = mv.mc.div(tileSize).add(off.div(scale)).sub(sz.div(scale).div(2));
+		return new Coord((int)Math.floor(ul.x + lc.x / scale), (int)Math.floor(ul.y + lc.y / scale));
+	}
+
+	/** Where the middle of this tile is on the map. */
+	Coord spot(Coord tile) {
+		double scale = getScale();
+		Coord ul = mv.mc.div(tileSize).add(off.div(scale)).sub(sz.div(scale).div(2));
+		return new Coord((int)Math.ceil((tile.x - ul.x + 0.5) * scale - 0.5), (int)Math.ceil((tile.y - ul.y + 0.5) * scale - 0.5));
 	}
 
 	public static final int MAP_REACH_TILES = 50;
@@ -408,14 +429,11 @@ public class MiniMap extends Widget {
 		g.gl.glPushMatrix();
 		g.scale(scale);
 
-		synchronized (caveTex) {
+		synchronized (caveTex()) {
 
 			for (int y = ulg.y; (y * cmaps.y) - tc.y + (hsz.y / 2) < hsz.y; y++) {
 				for (int x = ulg.x; (x * cmaps.x) - tc.x + (hsz.x / 2) < hsz.x; x++) {
 					Coord cg = new Coord(x, y);
-					if (mappingStartPoint == null) {
-						mappingStartPoint = new Coord(cg);
-					}
 					Grid grid;
 					synchronized (ui.sess.glob.map.req) {
 						synchronized (ui.sess.glob.map.grids) {
@@ -439,7 +457,7 @@ public class MiniMap extends Widget {
 					Tex tex = null;
 
 					if (mnm != null) {
-						caveTex.clear();
+						caveTex().clear();
 						tex = getgrid(mnm);
 						if ((tex == null) && (grid != null)) {
 							tex = grid.getTex();
@@ -448,10 +466,10 @@ public class MiniMap extends Widget {
 						if (grid != null) {
 							tex = grid.getTex();
 							if (tex != null) {
-								caveTex.put(cg, tex);
+								caveTex().put(cg, tex);
 							}
 						}
-						tex = caveTex.get(cg);
+						tex = caveTex().get(cg);
 					}
 
 					if (tex == null)
@@ -513,17 +531,23 @@ public class MiniMap extends Widget {
 			}
 		}
 		g.gl.glPopMatrix();
+		if (!hidden) {
+			MapMarks.draw(og, this);
+			drawWalk(og);
+			if (marking)
+				MapMarks.drawPlacing(og, this, ui.mc.sub(parent.rootpos().add(this.c)));
+		}
 		super.draw(og);
 	}
 
 	public boolean isCave() {
-		synchronized (caveTex) {
-			return !caveTex.isEmpty();
+		synchronized (caveTex()) {
+			return !caveTex().isEmpty();
 		}
 	}
 
 	public void saveCaveMaps() {
-		synchronized (caveTex) {
+		synchronized (caveTex()) {
 			Coord rc = null;
 			String sess = Utils.sessdate(System.currentTimeMillis());
 			File outputfile = new File("cave/" + sess);
@@ -536,11 +560,11 @@ public class MiniMap extends Widget {
 			} catch (IOException e1) {
 			}
 			outputfile.mkdirs();
-			for (Coord c : caveTex.keySet()) {
+			for (Coord c : caveTex().keySet()) {
 				if (rc == null) {
 					rc = c;
 				}
-				TexI tex = (TexI) caveTex.get(c);
+				TexI tex = (TexI) caveTex().get(c);
 				c = c.sub(rc);
 				String fileName = "tile_" + c.x + "_" + c.y;
 				outputfile = new File("cave/" + sess + "/" + fileName + ".png");
@@ -552,24 +576,66 @@ public class MiniMap extends Widget {
 		}
 	}
 
+	/** Starts or ends placing a marker. Was it going on? */
+	boolean mark(boolean on) {
+		boolean was = marking;
+		marking = on && MapMarks.ready(ui);
+		return was;
+	}
+
+	/** The herb, animal, character or whatever else is shown under this point, or null. */
+	private Gob thing(Coord c) {
+		Gob best = null;
+		double min = Math.max(7, 10 * getScale());	// the size of the pictures
+		Coord half = new Coord((int)(getScale() / 2), (int)(getScale() / 2));
+		for (Gob g : shown) {
+			if (ui.sess.glob.oc.getgob(g.id) != g)
+				continue;
+			double d = spot(MapView.mapAt(g).div(tileSize)).sub(half).dist(c);
+			if (d <= min) {
+				best = g;
+				min = d;
+			}
+		}
+		return best;
+	}
+
+	private void drawWalk(GOut g) {
+		Errand e = Errand.current();
+		if (!(e instanceof MapWalk))
+			return;
+		Gob pl = ui.sess.glob.oc.getgob(mv.playergob);
+		Coord at = pl == null ? null : spot(MapView.mapAt(pl).div(tileSize));
+		g.chcolor(255, 255, 255, 200);
+		for (Coord c : ((MapWalk) e).ahead) {
+			Coord to = spot(c.div(tileSize));
+			if (at != null)
+				g.line(at, to, 1);
+			at = to;
+		}
+		Coord t = spot(((MapWalk) e).target.div(tileSize));
+		g.chcolor(255, 60, 60, 255);
+		g.line(t.sub(5, 5), t.add(5, 5), 2);
+		g.line(t.add(-5, 5), t.add(5, -5), 2);
+		g.chcolor();
+	}
+
+	/** Left: walk there, on release, because the same button also drags the map. Right: use what is shown there, or change that marker. */
 	public boolean mousedown(Coord c, int button) {
 		if (button == 1) {
-			if (ui.modctrl) {
-				Coord tc = localToReal(c);
-				if (Config.pathfinder) {
-					if (mv.walk != null) mv.walk.stopPF();
-					ui.m_util.wait(60);
-					mv.startWalk(new addons.PathWalker(ui.m_util, tc));
-					mv.walk.start();
-				} else {
-					mv.map_abs_click(tc.x, tc.y, button, 0);
-				}
-				return false;
-			} else {
-				ui.grabmouse(this);
-				dm = true;
-				doff = c;
-			}
+			ui.grabmouse(this);
+			dm = true;
+			dragged = false;
+			doff = down = c;
+		} else if (button == 3 && !hidden) {
+			if (mark(false))
+				return true;
+			Gob gob = thing(c);
+			MapMarks.Mark m;
+			if (gob != null)
+				MapUse.use(ui, gob);
+			else if ((m = MapMarks.at(this, c)) != null)
+				MapMarks.MarkWindow.open(ui, this, c, m);
 		}
 		return (true);
 	}
@@ -578,6 +644,12 @@ public class MiniMap extends Widget {
 		if (dm) {
 			ui.grabmouse(null);
 			dm = false;
+			if (button != 1 || dragged || hidden || !c.isect(Coord.z, sz))
+				return true;
+			if (mark(false))
+				MapMarks.MarkWindow.open(ui, this, c, null);
+			else if (Config.mapWalk || ui.modctrl)
+				MapWalk.to(ui, tile(c).mul(tileSize).add(5, 5));
 			return true;
 		} else {
 			return super.mouseup(c, button);
@@ -586,11 +658,26 @@ public class MiniMap extends Widget {
 
 	public void mousemove(Coord c) {
 		if (dm) {
+			if (!dragged && c.dist(down) < 4)
+				return;				// a hand is never quite still
+			dragged = true;
 			off = off.add(doff.sub(c));
 			doff = c;
 		} else {
 			super.mousemove(c);
 		}
+	}
+
+	/** Zooms, and what is under the mouse stays there. A map that follows the character keeps doing so. */
+	public boolean mousewheel(Coord c, int amount) {
+		double was = getScale();
+		setScale(scale - (amount > 0 ? 1 : -1));
+		double now = getScale();
+		if (now != was && !off.equals(Coord.z)) {
+			Coord m = c.sub(sz.div(2));
+			off = new Coord((int)Math.round((off.x + m.x) / was * now) - m.x, (int)Math.round((off.y + m.y) / was * now) - m.y);
+		}
+		return true;
 	}
 
 	public void hide() {

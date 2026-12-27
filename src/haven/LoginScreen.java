@@ -53,9 +53,12 @@ public class LoginScreen extends Widget {
 	}
 
 	/* Login saving */
-	static LoginScreen instance;
-	public static ArrayList<Button> login_btns = new ArrayList<Button>();
-	public static ArrayList<Button> del_btns = new ArrayList<Button>();
+	/** What there is once per account. */
+	static class Mine {
+		LoginScreen instance;
+		final ArrayList<Button> login_btns = new ArrayList<Button>();
+		final ArrayList<Button> del_btns = new ArrayList<Button>();
+	}
 	
 	static Comparator<AccountInfo> comparator = new Comparator<AccountInfo>() {
 	    public int compare(AccountInfo c1, AccountInfo c2) {
@@ -65,6 +68,9 @@ public class LoginScreen extends Widget {
 
 	
 	public static void spawnLoginButtons() {
+		Mine my = Account.here().own(Mine.class);
+		final LoginScreen instance = my.instance;
+		ArrayList<Button> login_btns = my.login_btns, del_btns = my.del_btns;
 		for (Button btn : login_btns) {
 			btn.unlink();
 			btn.destroy();
@@ -124,12 +130,13 @@ public class LoginScreen extends Widget {
 		parent.setfocus(this);
 		new Img(Coord.z, bg, this);
 		new Img(new Coord(420, 215).add(logo.sz().div(2).inv()), logo, this);
-		instance = this;
+		Account.here().own(Mine.class).instance = this;
 		spawnLoginButtons();
 	}
 	
 	//may fails.
 	public static boolean login(String charname) {
+		LoginScreen instance = Account.here().own(Mine.class).instance;
 		if (instance == null) return false;
 		Iterator<APXUtils.AccountInfo> iterator = APXUtils.accounts.values().iterator();
 		while (iterator.hasNext()) {
