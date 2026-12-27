@@ -405,6 +405,11 @@ public class Item extends Widget implements DTarget {
 		return name.toLowerCase();
 	}
 
+	/** The name by which a food is remembered, or null if the item has no name yet. */
+	String foodName() {
+		return this.fepName();
+	}
+
 	/** What fep.conf says about the item, for quality 10, or null. */
 	Map<String, Float> fepBase() {
 		String name = this.fepName();

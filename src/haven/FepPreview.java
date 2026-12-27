@@ -74,6 +74,76 @@ public class FepPreview {
 		return any ? ret : null;
 	}
 
+	/** The bar after eating a food, in points. */
+	static class Meal {
+		double[] added;			// by the food, for each of STATS
+		double[] points;		// all that is in the bar then
+		double total, cap;		// how much that is, and how much is needed then
+		boolean known;			// eaten already since the last gain
+		boolean gain;			// it is enough for an attribute
+
+		/** How many points fill the whole bar in the picture: all of them for a gain, so that it shows the chances. */
+		double length() {
+			return Math.max(cap, total);
+		}
+
+		/** What is written on the bar: with a gain the chances, and how many points are wasted (after a tab: in red). */
+		String text() {
+			if (!gain)
+				return String.format("%.1f of %.1f", total, cap);
+			return chances(points, 2) + "\n" + String.format("%.1f of %.1f, \t%.1f over", total, cap, Math.max(0, total - cap));
+		}
+	}
+
+	/** What would happen if this item was eaten now, or null if it is no food. */
+	static Meal meal(Item item) {
+		CharWnd.FoodMeter bar = CharWnd.my().foodm;
+		Map<String, Float> fep = item.fepBase();
+		if (bar == null || bar.cap <= 0 || fep == null || fep.containsKey("isItem"))
+			return null;
+		Meal m = new Meal();
+		m.added = points(item);
+		if (m.added == null) {
+			if (item.quality <= 0)
+				return null;
+			m.added = new double[STATS.length];		// it only heals, but that is a new food too
+		}
+		int max = CharWnd.getMaxFepValue();
+		m.known = bar.log.ate(item.foodName());
+		m.cap = FepLog.exact(bar.cap, max);
+		if (!m.known && max > 0)
+			m.cap = Math.max(0, m.cap - FepLog.step(max));
+		m.points = bar.points();
+		for (int i = 0; i < STATS.length; i++) {
+			m.points[i] += m.added[i];
+			m.total += m.points[i];
+		}
+		m.gain = m.total > 0 && m.total > m.cap - 0.05;
+		return m;
+	}
+
+	/** "STR 57%, CHA 43%", only the likeliest ones: the share of each attribute in the bar is its chance. */
+	static String chances(double[] points, int most) {
+		double total = 0;
+		for (double p : points)
+			total += p;
+		StringBuilder ret = new StringBuilder();
+		boolean[] done = new boolean[points.length];
+		for (int n = 0; n < most && total > 0; n++) {
+			int best = -1;
+			for (int i = 0; i < points.length; i++) {
+				if (!done[i] && points[i] > 0 && (best < 0 || points[i] > points[best]))
+					best = i;
+			}
+			if (best < 0)
+				break;
+			done[best] = true;
+			double share = 100 * points[best] / total;
+			ret.append(n > 0 ? ", " : "").append(STATS[best]).append(share < 1 ? " <1%" : String.format(" %.0f%%", share));
+		}
+		return ret.toString();
+	}
+
 	/** The food event bonus of the table on which the item lies, 0.73 for 73%, or 0 if it does not lie on one. */
 	static double tableBonus(Item item) {
 		Widget w = item.parent;

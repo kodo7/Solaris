@@ -414,9 +414,14 @@ public class CharWnd extends Window {
 		}
 	}
 
+	private static final Text.Foundry barfnd = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 10));
+
 	public class FoodMeter extends Widget {
 		int cap = 0;
 		List<El> els = new LinkedList<El>();
+		final FepLog log = new FepLog(Account.here().charName);
+		private String barText = "";
+		private Tex barTex = null;
 
 		private class El {
 			String id;
@@ -469,29 +474,90 @@ public class CharWnd extends Window {
 			g.chcolor(255, 255, 255, 128);
 			g.image(foodmimg, Coord.z);
 			g.chcolor();
+			FepPreview.Meal meal = ui.hoverItem == null ? null : FepPreview.meal(ui.hoverItem);
 			synchronized (els) {
 				int x = 4;
+				double len = meal == null ? cap : meal.length() * 10;	// a new food makes the bar shorter, so what is in it fills more
 				for (El el : els) {
-					int w = (174 * el.amount) / cap;
+					int w = len <= 0 ? 174 : Math.min(178 - x, (int) (174 * el.amount / len));
 					g.chcolor(el.col);
 					g.frect(new Coord(x, 4), new Coord(w, 24));
 					x += w;
 				}
 				g.chcolor();
-				preview(g, x);
+				if (meal != null)
+					preview(g, x, meal);
 			}
 			g.chcolor(255, 255, 255, 128);
 			g.image(foodmimg, Coord.z);
 			g.chcolor();
+			if (meal != null)
+				g.aimage(text(meal.text()), new Coord(91, 16), 0.5, 0.5);
 			super.draw(g);
 		}
 
+		/** Outlined lines of text, centered, on a dark background. What follows a tab is red. */
+		private Tex lines(String[] text) {
+			java.awt.image.BufferedImage[] imgs = new java.awt.image.BufferedImage[text.length];
+			int w = 1, step = 11;
+			for (int i = 0; i < text.length; i++) {
+				String[] part = text[i].split("\t");
+				java.awt.image.BufferedImage img = barfnd.render(part[0]).img;
+				if (part.length > 1)
+					img = beside(img, barfnd.render(part[1], new Color(255, 95, 95)).img);
+				imgs[i] = Utils.outline2(img, Color.BLACK);
+				w = Math.max(w, imgs[i].getWidth());
+			}
+			w += 8;
+			java.awt.image.BufferedImage all = TexI.mkbuf(new Coord(w, imgs[0].getHeight() + step * (text.length - 1)));
+			java.awt.Graphics g = all.getGraphics();
+			g.setColor(new Color(0, 0, 0, 165));
+			int h = Math.min(all.getHeight(), 24);		// not over the frame of the bar
+			g.fillRect(0, (all.getHeight() - h) / 2, w, h);
+			for (int i = 0; i < text.length; i++)
+				g.drawImage(imgs[i], (w - imgs[i].getWidth()) / 2, step * i, null);
+			g.dispose();
+			return new TexI(all);
+		}
+
+		private java.awt.image.BufferedImage beside(java.awt.image.BufferedImage a, java.awt.image.BufferedImage b) {
+			java.awt.image.BufferedImage both = TexI.mkbuf(new Coord(a.getWidth() + b.getWidth(), Math.max(a.getHeight(), b.getHeight())));
+			java.awt.Graphics g = both.getGraphics();
+			g.drawImage(a, 0, 0, null);
+			g.drawImage(b, a.getWidth(), 0, null);
+			g.dispose();
+			return both;
+		}
+
+		private Tex text(String s) {
+			if (barTex == null || !s.equals(barText)) {
+				if (barTex != null)
+					barTex.dispose();
+				barTex = lines(s.split("\n"));
+				barText = s;
+			}
+			return barTex;
+		}
+
+		/** What is in the bar now, in the order of FepPreview.STATS. */
+		double[] points() {
+			double[] ret = new double[FepPreview.STATS.length];
+			synchronized (els) {
+				for (El el : els) {
+					String n = FepPreview.stat(el.id);
+					for (int i = 0; i < ret.length; i++) {
+						if (FepPreview.STATS[i].equals(n))
+							ret[i] += el.amount / 10.0;
+					}
+				}
+			}
+			return ret;
+		}
+
 		/** What the food under the mouse would add, from x on. */
-		private void preview(GOut g, int x) {
-			Item food = ui.hoverItem;
-			double[] fep = food == null || cap <= 0 ? null : FepPreview.points(food);
-			if (fep == null)
-				return;
+		private void preview(GOut g, int x, FepPreview.Meal meal) {
+			double[] fep = meal.added;
+			double cap = meal.length() * 10;
 			int end = 4 + 174, from = x;
 			double sum = 0;
 			int alpha = 205 + (int) (50 * Math.sin(System.currentTimeMillis() / 180.0));
@@ -505,11 +571,15 @@ public class CharWnd extends Window {
 				g.frect(new Coord(x, 4), new Coord(to - x, 24));
 				x = to;
 			}
-			if (x > from) {
+			if (meal.gain) {
+				g.chcolor(255, 215, 0, alpha);		// the whole bar: an attribute is gained
+				g.rect(new Coord(4, 4), new Coord(174, 24));
+				g.rect(new Coord(5, 5), new Coord(172, 22));
+			} else if (x > from) {
 				g.chcolor(255, 255, 255, alpha);
 				g.rect(new Coord(from, 4), new Coord(x - from, 24));
-				g.chcolor();
 			}
+			g.chcolor();
 		}
 
 		public void update(Object... args) {
@@ -536,6 +606,7 @@ public class CharWnd extends Window {
 				tooltip = String.format("(%s) = %.1f of %.1f", tt, sum / 10.0,
 						cap / 10.0);
 			}
+			log.update(cap, points());
 		}
 	}
 

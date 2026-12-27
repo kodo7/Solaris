@@ -283,6 +283,7 @@ public class UI {
 			if (me != null) Account.here().travels(me.getr());
 		}
 		CraftWindow.sending(this, sender, msg, args);
+		FepLog.sending(sender, msg, args);
 		if (rcvr != null)
 			rcvr.rcvmsg(id, msg, args);
 	}
