@@ -43,6 +43,11 @@ public class CheckBox extends Widget {
 
 	static final int CLICK_TOP = 16;
 
+	/** Only where it can be clicked: the empty top of the picture covers the box above. */
+	public Object tooltip(Coord c, boolean again) {
+		return c.y < CLICK_TOP ? null : super.tooltip(c, again);
+	}
+
 	public CheckBox(Coord c, Widget parent, String lbl) {
 		super(c, box.sz(), parent);
 		this.lbl = Text.std.render(lbl, java.awt.Color.WHITE);

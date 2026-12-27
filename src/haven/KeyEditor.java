@@ -15,6 +15,7 @@ public class KeyEditor extends Widget {
 		{ "Ctrl+Shift + click", "Walk there, around things" },
 		{ "Ctrl + pick a menu option", "Walk to it around things first" },
 		{ "Shift + right click ground item", "Pick up all of that kind" },
+		{ "Ctrl + right click", "Take the first menu option" },
 		{ "Click minimap", "Walk there (drag: move, wheel: zoom)" },
 		{ "Right click minimap", "Use what is there, change a marker" },
 		{ "Middle mouse drag", "Move the camera (some cameras)" },

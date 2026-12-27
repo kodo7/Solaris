@@ -84,6 +84,7 @@ public class Config {
 	public static boolean houseMusic = true, fishingMusic = true, caveMusic = true;
 	public static boolean pathfinder = false, pathfinderLine = false, pathfinderRectangles = false;
 	public static boolean enableSpaceHearth = false, enableLiftClick = false, landMemo = false;
+	public static boolean ctrlFirstOption = true;	// Ctrl + right click takes the first menu option (see FirstOption)
 	public static boolean showDebug = false, serverGrid = false, mgridDebug = false;
 	public static boolean showRadius = true;
 	public static boolean showHidden = true;
@@ -460,6 +461,8 @@ public class Config {
 		pathfinderRectangles = options.getProperty("pathfinderRectangles", "false").equals("true");
 		enableSpaceHearth = options.getProperty("enableSpaceHearth", "false").equals("true");
 		enableLiftClick = options.getProperty("enableLiftClick", "false").equals("true");
+		// Ctrl Lift and the pathfinder use the same click, whoever has one of them on keeps it
+		ctrlFirstOption = options.getProperty("ctrlFirstOption", "true").equals("true") && !enableLiftClick && !pathfinder;
 		landMemo = options.getProperty("landMemo", "false").equals("true");
 		mapWalk = options.getProperty("mapWalk", "true").equals("true");
 		autoDrink = options.getProperty("autoDrink", "false").equals("true");
@@ -599,6 +602,7 @@ public class Config {
 		options.setProperty("pathfinderRectangles", pathfinderRectangles ? "true" : "false");
 		options.setProperty("enableSpaceHearth", enableSpaceHearth ? "true" : "false");
 		options.setProperty("enableLiftClick", enableLiftClick ? "true" : "false");
+		options.setProperty("ctrlFirstOption", ctrlFirstOption ? "true" : "false");
 		options.setProperty("landMemo", landMemo ? "true" : "false");
 		options.setProperty("mapWalk", mapWalk ? "true" : "false");
 		options.setProperty("autoDrink", autoDrink ? "true" : "false");

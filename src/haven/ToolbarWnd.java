@@ -562,6 +562,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		if (withpg && (pg != null)) {
 			tt += "\n\n" + pg.text;
 		}
+		tt += MenuGrid.warning(res);
 		return (ttfnd.render(tt, 0));
 	}
 

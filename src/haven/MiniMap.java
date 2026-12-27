@@ -632,9 +632,10 @@ public class MiniMap extends Widget {
 				return true;
 			Gob gob = thing(c);
 			MapMarks.Mark m;
-			if (gob != null)
+			if (gob != null) {
 				MapUse.use(ui, gob);
-			else if ((m = MapMarks.at(this, c)) != null)
+				ui.firstOption.click(true);	// after use, which forgets the click before
+			} else if ((m = MapMarks.at(this, c)) != null)
 				MapMarks.MarkWindow.open(ui, this, c, m);
 		}
 		return (true);

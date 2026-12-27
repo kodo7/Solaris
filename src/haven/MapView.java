@@ -837,15 +837,21 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return (ui.m_util.checkPlayerSitting() && player.getc().equals(boat.getc()) );
 	}
 
-	/** Not while a right click on the ground means something else: put down, cancel, memorize the land. */
+	/**
+	 * Not while a right click on the ground means something else: put down, cancel, memorize the land (Ctrl,
+	 * unless that takes the first option of a menu: then the click is for the thing in the circle).
+	 */
 	private boolean auraClicks() {
 		int mod = this.ui.modflags();
-		return (mod == 0 || mod == 1 || mod == 3) && this.plob == null && this.ui.menugrid.pathfindAction == null && this.ui.root.cursor != null && this.ui.root.cursor.name.endsWith("/arw") && this.ui.m_util.getPlayerGob() != null && !this.ui.m_util.checkPlayerCarry();
+		return (mod == 0 || mod == 1 || mod == 3 || mod == 2 && Config.ctrlFirstOption) && this.plob == null && this.ui.menugrid.pathfindAction == null && this.ui.root.cursor != null && this.ui.root.cursor.name.endsWith("/arw") && this.ui.m_util.getPlayerGob() != null && !this.ui.m_util.checkPlayerCarry();
 	}
 
 	public boolean mousedown(Coord c, int button) {
 		setfocus(this);
-		if (button == 1 || button == 3) Errand.cancel();
+		if (button == 1 || button == 3) {
+			Errand.cancel();
+			ui.firstOption.forget();
+		}
 		Coord c0 = c;
 		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
 		Gob hit = gobatpos(c);
@@ -931,6 +937,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					mc = tilify(mc);
 				}
 				ui.m_util.forceStop();
+				if (button == 3 && ui.firstOption.click(true))
+					modflag = 0;			// for the server a plain right click
 				wdgmsg("click", c0, mc, button, modflag, hit.id,
 						hit.position());
 			}

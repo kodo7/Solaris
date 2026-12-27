@@ -227,10 +227,11 @@ public class FlowerMenu extends Widget {
 
 	/** The option the player always wants (see Options, Controls), or -2. Bots choose for themselves. */
 	private int automatic(String[] options) {
-		if (ui.modshift || Errand.scriptRuns()) return -2;
+		boolean first = ui.firstOption.take();		// Ctrl was held at the click, what is held now does not matter
+		if (ui.modshift && !first || Errand.scriptRuns()) return -2;
 		Errand e = Errand.current();
 		if (e != null && e.ownMenus()) return -2;
-		int take = Config.autoMenu && options.length == 1 ? 0 : -2;
+		int take = first || Config.autoMenu && options.length == 1 ? 0 : -2;
 		for (String want : Config.autoOptions.split(",")) {
 			for (int i = 0; take == -2 && i < options.length; i++)
 				if (want.trim().length() > 0 && options[i].trim().equalsIgnoreCase(want.trim())) take = i;

@@ -44,6 +44,7 @@ public abstract class Errand extends Thread {
 	public void begin() {
 		synchronized (ui) {
 			cancel();
+			ui.firstOption.forget();		// this replaces what the last click was for
 			my().current = this;
 		}
 		start();
@@ -127,7 +128,10 @@ public abstract class Errand extends Thread {
 	}
 
 	protected boolean moving() {
-		Gob me = me();
+		return moving(me());
+	}
+
+	static boolean moving(Gob me) {
 		if (me == null) return false;
 		Moving m = me.getattr(Moving.class);
 		if (m instanceof Following) {					// in a boat or on a horse: does that move?

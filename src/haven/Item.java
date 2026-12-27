@@ -717,6 +717,7 @@ public class Item extends Widget implements DTarget {
 				}else if(ui.modflags() == 6){
 					wdgmsg("drop_such_all", GetResName());
 				}else{
+					ui.firstOption.click(false);
 					wdgmsg("iact", c);
 				}
 				return(true);
@@ -725,6 +726,7 @@ public class Item extends Widget implements DTarget {
 			if (button == 1) {
 				dropon(parent, c.add(this.c));
 			} else if (button == 3) {
+				ui.firstOption.forget();
 				interact(parent, c.add(this.c));
 			}
 			return (true);

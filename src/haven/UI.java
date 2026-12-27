@@ -49,6 +49,7 @@ public class UI {
 	public FlowerMenu popupMenu = null;
 	public Equipory equip;
 	final Hands hands;
+	final FirstOption firstOption;
 	public Makewindow make_window;
 	CraftWindow craftwnd;
 	/** The recipe last asked for, until the server's crafting widget comes. */
@@ -142,6 +143,7 @@ public class UI {
 		account = Account.here();
 		account.ui = this;
 		hands = new Hands(this);
+		firstOption = new FirstOption(this);
 		root = new RootWidget(this, sz);
 		widgets.put(0, root);
 		rwidgets.put(root, 0);
@@ -400,6 +402,7 @@ public class UI {
 		root.update(dt);
 		Drink.tick(this);
 		hands.tick();
+		firstOption.tick();
 	}
 
 	public void mousedown(MouseEvent ev, Coord c, int button) {

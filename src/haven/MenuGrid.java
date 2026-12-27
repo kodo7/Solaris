@@ -237,7 +237,13 @@ public class MenuGrid extends Window {
 		if (withpg && (pg != null)) {
 			tt += "\n\n" + pg.text;
 		}
+		tt += warning(res);
 		return (ttfnd.render(tt, 0));
+	}
+
+	/** What a button's tooltip has to say on top. */
+	static String warning(Resource res) {
+		return res.name.equals("paginae/add/pathfinder") ? "\n\nTurning it on switches off Ctrl + right click for the first menu option." : "";
 	}
 
 	/** A button's letter: the chosen one for the built in buttons, the resource's own for the rest. */
@@ -499,6 +505,7 @@ public class MenuGrid extends Window {
 		} else if (list[1].equals("pathfinder")) {
 			Config.pathfinder = !Config.pathfinder;
 			String str = "Pathfinder: " + (Config.pathfinder ? "ON" : "OFF");
+			if (Config.pathfinder && FirstOption.off()) str += " (Ctrl + right click no longer takes the first menu option)";
 			ui.cons.out.println(str);
 			ui.slenhud.error(str);
 			Config.saveOptions();

@@ -750,9 +750,17 @@ public class OptWnd extends Window {
 		}
 	    }).a = Config.enableSpaceHearth;
 	    (new CheckBox(new Coord(10, 195), tab, "Enable Ctrl Lift") {
+		{ tooltip = "Turning this on switches off \"Ctrl + Right Click Takes The First Menu Option\", which uses the same click."; }
+
 		public void changed(boolean val) {
 		    Config.enableLiftClick = val;
+		    if (val && FirstOption.off()) ui.slenhud.error("Ctrl + right click now lifts: taking the first menu option is switched off.");
 		    Config.saveOptions();
+		}
+
+		public void draw(GOut g) {
+		    a = Config.enableLiftClick;		// the first option setting may switch it off
+		    super.draw(g);
 		}
 	    }).a = Config.enableLiftClick;
 	    (new CheckBox(new Coord(10, 220), tab, "Disable Land Memorizing") {
@@ -777,27 +785,41 @@ public class OptWnd extends Window {
 	    new Label(new Coord(30, 280), tab, "Space Hearthing: swaps the default keys of Hearth Fire travel and panel folding.");
 	    new Label(new Coord(30, 295), tab, "Ctrl Lift: Ctrl + right click an object to lift it.");
 	    new Label(new Coord(30, 310), tab, "Land Memorizing off: Ctrl + right click on land is a plain right click.");
-	    heading(new Coord(10, 345), tab, "Helpers");
-	    (new CheckBox(new Coord(10, 355), tab, "Click The Minimap To Walk There") {
+	    heading(new Coord(10, 335), tab, "Helpers");
+	    (new CheckBox(new Coord(10, 345), tab, "Click The Minimap To Walk There") {
 		public void changed(boolean val) {
 		    Config.mapWalk = val;
 		    Config.saveOptions();
 		}
 	    }).a = Config.mapWalk;
-	    (new CheckBox(new Coord(10, 380), tab, "Drink By Itself When Stamina Is Low") {
+	    (new CheckBox(new Coord(10, 370), tab, "Drink By Itself When Stamina Is Low") {
 		public void changed(boolean val) {
 		    Config.autoDrink = val;
 		    Config.saveOptions();
 		}
 	    }).a = Config.autoDrink;
-	    (new CheckBox(new Coord(10, 405), tab, "Take The Only Option Of A Menu Right Away") {
+	    (new CheckBox(new Coord(10, 395), tab, "Take The Only Option Of A Menu Right Away") {
 		public void changed(boolean val) {
 		    Config.autoMenu = val;
 		    Config.saveOptions();
 		}
 	    }).a = Config.autoMenu;
-	    new Label(new Coord(10, 437), tab, "Menu options to take right away, for example: Pick, Harvest");
-	    new TextEntry(new Coord(10, 453), new Coord(380, 20), tab, Config.autoOptions) {
+	    (new CheckBox(new Coord(10, 420), tab, "Ctrl + Right Click Takes The First Menu Option") {
+		{ tooltip = "Turning this on switches off Ctrl Lift and the pathfinder, which lift with the same click."; }
+
+		public void changed(boolean val) {
+		    String off = FirstOption.set(val);
+		    if (off != null) ui.slenhud.error("Ctrl + right click now takes the first menu option: switched off " + off + ".");
+		    Config.saveOptions();
+		}
+
+		public void draw(GOut g) {
+		    a = Config.ctrlFirstOption;		// Ctrl Lift or the pathfinder may switch it off
+		    super.draw(g);
+		}
+	    }).a = Config.ctrlFirstOption;
+	    new Label(new Coord(10, 452), tab, "Menu options to take right away, for example: Pick, Harvest");
+	    new TextEntry(new Coord(10, 468), new Coord(380, 20), tab, Config.autoOptions) {
 		// it keeps the focus while another tab is shown, and must not take that tab's keys
 		public boolean type(char c, java.awt.event.KeyEvent ev) {
 		    if (!parent.visible)
@@ -822,9 +844,9 @@ public class OptWnd extends Window {
 		    }
 		}
 	    };
-	    new Label(new Coord(30, 480), tab, "Minimap off: only Ctrl + click walks there. Esc or a click in the world stops the walk.");
-	    new Label(new Coord(30, 494), tab, "Drinking: below 40% stamina, while you stand still and nothing else is going on.");
-	    new Label(new Coord(30, 508), tab, "Menus: hold Shift while you right click to see the menu anyway.");
+	    new Label(new Coord(30, 495), tab, "Minimap off: only Ctrl + click walks there. Esc or a click in the world stops the walk.");
+	    new Label(new Coord(30, 509), tab, "Drinking: below 40% stamina, while you stand still and nothing else is going on.");
+	    new Label(new Coord(30, 523), tab, "Menus: hold Shift while you right click to see the menu anyway.");
 	}
 
 	{
