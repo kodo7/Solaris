@@ -696,6 +696,15 @@ public abstract class KeyBinding {
 				return true;
 			}
 		};
+		new KeyBinding("areaCount", VIEW, "Count objects in an area", KeyEvent.VK_L, CTRL, SHIFT) {
+			boolean act(UI ui) {
+				return AreaCount.toggle(ui);
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
 		new KeyBinding("console", VIEW, "Console command", KeyEvent.VK_UNDEFINED, 0, 0) {
 			public Key def() {
 				return Key.COLON;		// opened by the globtype of SlenHud and RootWidget while unchanged

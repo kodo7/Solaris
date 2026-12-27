@@ -649,6 +649,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		this.grab = grab;
 	}
 
+	/** Has a window the clicks on the ground? */
+	public boolean grabbed() {
+		return grab != null;
+	}
+
 	public void release(Grabber grab) {
 		if (this.grab == grab)
 			this.grab = null;
