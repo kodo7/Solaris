@@ -2451,39 +2451,41 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	
 	@Override
 	public boolean keydown(KeyEvent ev) {
-		if (ev.getKeyCode() == KeyEvent.VK_UP)
+		KeyBinding.Key key = KeyBinding.Key.of(ev);
+		if (KeyBinding.get("walkUp").pressed(key))
 			APXUtils.wPressed = true;
-		if (ev.getKeyCode() == KeyEvent.VK_LEFT)
+		else if (KeyBinding.get("walkLeft").pressed(key))
 			APXUtils.aPressed = true;
-		if (ev.getKeyCode() == KeyEvent.VK_DOWN)
+		else if (KeyBinding.get("walkDown").pressed(key))
 			APXUtils.sPressed = true;
-		if (ev.getKeyCode() == KeyEvent.VK_RIGHT)
+		else if (KeyBinding.get("walkRight").pressed(key))
 			APXUtils.dPressed = true;
-		if (ev.getKeyCode() == KeyEvent.VK_RIGHT
-				|| ev.getKeyCode() == KeyEvent.VK_DOWN
-				|| ev.getKeyCode() == KeyEvent.VK_LEFT
-				|| ev.getKeyCode() == KeyEvent.VK_UP)
-			return true;
 		else
 			return false;
+		ui.swallow();		// a letter bound to walking is for nothing else
+		return true;
 	}
 	
 	@Override
 	public boolean keyup(KeyEvent ev) {
-		if (ev.getKeyCode() == KeyEvent.VK_UP)
+		KeyBinding.Key key = KeyBinding.Key.of(ev);
+		boolean walk = false;
+		if (KeyBinding.get("walkUp").released(key)) {
 			APXUtils.wPressed = false;
-		if (ev.getKeyCode() == KeyEvent.VK_LEFT)
+			walk = true;
+		}
+		if (KeyBinding.get("walkLeft").released(key)) {
 			APXUtils.aPressed = false;
-		if (ev.getKeyCode() == KeyEvent.VK_DOWN)
+			walk = true;
+		}
+		if (KeyBinding.get("walkDown").released(key)) {
 			APXUtils.sPressed = false;
-		if (ev.getKeyCode() == KeyEvent.VK_RIGHT)
+			walk = true;
+		}
+		if (KeyBinding.get("walkRight").released(key)) {
 			APXUtils.dPressed = false;
-		if (ev.getKeyCode() == KeyEvent.VK_RIGHT
-				|| ev.getKeyCode() == KeyEvent.VK_DOWN
-				|| ev.getKeyCode() == KeyEvent.VK_LEFT
-				|| ev.getKeyCode() == KeyEvent.VK_UP)
-			return true;
-		else
-			return false;
+			walk = true;
+		}
+		return walk;
 	}
 }

@@ -4,6 +4,7 @@ import java.awt.event.KeyEvent;
 import java.lang.reflect.Field;
 import java.util.*;
 
+import union.CustomMenu;
 import union.JSBotUtils;
 import union.KerriUtils;
 
@@ -177,6 +178,8 @@ public abstract class KeyBinding {
 	}
 
 	private static final Map<String, KeyBinding> all = new LinkedHashMap<String, KeyBinding>();
+	/** By the name of the menu button's resource. */
+	private static final Map<String, KeyBinding> menuKeys = new HashMap<String, KeyBinding>();
 	/** The changes as settings.ini has them, including those for names this version does not know. */
 	private static final Map<String, String> stored = new LinkedHashMap<String, String>();
 
@@ -282,7 +285,7 @@ public abstract class KeyBinding {
 		List<KeyBinding> lost = new ArrayList<KeyBinding>();
 		if (!b.key().equals(Key.NONE)) {
 			for (KeyBinding o : all.values()) {
-				if (o != b && o.key().equals(b.key())) {
+				if (o != b && o.key().equals(b.key()) && b.clashes(o)) {
 					o.change(Key.NONE);
 					lost.add(o);
 				}
@@ -310,8 +313,12 @@ public abstract class KeyBinding {
 		if (b == null)
 			return;
 		Key key = Key.parse(value);
-		if (key == null)
-			System.out.println("[settings] not a key in [Keys]: " + id + " = " + value);
+		if (key != null)
+			key = b.normalize(key);
+		if (key == null || b.refuses(key) != null) {
+			System.out.println("[settings] not a key for this in [Keys]: " + id + " = " + value);
+			key = null;
+		}
 		b.changed = key;	// even if it is the default now: that can depend on a setting not read yet
 	}
 
@@ -355,9 +362,93 @@ public abstract class KeyBinding {
 		return false;
 	}
 
+	/**
+	 * The letter of a built in menu button. The menu goes by the character typed, after the toolbars had the key,
+	 * and the letters of the open menu's own buttons come before those on the bar above it.
+	 */
+	private static final class MenuKey extends KeyBinding {
+		private final String page;		// that the button is on; null: the bar, which is always there
+
+		MenuKey(String id, String name, String button, String page, int code) {
+			super(id, MENU, name, code, 0, 0);
+			this.page = page;
+			menuKeys.put(CustomMenu.menu_prefix + button, this);
+		}
+
+		boolean act(UI ui) {
+			return false;
+		}
+
+		Key normalize(Key k) {
+			return (k.mods == SHIFT) ? new Key(k.code, 0) : k;
+		}
+
+		String refuses(Key k) {
+			boolean letter = (k.code >= KeyEvent.VK_A && k.code <= KeyEvent.VK_Z)
+					|| (k.code >= KeyEvent.VK_0 && k.code <= KeyEvent.VK_9);
+			return (k.equals(Key.NONE) || (letter && k.mods == 0)) ? null : "A menu key is a single letter or digit.";
+		}
+	}
+
+	/** The binding that gives this menu button its letter; null if it has its own. */
+	static KeyBinding menuKey(String button) {
+		return menuKeys.get(button);
+	}
+
+	/** The character of a menu key, 0 for none. */
+	char letter() {
+		return (char) key().code;
+	}
+
+	/** What a captured key means for this binding. */
+	Key normalize(Key k) {
+		return k;
+	}
+
+	/** Why this binding cannot have that key, or null. */
+	String refuses(Key k) {
+		return null;
+	}
+
+	/** True: a menu button may have the same key, which gets it when this binding passes it on. */
+	boolean sharesWithMenu() {
+		return false;
+	}
+
+	private boolean clashes(KeyBinding o) {
+		if (this instanceof MenuKey && o instanceof MenuKey) {
+			String a = ((MenuKey) this).page, b = ((MenuKey) o).page;
+			return a == null || b == null || a.equals(b);
+		}
+		if (this instanceof MenuKey)
+			return !o.sharesWithMenu();
+		if (o instanceof MenuKey)
+			return !sharesWithMenu();
+		return true;
+	}
+
+	/** Whether a key-pressed starts this held key. */
+	boolean pressed(Key press) {
+		return matches(press, false) || matches(press, true);
+	}
+
+	/** Whether a key-released ends it: the modifiers may have changed meanwhile. */
+	boolean released(Key release) {
+		return release.code != KeyEvent.VK_UNDEFINED && release.code == key().code;
+	}
+
 	private static final String MOVEMENT = "Movement", ACTIONS = "Actions", VIEW = "Camera and windows",
-			TOGGLES = "Toggles", DEBUG = "Bots and debugging";
+			MENU = "Menu letters", TOGGLES = "Toggles", DEBUG = "Bots and debugging";
 	private static final int ANY = SHIFT | CTRL | ALT;
+
+	/** A key held to walk; MapView takes it. */
+	private static void walking(String id, String name, int code) {
+		new KeyBinding(id, MOVEMENT, name, code, 0, ANY) {
+			boolean act(UI ui) {
+				return false;
+			}
+		};
+	}
 
 	static KeyBinding slot(int bar, int slot) {
 		return all.get("bar" + (bar + 1) + "slot" + (slot + 1));
@@ -381,6 +472,10 @@ public abstract class KeyBinding {
 					ToolbarWnd w = shownBar(ui, bar);
 					// an item is used with the modifiers held, but not with those of the key itself
 					return w != null && w.useSlot(slot, ui.modflags() & ~key().mods);
+				}
+
+				boolean sharesWithMenu() {
+					return true;
 				}
 			};
 		}
@@ -417,6 +512,10 @@ public abstract class KeyBinding {
 	}
 
 	static {
+		walking("walkUp", "Move up", KeyEvent.VK_UP);
+		walking("walkDown", "Move down", KeyEvent.VK_DOWN);
+		walking("walkLeft", "Move left", KeyEvent.VK_LEFT);
+		walking("walkRight", "Move right", KeyEvent.VK_RIGHT);
 		String[] speeds = { "Crawl", "Walk", "Run", "Sprint" };
 		int[] speedKeys = { KeyEvent.VK_Q, KeyEvent.VK_W, KeyEvent.VK_E, KeyEvent.VK_R };
 		for (int i = 0; i < speeds.length; i++) {
@@ -589,6 +688,21 @@ public abstract class KeyBinding {
 				ConsoleHost host = (ui.slenhud != null) ? ui.slenhud : ui.root;
 				host.entercmd();
 				return true;
+			}
+		};
+
+		new MenuKey("menuInventory", "Inventory button", "invbtn", null, KeyEvent.VK_I);
+		new MenuKey("menuEquipment", "Equipment button", "equipbtn", null, KeyEvent.VK_Q);
+		new MenuKey("menuCharacter", "Character button", "charbtn", null, KeyEvent.VK_H);
+		new MenuKey("menuKin", "Kin button", "buddybtn", null, KeyEvent.VK_K);
+		new MenuKey("menuOptions", "Options button", "optbtn", null, KeyEvent.VK_O);
+		new MenuKey("menuScripts", "Script menu button", "script_root", "main", KeyEvent.VK_S);
+		new MenuKey("menuActivate", "Activate scripts (in that menu)", "script_start", "scripts", KeyEvent.VK_A);
+		new MenuKey("menuRunning", "Running scripts (in that menu)", "script_stop", "scripts", KeyEvent.VK_M);
+		new MenuKey("menuStopAll", "Stop all scripts (in that menu)", "stop_all_scripts", "scripts", KeyEvent.VK_S);
+		new KeyBinding("nextPage", MENU, "Next menu page", KeyEvent.VK_N, SHIFT, ALT) {
+			boolean act(UI ui) {
+				return ui.menugrid != null && ui.menugrid.nextPage();
 			}
 		};
 

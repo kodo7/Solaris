@@ -190,9 +190,14 @@ public class MenuGrid extends Window {
 		int i;
 		hotmap.clear();
 		for (i = 0; i < cur.length; i++) {
-			Resource.AButton ad = cur[i].layer(Resource.action);
-			if (ad.hk != 0)
-				hotmap.put(Character.toUpperCase(ad.hk), cur[i]);
+			char hk = letter(cur[i]);
+			if (hk != 0)
+				hotmap.put(Character.toUpperCase(hk), cur[i]);
+		}
+		for (Resource r : cur) {	// a letter the player chose wins over another button's own
+			KeyBinding chosen = KeyBinding.menuKey(r.name);
+			if (chosen != null && !chosen.isDefault() && chosen.letter() != 0)
+				hotmap.put(chosen.letter(), r);
 		}
 		i = menu_current_layer_elements_offset;
 		for (int y = 0; y < gsz.y; y++) {
@@ -215,16 +220,31 @@ public class MenuGrid extends Window {
 		Resource.AButton ad = res.layer(Resource.action);
 		Resource.Pagina pg = res.layer(Resource.pagina);
 		String tt = ad.name;
-		int pos = tt.toUpperCase().indexOf(Character.toUpperCase(ad.hk));
+		char hk = letter(res);
+		int pos = tt.toUpperCase().indexOf(Character.toUpperCase(hk));
 		if (pos >= 0)
 			tt = tt.substring(0, pos) + "$col[255,255,0]{" + tt.charAt(pos)
 					+ "}" + tt.substring(pos + 1);
-		else if (ad.hk != 0)
-			tt += " [$col[255,255,0]{" + ad.hk + "}]";
+		else if (hk != 0)
+			tt += " [$col[255,255,0]{" + hk + "}]";
 		if (withpg && (pg != null)) {
 			tt += "\n\n" + pg.text;
 		}
 		return (ttfnd.render(tt, 0));
+	}
+
+	/** A button's letter: the chosen one for the built in buttons, the resource's own for the rest. */
+	static char letter(Resource res) {
+		KeyBinding chosen = KeyBinding.menuKey(res.name);
+		return (chosen != null) ? chosen.letter() : res.layer(Resource.action).hk;
+	}
+
+	/** Shows the next page of a menu that does not fit; false if this one does. */
+	boolean nextPage() {
+		if (layout[gsz.x - 2][gsz.y - 1] != menu_next_tab)
+			return false;
+		use(menu_next_tab);
+		return true;
 	}
 
 	public void draw(GOut g) {
@@ -263,6 +283,7 @@ public class MenuGrid extends Window {
 
 	private Resource curttr = null;
 	private boolean curttl = false;
+	private char curtthk;
 	private Text curtt = null;
 	private long hoverstart;
 
@@ -273,10 +294,11 @@ public class MenuGrid extends Window {
 			if (!again)
 				hoverstart = now;
 			boolean ttl = (now - hoverstart) > 500;
-			if ((res != curttr) || (ttl != curttl)) {
+			if ((res != curttr) || (ttl != curttl) || (letter(res) != curtthk)) {
 				curtt = rendertt(res, ttl);
 				curttr = res;
 				curttl = ttl;
+				curtthk = letter(res);
 			}
 			return (curtt);
 		} else {
@@ -544,9 +566,6 @@ public class MenuGrid extends Window {
 			this.menu_current_parent_resource = null;
 			menu_current_layer_elements_offset = 0;
 			updlayout();
-			return (true);
-		} else if ((k == 'N') && (layout[gsz.x - 2][gsz.y - 1] == menu_next_tab)) {
-			use(menu_next_tab);
 			return (true);
 		}
 		Resource r = hotmap.get(Character.toUpperCase(k));

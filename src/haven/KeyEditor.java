@@ -24,7 +24,7 @@ public class KeyEditor extends Widget {
 		{ "Alt + right click item", "Move all of that kind, worst first" },
 		{ "Ctrl+Alt + right click item", "Drop all of that kind" },
 		{ "Menus and Windows", null },
-		{ "Letter keys", "Menu buttons (letter in tooltip)" },
+		{ "Letter keys", "Other menu buttons (letter in tooltip)" },
 		{ "Esc", "Back one menu level" },
 		{ "Enter / Ctrl+Enter", "Craft one / craft all" } };
 
@@ -139,18 +139,10 @@ public class KeyEditor extends Widget {
 		Config.saveOptions();
 	}
 
-	/** Why this key can not be given to a binding (something takes it before they are asked), or null. */
+	/** Why this key can not be given to any binding, or null. */
 	private static String taken(KeyBinding.Key key) {
-		switch (key.code) {
-		case KeyEvent.VK_UP:
-		case KeyEvent.VK_DOWN:
-		case KeyEvent.VK_LEFT:
-		case KeyEvent.VK_RIGHT:
-			return "The arrow keys walk.";
-		case KeyEvent.VK_F4:
-			if ((key.mods & KeyBinding.ALT) != 0)
-				return "Alt+F4 closes the window.";
-		}
+		if (key.code == KeyEvent.VK_F4 && (key.mods & KeyBinding.ALT) != 0)
+			return "Alt+F4 closes the window.";
 		return null;
 	}
 
@@ -177,7 +169,7 @@ public class KeyEditor extends Widget {
 			if (capturing != this)
 				return super.keydown(ev);
 			ui.swallow();		// or its character would reach the game, and Esc would close this window
-			KeyBinding.Key key = KeyBinding.Key.of(ev);
+			KeyBinding.Key key = binding.normalize(KeyBinding.Key.of(ev));
 			if (key.isModifier())
 				return true;
 			if (key.code == KeyEvent.VK_ESCAPE)
@@ -188,6 +180,8 @@ public class KeyEditor extends Widget {
 				assign(binding, KeyBinding.Key.NONE);
 			else if (taken(key) != null)
 				say(taken(key));
+			else if (binding.refuses(key) != null)
+				say(binding.refuses(key));
 			else
 				assign(binding, key);
 			return true;

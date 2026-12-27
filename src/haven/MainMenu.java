@@ -38,9 +38,11 @@ public class MainMenu extends Widget {
 	}
 
 	Resource bykey(char key) {
-		for (Resource b : buttons)
-			if (Character.toUpperCase(b.layer(Resource.action).hk) == Character.toUpperCase(key))
+		for (Resource b : buttons) {
+			char hk = MenuGrid.letter(b);
+			if (hk != 0 && Character.toUpperCase(hk) == Character.toUpperCase(key))
 				return b;
+		}
 		return null;
 	}
 
@@ -123,6 +125,7 @@ public class MainMenu extends Widget {
 
 	private Resource curttr = null;
 	private boolean curttl = false;
+	private char curtthk;
 	private Text curtt = null;
 	private long hoverstart;
 
@@ -136,10 +139,11 @@ public class MainMenu extends Widget {
 		if (!again)
 			hoverstart = now;
 		boolean ttl = (now - hoverstart) > 500;
-		if ((res != curttr) || (ttl != curttl)) {
+		if ((res != curttr) || (ttl != curttl) || (MenuGrid.letter(res) != curtthk)) {
 			curtt = MenuGrid.rendertt(res, ttl);
 			curttr = res;
 			curttl = ttl;
+			curtthk = MenuGrid.letter(res);
 		}
 		return (curtt);
 	}
