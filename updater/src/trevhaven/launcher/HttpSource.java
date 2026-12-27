@@ -17,7 +17,7 @@ final class HttpSource implements Updater.Source {
         c.setReadTimeout(READ_MS);
         c.setUseCaches(false);
         c.setInstanceFollowRedirects(true);
-        c.setRequestProperty("User-Agent", "TrevHaven-Launcher/" + Launcher.VERSION);
+        c.setRequestProperty("User-Agent", "Solaris-Launcher/" + Launcher.VERSION);
         if (fresh) c.setRequestProperty("Cache-Control", "no-cache");
         int code = c.getResponseCode();
         if (code != 200) {

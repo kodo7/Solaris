@@ -5,7 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class Manifest {
-    public static final String HEADER = "trevhaven-client 1";
+    public static final String HEADER = "solaris-client 1";
 
     public static final class Entry {
         public final String path, sha256;
@@ -13,21 +13,13 @@ public final class Manifest {
         public Entry(String path, long size, String sha256) { this.path = path; this.size = size; this.sha256 = sha256; }
     }
 
-    public static final class Setting {
-        public final String section, key, value;
-        public Setting(String section, String key, String value) { this.section = section; this.key = key; this.value = value; }
-        public String id() { return Hashes.sha256(section.toLowerCase(Locale.ROOT) + "\n" + key + "\n" + value); }
-    }
-
     public final String version;
     public final List<String> launch;
     public final List<Entry> files;
-    public final List<Setting> settings;
 
-    public Manifest(String version, List<String> launch, List<Entry> files, List<Setting> settings) {
+    public Manifest(String version, List<String> launch, List<Entry> files) {
         this.version = version; this.launch = Collections.unmodifiableList(new ArrayList<String>(launch));
         this.files = Collections.unmodifiableList(new ArrayList<Entry>(files));
-        this.settings = Collections.unmodifiableList(new ArrayList<Setting>(settings));
     }
 
     public Map<String, Entry> byPath() {
@@ -37,6 +29,14 @@ public final class Manifest {
     }
 
     static final String[] PLAYER_OWN = { "settings.ini", "data/", "map/", "chats/", "screenshots/", "cave/", "logs/", "custom_res/", "launcher/" };
+    // Folders whose files the player may change: a file is installed when missing, then left alone.
+    static final String[] PLAYER_KEEPS = { "alerts/" };
+
+    static boolean playerKeeps(String path) {
+        String l = path.toLowerCase(Locale.ROOT);
+        for (String kept : PLAYER_KEEPS) if (l.startsWith(kept)) return true;
+        return false;
+    }
 
     public static String badPath(String p) {
         if (p == null || p.isEmpty()) return "an empty path";
@@ -65,7 +65,6 @@ public final class Manifest {
         for (String a : launch) b.append(' ').append(a);
         b.append('\n');
         for (Entry e : files) b.append("file ").append(e.sha256).append(' ').append(e.size).append(' ').append(e.path).append('\n');
-        for (Setting s : settings) b.append("setting [").append(s.section).append("] ").append(s.key).append(" = ").append(s.value).append('\n');
         b.append("end\n");
         return b.toString();
     }
@@ -81,7 +80,6 @@ public final class Manifest {
         String version = null;
         List<String> launch = null;
         List<Entry> files = new ArrayList<Entry>();
-        List<Setting> settings = new ArrayList<Setting>();
         Set<String> seen = new HashSet<String>();
         boolean ended = false;
         for (int i = 1; i < lines.length; i++) {
@@ -104,14 +102,6 @@ public final class Manifest {
                 if (why != null) throw new IOException("refused: " + why);
                 if (!seen.add(f[2].toLowerCase(Locale.ROOT))) throw new IOException("a file listed twice: " + f[2]);
                 files.add(new Entry(f[2], size, f[0]));
-            } else if (line.startsWith("setting ")) {
-                String rest = line.substring(8);
-                int close = rest.indexOf("] "), eq = rest.indexOf(" = ");
-                if (!rest.startsWith("[") || close <= 1 || eq <= close) throw new IOException("a bad setting line: " + line);
-                String section = rest.substring(1, close), key = rest.substring(close + 2, eq).trim(), value = rest.substring(eq + 3);
-                if (key.isEmpty() || key.contains("=") || key.startsWith(";") || key.startsWith("#") || key.startsWith("[") || !section.matches("[A-Za-z0-9_ -]{1,40}") || value.contains("\r"))
-                    throw new IOException("a bad setting line: " + line);
-                settings.add(new Setting(section, key, value));
             } else if (!line.isEmpty()) {
                 throw new IOException("an unknown line: " + line);
             }
@@ -120,7 +110,7 @@ public final class Manifest {
         if (version == null) throw new IOException("no version");
         if (launch == null || launch.isEmpty()) throw new IOException("no launch command");
         if (files.isEmpty()) throw new IOException("no files");
-        return new Manifest(version, launch, files, settings);
+        return new Manifest(version, launch, files);
     }
 
     public static Manifest read(File f) throws IOException { return read(Hashes.readAll(f)); }

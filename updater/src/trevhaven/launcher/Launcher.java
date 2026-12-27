@@ -10,10 +10,10 @@ import java.util.Locale;
 
 public final class Launcher {
     public static final String VERSION = "1";
-    public static final String DEFAULT_SOURCE = "https://trevhaven.com/client/";
+    public static final String DEFAULT_SOURCE = "https://raw.githubusercontent.com/kodo7/Solaris/release/";
 
     static final String BAT = "@echo off\r\n"
-            + "rem TrevHaven launcher: updates the client, then starts it.\r\n"
+            + "rem Solaris launcher: updates the client, then starts it.\r\n"
             + "cd /d \"%~dp0\"\r\n"
             + "if exist \"launcher\\launcher-new.jar\" move /y \"launcher\\launcher-new.jar\" \"launcher.jar\" >nul\r\n"
             + "java -jar launcher.jar %*\r\n"
@@ -49,7 +49,7 @@ public final class Launcher {
         });
         try {
             Updater.Result r = u.update();
-            System.out.println("[launcher] Up to date: version " + r.manifest.version + " (" + r.downloaded + " files updated, " + r.removed + " removed, " + r.settings + " settings).");
+            System.out.println("[launcher] Up to date: version " + r.manifest.version + " (" + r.downloaded + " files updated, " + r.removed + " removed).");
             return launch ? play(dir, r.manifest.launch) : 0;
         } catch (Updater.Failed f) {
             System.out.println("[launcher] " + f.getMessage());
@@ -58,14 +58,14 @@ public final class Launcher {
     }
 
     static void runWindow(final File dir, final String source, final boolean launch) {
-        final JFrame frame = new JFrame("TrevHaven");
+        final JFrame frame = new JFrame("Solaris");
         final JLabel status = new JLabel("Starting...");
         final JProgressBar bar = new JProgressBar(0, 1000);
         final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         final JButton retry = new JButton("Try again"), playAnyway = new JButton("Play without updating"), quit = new JButton("Quit");
         JPanel body = new JPanel(new BorderLayout(8, 8));
         body.setBorder(BorderFactory.createEmptyBorder(14, 14, 10, 14));
-        JLabel title = new JLabel("TrevHaven");
+        JLabel title = new JLabel("Solaris");
         title.setFont(title.getFont().deriveFont(Font.BOLD, 18f));
         body.add(title, BorderLayout.NORTH);
         JPanel mid = new JPanel(new BorderLayout(4, 6));

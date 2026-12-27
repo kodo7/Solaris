@@ -1,0 +1,5 @@
+# Files published to players byte for byte: git must never convert their line endings.
+/etc/needed/alerts/** -text
+/res/compiled/** -text
+/lib/** -text
+/dll/** -text

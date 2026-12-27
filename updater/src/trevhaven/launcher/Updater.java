@@ -30,10 +30,10 @@ public final class Updater {
 
     public static final class Result {
         public final Manifest manifest;
-        public final int downloaded, removed, settings;
+        public final int downloaded, removed;
         public final boolean launcherWaiting;
-        Result(Manifest m, int downloaded, int removed, int settings, boolean launcherWaiting) {
-            this.manifest = m; this.downloaded = downloaded; this.removed = removed; this.settings = settings; this.launcherWaiting = launcherWaiting;
+        Result(Manifest m, int downloaded, int removed, boolean launcherWaiting) {
+            this.manifest = m; this.downloaded = downloaded; this.removed = removed; this.launcherWaiting = launcherWaiting;
         }
     }
 
@@ -102,11 +102,13 @@ public final class Updater {
                 listener.progress(n++, m.files.size());
                 File t = target(e.path);
                 if (e.path.equalsIgnoreCase(SELF)) {
-                    if (matches(t, e)) continue;
                     File waiting = new File(state, SELF_NEW);
+                    // A download still waiting from an older version must not replace a jar that is right.
+                    if (matches(t, e)) { Files2.deleteAll(waiting); continue; }
                     if (matches(waiting, e)) { launcherWaiting = true; continue; }
                 }
                 if (t.isDirectory()) throw new Failed("A folder is in the way of a client file: " + e.path + ". Move or rename that folder, then try again.", null);
+                if (Manifest.playerKeeps(e.path) && t.isFile()) continue;
                 if (!matches(t, e)) need.add(e);
             }
         } catch (IOException e) {
@@ -116,7 +118,7 @@ public final class Updater {
         if (before != null) {
             Map<String, Manifest.Entry> now = m.byPath();
             for (Manifest.Entry e : before.files) {
-                if (now.containsKey(e.path.toLowerCase(Locale.ROOT)) || Manifest.badPath(e.path) != null || e.path.equalsIgnoreCase(SELF)) continue;
+                if (now.containsKey(e.path.toLowerCase(Locale.ROOT)) || Manifest.badPath(e.path) != null || e.path.equalsIgnoreCase(SELF) || Manifest.playerKeeps(e.path)) continue;
                 File t = target(e.path);
                 try { if (t.isFile() && matches(t, e)) remove.add(e.path); }
                 catch (IOException ignored) { }
@@ -145,10 +147,7 @@ public final class Updater {
         Files2.deleteAll(staging);
         Files2.deleteAll(old);
 
-        int settings = 0;
-        try { settings = SettingsForce.apply(dir, m.settings, new File(state, "settings-applied.txt")); }
-        catch (IOException e) { listener.status("Note: the new settings could not be written to settings.ini (" + e.getMessage() + ")."); }
-        return new Result(m, need.size(), remove.size(), settings, launcherWaiting);
+        return new Result(m, need.size(), remove.size(), launcherWaiting);
     }
 
     private void downloadAll(List<Manifest.Entry> files, final long total) throws Failed {

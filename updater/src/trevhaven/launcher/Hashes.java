@@ -1,7 +1,6 @@
 package trevhaven.launcher;
 
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
@@ -19,7 +18,6 @@ public final class Hashes {
         return s.toString();
     }
 
-    public static String sha256(String text) { return hex(digest().digest(text.getBytes(StandardCharsets.UTF_8))); }
     public static String sha256Bytes(byte[] b) { return hex(digest().digest(b)); }
 
     public static String sha256(File f) throws IOException {
