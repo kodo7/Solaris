@@ -116,7 +116,9 @@ public class TextEntry extends Widget {
 	}
 
 	public boolean keydown(KeyEvent e) {
-		buf.key(e); 
+		// A key that types nothing, such as F5, has no key-typed to fall back on: offer it to the shortcuts here.
+		if (!buf.key(e) && e.getKeyChar() == KeyEvent.CHAR_UNDEFINED && KeyBinding.press(ui, e, true) != null)
+			ui.swallow();
 		return true;
 	}
 

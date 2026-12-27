@@ -427,9 +427,16 @@ public abstract class KeyBinding {
 		return true;
 	}
 
-	/** Whether a key-pressed starts this held key. */
+	/** Whether a key-pressed starts this held key: exactly, or with modifiers that nobody else asks for. */
 	boolean pressed(Key press) {
-		return matches(press, false) || matches(press, true);
+		if (matches(press, false))
+			return true;
+		if (!matches(press, true))
+			return false;
+		for (KeyBinding o : all.values())
+			if (o != this && o.matches(press, false))
+				return false;
+		return true;
 	}
 
 	/** Whether a key-released ends it: the modifiers may have changed meanwhile. */
@@ -558,6 +565,10 @@ public abstract class KeyBinding {
 				if (ui.menugrid == null)
 					return false;
 				ActionSearch.toggle(ui);
+				return true;
+			}
+
+			boolean whileTyping() {
 				return true;
 			}
 		};
