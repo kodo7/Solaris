@@ -40,8 +40,8 @@ public class JSBot {
 	}
 	
 	public static void StopAllScripts() {
-		synchronized (JSThread.scriptThreads) {
-			for (JSThread jsThread : JSThread.scriptThreads.values()) {
+		synchronized (JSThread.threads()) {
+			for (JSThread jsThread : JSThread.threads().values()) {
 				jsThread.Stop();
 				jsThread.interrupt();
 			}
@@ -139,7 +139,7 @@ public class JSBot {
 		 */
 		public void jsFunction_toConsole(String str) {
 			deprecated();
-			if(UI.instance.cons != null) UI.instance.cons.out.println(str);
+			if(UI.getInstance().cons != null) UI.getInstance().cons.out.println(str);
 		}
 		
 		/**
@@ -256,7 +256,7 @@ public class JSBot {
 		 */
 		public boolean jsFunction_haveAggro() {
 			deprecated();
-			return JSBotUtils.haveAggro;
+			return JSBotUtils.my().haveAggro;
 		}
 		
 		/**
@@ -496,9 +496,9 @@ public class JSBot {
 			while (true) {
 				if(cur > timeout)
 					break;
-	    		if (UI.instance.make_window != null)
-	    			if ((UI.instance.make_window.is_ready) &&
-	    					(UI.instance.make_window.craft_name.equals(wnd))) return;
+	    		if (UI.getInstance().make_window != null)
+	    			if ((UI.getInstance().make_window.is_ready) &&
+	    					(UI.getInstance().make_window.craft_name.equals(wnd))) return;
 	    		Sleep(25);
 	    		cur += 25;
 	    	}
@@ -591,7 +591,7 @@ public class JSBot {
 		 */
 		public int jsFunction_getHungry() {
 			deprecated();
-			return JSBotUtils.playerHungry;
+			return JSBotUtils.my().playerHungry;
 		}
 		
 		/**
@@ -600,7 +600,7 @@ public class JSBot {
 		 */
 		public int jsFunction_getSHP() {
 			deprecated();
-			return JSBotUtils.playerSHP;
+			return JSBotUtils.my().playerSHP;
 		}
 		
 		/**
@@ -609,7 +609,7 @@ public class JSBot {
 		 */
 		public int jsFunction_getHHP() {
 			deprecated();
-			return JSBotUtils.playerHHP;
+			return JSBotUtils.my().playerHHP;
 		}
 		
 		/**
@@ -618,7 +618,7 @@ public class JSBot {
 		 */
 		public int jsFunction_getMHP() {
 			deprecated();
-			return JSBotUtils.playerMHP;
+			return JSBotUtils.my().playerMHP;
 		}
 		
 		/**
@@ -627,7 +627,7 @@ public class JSBot {
 		 */
 		public int jsFunction_getStamina() {
 			deprecated();
-			return JSBotUtils.playerStamina;
+			return JSBotUtils.my().playerStamina;
 		}
 		
 		/**
@@ -636,7 +636,7 @@ public class JSBot {
 		 */
 		public int jsFunction_getMyID() {
 			deprecated();
-			return JSBotUtils.playerID;
+			return JSBotUtils.my().playerID;
 		}
 		
 		/**
@@ -837,10 +837,10 @@ public class JSBot {
 			int curr = 0; if(timeout == 0) timeout = 10000;
 			while(curr < timeout)
 			{
-				if(JSBotUtils.lastCreatedWindow != null &&
-						JSBotUtils.lastCreatedWindow.cap.text != null &&
-						JSBotUtils.lastCreatedWindow.cap.text.equals(name)){
-					JSBotUtils.lastCreatedWindow = null;
+				if(JSBotUtils.my().lastCreatedWindow != null &&
+						JSBotUtils.my().lastCreatedWindow.cap.text != null &&
+						JSBotUtils.my().lastCreatedWindow.cap.text.equals(name)){
+					JSBotUtils.my().lastCreatedWindow = null;
 					return true;
 				}
 				Sleep(25);
@@ -859,14 +859,14 @@ public class JSBot {
 			deprecated();
 			int curr = 0; if(timeout == 0) timeout = 10000;
 			while(curr < timeout) {
-				if (JSBotUtils.lastCreatedWindow != null &&
-					JSBotUtils.lastCreatedWindow.cap.text != null &&
-					JSBotUtils.lastCreatedWindow.cap.text.equals(name)) {
+				if (JSBotUtils.my().lastCreatedWindow != null &&
+					JSBotUtils.my().lastCreatedWindow.cap.text != null &&
+					JSBotUtils.my().lastCreatedWindow.cap.text.equals(name)) {
 					
-					int rid = UI.instance.getId(JSBotUtils.lastCreatedWindow);
-					if (!(UI.instance.getWidget(rid) instanceof Window)) continue;
+					int rid = UI.getInstance().getId(JSBotUtils.my().lastCreatedWindow);
+					if (!(UI.getInstance().getWidget(rid) instanceof Window)) continue;
 					JSWindow ret = new JSWindow(rid);
-					JSBotUtils.lastCreatedWindow = null;
+					JSBotUtils.my().lastCreatedWindow = null;
 					return ret;
 				}
 				Sleep(25);
@@ -877,7 +877,7 @@ public class JSBot {
 		
 		public void jsFunction_dropLastWindow() {
 			deprecated();
-			JSBotUtils.lastCreatedWindow = null;
+			JSBotUtils.my().lastCreatedWindow = null;
 		}
 		
 		/**

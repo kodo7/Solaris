@@ -6,12 +6,14 @@ public class MinimapPanel extends Window {
 
 	static final BufferedImage grip = Resource.loadimg("gfx/hud/gripbr");
 	static final Coord gzsz = new Coord(16,17);
-	static final Coord minsz = new Coord(150, 125);
+	static final Coord minsz = new Coord(155, 125);
 	public IButton vcl;
 	public IButton pcl;
 	boolean rsm = false;
 	MiniMap mm;
 	IButton btncave;
+	private final IButton btnmark;
+	private final BufferedImage markup = MapMarks.icon(false), markdown = MapMarks.icon(true);
 
 	public MinimapPanel(Coord c, Coord sz, Widget parent) {
 		super(c, sz, parent, "Map");
@@ -81,23 +83,30 @@ public class MinimapPanel extends Window {
 		new IButton(new Coord(65, 8), this, Resource.loadimg("gfx/hud/buttons/centeru"), Resource.loadimg("gfx/hud/buttons/centerd")) {
 			public void click() {
 				mm.off = new Coord();
-				UI.instance.mapview.resetcam();
+				UI.getInstance().mapview.resetcam();
 			}
 		}.tooltip = "Focus minimap and character";
 
-		new IButton(new Coord(88, 12), this, Resource.loadimg("gfx/hud/charsh/plusup"), Resource.loadimg("gfx/hud/charsh/plusdown")) {
+		btnmark = new IButton(new Coord(85, 8), this, markup, markdown) {
+			public void click() {
+				mm.mark(!mm.marking);
+			}
+		};
+		btnmark.tooltip = "Place a marker: click here, then on the map";
+
+		new IButton(new Coord(106, 12), this, Resource.loadimg("gfx/hud/charsh/plusup"), Resource.loadimg("gfx/hud/charsh/plusdown")) {
 			public void click() {
 				mm.setScale(mm.scale+1);
 			}
 		};
 
-		new IButton(new Coord(103, 12), this, Resource.loadimg("gfx/hud/charsh/minusup"), Resource.loadimg("gfx/hud/charsh/minusdown")) {
+		new IButton(new Coord(120, 12), this, Resource.loadimg("gfx/hud/charsh/minusup"), Resource.loadimg("gfx/hud/charsh/minusdown")) {
 			public void click() {
 				mm.setScale(mm.scale-1);
 			}
 		};
 
-		btncave = new IButton(new Coord(121, 8), this, Resource.loadimg("gfx/hud/buttons/saveu"), Resource.loadimg("gfx/hud/buttons/saved")) {
+		btncave = new IButton(new Coord(136, 8), this, Resource.loadimg("gfx/hud/buttons/saveu"), Resource.loadimg("gfx/hud/buttons/saved")) {
 			public void click() {
 				mm.saveCaveMaps();
 			}
@@ -122,6 +131,13 @@ public class MinimapPanel extends Window {
 	}
 
 	public void draw(GOut g) {
+		if (folded)
+			mm.marking = false;
+		BufferedImage now = mm.marking ? markdown : markup;
+		if (btnmark.up != now) {				// stays pressed until the marker is placed
+			btnmark.up = btnmark.hover = now;
+			btnmark.render();
+		}
 		super.draw(g);
 		btncave.visible = !folded && mm.isCave();
 		if(!folded)

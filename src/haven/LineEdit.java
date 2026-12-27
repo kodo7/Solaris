@@ -273,6 +273,8 @@ public class LineEdit {
 
     public boolean key(char c, int code, int mod) {
 	String prev = line;
+	if(point > line.length())
+	    point = line.length();
 	boolean ret = mode.key(c, code, mod);
 	if(!prev.equals(line))
 	    changed();

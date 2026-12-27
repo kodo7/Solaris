@@ -1,5 +1,6 @@
 package union;
 
+import haven.Account;
 import haven.UI;
 import haven.Coord;
 import haven.Resource;
@@ -26,11 +27,18 @@ import union.CustomMenu.MenuElemetUseListener;
 public class JSScriptInfo {
 	/* Static */
 	protected static Resource defaultIcon = Resource.load("paginae/union/scripts/script3");
-	public static HashMap<String, JSScriptInfo> script_list = new HashMap<String, JSScriptInfo>();
-	public static HashMap<String, MenuElement> scriptFolders = new HashMap<String, MenuElement>();
+	/** What there is once per account, so that a bot can run on several at the same time. */
+	public static class Mine {
+		public HashMap<String, JSScriptInfo> script_list = new HashMap<String, JSScriptInfo>();
+		public HashMap<String, MenuElement> scriptFolders = new HashMap<String, MenuElement>();
+	}
+
+	public static Mine my() {
+		return Account.here().own(Mine.class);
+	}
 	
 	public static void LoadAllScripts() {
-		Iterator<Map.Entry<String, JSScriptInfo>> i = script_list.entrySet().iterator();
+		Iterator<Map.Entry<String, JSScriptInfo>> i = my().script_list.entrySet().iterator();
 		while (i.hasNext()) {
 			Map.Entry<String, JSScriptInfo> e = i.next();
 			if (!new File(e.getKey()).exists()) {
@@ -39,7 +47,7 @@ public class JSScriptInfo {
 			}
 		}
 
-		Iterator<Map.Entry<String, MenuElement>> i1 = scriptFolders.entrySet().iterator();
+		Iterator<Map.Entry<String, MenuElement>> i1 = my().scriptFolders.entrySet().iterator();
 		while (i1.hasNext()) {
 			Map.Entry<String, MenuElement> e = i1.next();
 			if (!new File(e.getKey()).exists()) {
@@ -55,10 +63,10 @@ public class JSScriptInfo {
 		if (folder.exists() && folder.isDirectory()) {
 			MenuElement curFolder = null;
 			if (prevFolder != null) {
-				curFolder = scriptFolders.get(folder.getPath());
+				curFolder = my().scriptFolders.get(folder.getPath());
 				if (curFolder == null) {
 					curFolder = APXUtils.addResource(folder.getPath(), folder.getName(), "", '\0', APXUtils.resScript6, prevFolder, null);
-					scriptFolders.put(folder.getPath(), curFolder);
+					my().scriptFolders.put(folder.getPath(), curFolder);
 				}
 			}
 			File[] files = folder.listFiles(new FileFilter() {
@@ -71,7 +79,7 @@ public class JSScriptInfo {
 					if (f.isFile()) {
 						LoadScriptFromFile(f, curFolder);
 					} else if (f.isDirectory()) {
-						loadFolder((curFolder == null ? APXUtils.scriptRootNew : curFolder), f);
+						loadFolder((curFolder == null ? APXUtils.my().scriptRootNew : curFolder), f);
 					}
 				}
 			}
@@ -79,7 +87,7 @@ public class JSScriptInfo {
 	}
 	
 	public static boolean hasUniq(String uniq) {
-		for (JSScriptInfo info : script_list.values()) {
+		for (JSScriptInfo info : my().script_list.values()) {
 			if (info.scrUniq != null && info.scrUniq.equals(uniq)) return true;
 		}
 		return false;
@@ -87,30 +95,30 @@ public class JSScriptInfo {
 	
 	public static JSScriptInfo LoadScriptFromFile(File file, MenuElement folder) {
 		String path = file.getPath();
-		JSScriptInfo ret = script_list.get(path);
+		JSScriptInfo ret = my().script_list.get(path);
 		if (ret != null) {
 			if (ret.olderThen(file)) {
 				ret.LoadFromFile(file);
 			}
 		} else {
-			script_list.put(path, ret = new JSScriptInfo(file, folder));
+			my().script_list.put(path, ret = new JSScriptInfo(file, folder));
 		}
 
 		return ret;
 	}
 
 	public static JSScriptInfo getScript(File file) {
-		return script_list.get(file.getPath());
+		return my().script_list.get(file.getPath());
 	}
 	
 	public static void LoadAllScriptsToMenu() {
 
-		for (MenuElement folder : scriptFolders.values()) {
+		for (MenuElement folder : my().scriptFolders.values()) {
 			folder.RemoveFromMenu();
 			if (folder.parent != null) folder.parent.children.remove(folder);
 		}
 
-		java.util.List<String> paths = new java.util.ArrayList<String>(scriptFolders.keySet());
+		java.util.List<String> paths = new java.util.ArrayList<String>(my().scriptFolders.keySet());
 		java.util.Collections.sort(paths, new java.util.Comparator<String>() {
 			public int compare(String a, String b) {
 				int da = a.split("[\\\\/]").length;
@@ -123,16 +131,16 @@ public class JSScriptInfo {
 		for (String path : paths) {
 			File dir = new File(path);
 			MenuElement parent = temp.get(dir.getParent());
-			if (parent == null) parent = APXUtils.scriptRootNew;
+			if (parent == null) parent = APXUtils.my().scriptRootNew;
 			temp.put(path, APXUtils.addResource(path, dir.getName(), "", '\0',
 					APXUtils.resScript6, parent, null));
 		}
-		scriptFolders = temp;
+		my().scriptFolders = temp;
 
-		for (JSScriptInfo info : script_list.values()) {
+		for (JSScriptInfo info : my().script_list.values()) {
 			if (!info.scrHide) {
 				String parentPath = (info.filename == null) ? null : new File(info.filename).getParent();
-				MenuElement f = (parentPath == null) ? null : scriptFolders.get(parentPath);
+				MenuElement f = (parentPath == null) ? null : my().scriptFolders.get(parentPath);
 				if (f != null || info.folder != null) info.RemoveStartMenuElement();
 				info.folder = f;
 				info.AddStartMenuElement();
@@ -141,11 +149,11 @@ public class JSScriptInfo {
 	}
 	
 	public static void RemoveAllScriptsFromMenu() {
-		for (JSScriptInfo info : script_list.values()) {
+		for (JSScriptInfo info : my().script_list.values()) {
 			if (!info.scrHide) info.RemoveStartMenuElement();
 		}
 
-		for (MenuElement folder : scriptFolders.values()) {
+		for (MenuElement folder : my().scriptFolders.values()) {
 			folder.RemoveFromMenu();
 		}
 	}
@@ -277,12 +285,12 @@ public class JSScriptInfo {
 		if (elementStart != null)
 			return;
 		elementStart = APXUtils.addResource("start_" + scrUniq, scrName,
-				scrTooltip, scrHotkey, scrIcon, (folder == null ? APXUtils.scriptRootNew : folder),
+				scrTooltip, scrHotkey, scrIcon, (folder == null ? APXUtils.my().scriptRootNew : folder),
 				new MenuElemetUseListener(new String(filename)) {
 					@Override
 					public void use(int button) {
 						if (info instanceof String) {
-							JSScriptInfo script = script_list.get(info);
+							JSScriptInfo script = my().script_list.get(info);
 							script.Run();
 						}
 					}
@@ -293,12 +301,12 @@ public class JSScriptInfo {
 		if (elementStop != null)
 			return;
 		elementStop = APXUtils.addResource("stop_" + scrUniq, scrName,
-				scrTooltip, scrHotkey, APXUtils.resScript4, APXUtils.scriptRootRem,
+				scrTooltip, scrHotkey, APXUtils.resScript4, APXUtils.my().scriptRootRem,
 				new MenuElemetUseListener(new String(filename)) {
 					@Override
 					public void use(int button) {
 						if (info instanceof String) {
-							JSScriptInfo script = script_list.get(info);
+							JSScriptInfo script = my().script_list.get(info);
 							script.Stop();
 						}
 					}
@@ -345,7 +353,7 @@ public class JSScriptInfo {
 	}
 	
 	public void Stop() {
-		UI.instance.m_util.forceStop();
+		UI.getInstance().m_util.forceStop();
 		if (scrThread != null) {
 			scrThread.Stop();
 			scrThread.interrupt();
@@ -368,7 +376,7 @@ public class JSScriptInfo {
 			}
 		} else {
 			RemoveStartMenuElement();
-			script_list.remove(filename);
+			my().script_list.remove(filename);
 		}
 	}
 }

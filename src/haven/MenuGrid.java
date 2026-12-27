@@ -136,7 +136,7 @@ public class MenuGrid extends Window {
 	}
 
 	public MenuGrid(Coord c, Coord size, Widget parent) {
-		super(c, size, UI.instance.root, "Menu");
+		super(c, size, UI.getInstance().root, "Menu");
 		getSubResources(null);
 		ui.menugrid = this;
 		APXUtils.addMenu();

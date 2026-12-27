@@ -1,5 +1,6 @@
 package union;
 
+import haven.Account;
 import haven.Glob;
 import haven.Resource;
 import haven.UI;
@@ -11,7 +12,14 @@ import java.util.List;
 
 public class CustomMenu {
 	public static final String menu_prefix = "_u_";
-	public static HashMap<String, Resource> pagina_cache = new HashMap<String, Resource>();
+	/** What there is once per account. */
+	public static class Mine {
+		final HashMap<String, Resource> pagina_cache = new HashMap<String, Resource>();
+	}
+
+	public static HashMap<String, Resource> cache() {
+		return Account.here().own(Mine.class).pagina_cache;
+	}
 	
 	public static abstract class MenuElemetUseListener {
 		public Object info;
@@ -67,33 +75,33 @@ public class CustomMenu {
 			res.removePagina();
 			res.addLayer(res.new AButton(name, parent, action, hotkey),
 						 res.new Pagina(tooltip));
-			pagina_cache.put(uniq_id, res);
+			cache().put(uniq_id, res);
 			AddToMenu();
 		}
 		
 		public void AddToMenu() {
-			if (Glob.instance != null && Glob.instance.paginae != null) {
-				synchronized (Glob.instance.paginae) {
-					if (!Glob.instance.paginae.contains(res)) Glob.instance.paginae.add(res);
+			if (Glob.getInstance() != null && Glob.getInstance().paginae != null) {
+				synchronized (Glob.getInstance().paginae) {
+					if (!Glob.getInstance().paginae.contains(res)) Glob.getInstance().paginae.add(res);
 				}
 			}
 		}
 		
 		public void RemoveFromMenu() {
-			if (Glob.instance != null && Glob.instance.paginae != null) {
-				synchronized (Glob.instance.paginae) {
-					Glob.instance.paginae.remove(res);
+			if (Glob.getInstance() != null && Glob.getInstance().paginae != null) {
+				synchronized (Glob.getInstance().paginae) {
+					Glob.getInstance().paginae.remove(res);
 				}
 			}
 			RemoveListener();
 		}
 		
 		public void SetListener(MenuElemetUseListener lst) {
-			if (UI.instance != null && UI.instance.menugrid != null && action.length > 1) UI.instance.menugrid.listeners.put(action[1], lst);
+			if (UI.getInstance() != null && UI.getInstance().menugrid != null && action.length > 1) UI.getInstance().menugrid.listeners.put(action[1], lst);
 		}
 		
 		public void RemoveListener() {
-			if (UI.instance != null && UI.instance.menugrid != null && action.length > 1) UI.instance.menugrid.listeners.remove(action[1]);
+			if (UI.getInstance() != null && UI.getInstance().menugrid != null && action.length > 1) UI.getInstance().menugrid.listeners.remove(action[1]);
 		}
 	}
 	

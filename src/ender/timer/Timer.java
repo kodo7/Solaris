@@ -53,7 +53,7 @@ public class Timer {
 	long now = System.currentTimeMillis()/1000;
 	seconds = time - now + local - (server - start)/SERVER_RATIO;
 	if(seconds <= 0){
-	    Window wnd = new Window(new Coord(250,100), Coord.z, UI.instance.root, "Timer");
+	    Window wnd = new Window(new Coord(250,100), Coord.z, UI.getInstance().root, "Timer");
 	    String str;
 	    if(seconds < -60){
 		str = String.format("%s elapsed since timer named \"%s\"  finished it's work", toString(), name);

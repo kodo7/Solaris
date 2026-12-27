@@ -573,10 +573,10 @@ public class MCache {
 				req.clear();
 			}
 		}
-		synchronized (MiniMap.caveTex) {
-			MiniMap.caveTex.clear();
+		synchronized (MiniMap.caveTex()) {
+			MiniMap.caveTex().clear();
 		}
-		UI.instance.mapview.resetcam();
+		UI.getInstance().mapview.resetcam();
 	}
 
 	public void trim(Coord ul, Coord lr) {

@@ -68,7 +68,7 @@ public class Makewindow extends HWindow {
 	@Override
 	public void unlink(){
 		super.unlink();
-		UI.instance.make_window = null;
+		UI.getInstance().make_window = null;
 	}
 
 	public void uimsg(String msg, Object... args) {

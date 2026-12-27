@@ -75,7 +75,7 @@ public class JSItem {
 	 */
 	public long currentcurioLP() {
 		if (wdg().curios != null && wdg().curios.LP != 0) {
-			return Math.round(wdg().curios.LP * wdg().qmult * UI.instance.wnd_char.getExpMode());
+			return Math.round(wdg().curios.LP * wdg().qmult * UI.getInstance().wnd_char.getExpMode());
 		}
 		return -1;
 	}
@@ -227,7 +227,7 @@ public class JSItem {
 	}
 
 	private Item wdg() {
-		Widget wdg = UI.instance.getWidget(remote_id);
+		Widget wdg = UI.getInstance().getWidget(remote_id);
 		if (wdg instanceof Item) {
 			return (Item) wdg;
 		} else

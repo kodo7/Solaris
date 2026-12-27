@@ -29,7 +29,7 @@ public class JSWindow {
 		try {
 			for (Widget i = wdg().child; i != null; i = i.next) {
 				if (i instanceof Inventory) {
-					items.add(new JSInventory(UI.instance.getId(i)));
+					items.add(new JSInventory(UI.getInstance().getId(i)));
 				}
 			}
 		} catch (Exception ex) {
@@ -209,7 +209,7 @@ public class JSWindow {
 	}
 
 	private Window wdg() {
-		Widget wdg = UI.instance.getWidget(remote_id);
+		Widget wdg = UI.getInstance().getWidget(remote_id);
 		if (wdg instanceof Window) {
 			return (Window) wdg;
 		} else {

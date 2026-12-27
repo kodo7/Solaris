@@ -18,6 +18,8 @@
 
 package addons;
 
+import haven.Account;
+import haven.LinMove;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -159,6 +161,65 @@ public class HavenUtil{
 		return getPlayerGob().getr();
 	}
 	
+	private final int[] m_lags = new int[8];
+	private int m_lagCount = 0;
+	/** How long finding the last path took. */
+	volatile int m_pathTime = 100;
+
+	/** Where the character is right now; getPlayerCoord is where its last step began, until that ends. */
+	public Coord getPlayerNow() {
+		Gob g = this.getPlayerGob();
+		return g == null ? this.getPlayerCoord() : g.getc();
+	}
+
+	/** The step the character (or what it rides) is making, null when it stands still. */
+	public LinMove playerStep() {
+		Gob g = this.getPlayerGob();
+		Moving m = g == null ? null : g.getattr(Moving.class);
+		for (int i = 0; i < 3 && m instanceof Following; i++) {
+			g = ((Following) m).tgt();
+			m = g == null ? null : g.getattr(Moving.class);
+		}
+		return m instanceof LinMove ? (LinMove) m : null;
+	}
+
+	/** Where the character will be in so many milliseconds. */
+	public Coord playerIn(double ms) {
+		LinMove step = this.playerStep();
+		return step == null ? this.getPlayerNow() : step.in(ms);
+	}
+
+	static Coord towards(Coord a, Coord b, double far) {
+		double d = a.dist(b);
+		if (d <= far) return b;
+		return new Coord((int) Math.round(a.x + (b.x - a.x) * far / d), (int) Math.round(a.y + (b.y - a.y) * far / d));
+	}
+
+	/** It took so long from a click until the character went there. */
+	synchronized void addLag(long ms) {
+		this.m_lags[this.m_lagCount++ % this.m_lags.length] = (int) Math.min(ms, 1000L);
+	}
+
+	/** The shortest of the last ones. */
+	synchronized int getLag() {
+		int n = Math.min(this.m_lagCount, this.m_lags.length), min = 300;
+		for (int i = 0; i < n; i++) min = Math.min(min, this.m_lags[i]);
+		return n == 0 ? 60 : min;
+	}
+
+	/** Is the straight way to "to" free, from here and from where the character gets until a click counts? */
+	public boolean freeFromHere(Coord to, boolean boatTravel, ArrayList<Rectangle> rects) {
+		LinMove step = this.playerStep();
+		Coord at = step == null ? this.getPlayerNow() : step.in(0);
+		if (at == null) return false;
+		if (step == null) return this.freePath(at, to, boatTravel, rects);
+		double far = Math.min(at.dist(step.end()), step.speed() * Math.max(250, this.getLag() * 1.5));
+		for (double d = 0; ; d += 3) {
+			if (!this.freePath(towards(at, step.end(), Math.min(d, far)), to, boatTravel, rects)) return false;
+			if (d >= far) return true;
+		}
+	}
+
 	public boolean checkPlayerWalking(){
 		Gob g = getPlayerGob();
 			if (g.checkWalking()){
@@ -624,6 +685,21 @@ public class HavenUtil{
 		}
 	}
 	
+	/** Our own hearth fire: the only one that we can walk onto. The fires of kin show a name too, but they are solid. */
+	public boolean ownHearth(Gob g) {
+		if (!g.resname().equals("gfx/terobjs/hearth-play")) return false;
+		KinInfo k = g.getattr(KinInfo.class);
+		return Account.here().isHome(k == null ? null : k.name, g.getr(), this.getPlayerCoord());
+	}
+
+	/** Our own hearth fire, if we see it, and this other thing: what does not stop us on the way. */
+	public Gob[] walkable(Gob other) {
+		ArrayList<Gob> list = new ArrayList<Gob>();
+		if (other != null) list.add(other);
+		for (Gob g : this.allGobs()) if (this.ownHearth(g)) list.add(g);
+		return list.toArray(new Gob[list.size()]);
+	}
+
 	public ArrayList<Rectangle> getAllObjectRectangles(Gob[] excludeList){
 		Gob player = getPlayerGob();
 		ArrayList<Rectangle> negRec = new ArrayList<Rectangle>();
@@ -639,7 +715,6 @@ public class HavenUtil{
 			if( name.equals("gfx/terobjs/blood") ) continue;
 			if( name.equals("gfx/terobjs/claim") ) continue;
 			if( name.equals("gfx/terobjs/anthill-r") ) continue;
-			if( (name.equals("gfx/terobjs/hearth-play") && g.getattr(KinInfo.class) == null) ) continue;
 			if( (name.contains("/gates/") && g.GetBlob(0) == 2) ) continue;
 			if(objectLifted(g) ) continue;
 			

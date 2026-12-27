@@ -146,7 +146,7 @@ public class JSHaven {
 	 * @param str строка сообщения
 	 */
 	public static void jToConsole(String str) {
-		if(UI.instance.cons != null) UI.instance.cons.out.println(str);
+		if(UI.getInstance().cons != null) UI.getInstance().cons.out.println(str);
 	}
 
 	/**
@@ -243,7 +243,7 @@ public class JSHaven {
 	 */
 	public static void jLogout() {
 		JSBotUtils.logoutChar();
-		MainFrame.instance.setTitle(null);
+		haven.Account.here().title(null);
 	}
 
 	/**
@@ -277,7 +277,7 @@ public class JSHaven {
 	 * @return true, если под аггро
 	 */
 	public static boolean jHaveAggro() {
-		return JSBotUtils.haveAggro;
+		return JSBotUtils.my().haveAggro;
 	}
 	
 	/**
@@ -410,8 +410,8 @@ public class JSHaven {
 	 * Открывает/закрывает окно стадик (Study) игрока...
 	 */
 	public static void jToggleStudy() {
-		if (UI.instance.wnd_study != null)
-				UI.instance.wnd_study.toggle();
+		if (UI.getInstance().wnd_study != null)
+				UI.getInstance().wnd_study.toggle();
 	}
 
 	/**
@@ -542,9 +542,9 @@ public class JSHaven {
 		while (true) {
 			if(cur > timeout)
 				break;
-			if (UI.instance.make_window != null)
-				if ((UI.instance.make_window.is_ready) &&
-						(UI.instance.make_window.craft_name.equals(wnd))) return;
+			if (UI.getInstance().make_window != null)
+				if ((UI.getInstance().make_window.is_ready) &&
+						(UI.getInstance().make_window.craft_name.equals(wnd))) return;
 			if (!JSBot.Sleep(25)) return;
 			cur += 25;
 		}
@@ -554,8 +554,8 @@ public class JSHaven {
 	 * Закрывает окно крафта
 	 */
 	public static void jCloseCraft() {
-		if(UI.instance.make_window != null)
-			UI.instance.make_window.closeMe();
+		if(UI.getInstance().make_window != null)
+			UI.getInstance().make_window.closeMe();
 	}
 
 	/**
@@ -571,7 +571,7 @@ public class JSHaven {
 	 * @return название крафта
 	 */
 	public static String jGetCraftName() {
-		return (UI.instance.make_window != null ? UI.instance.make_window.craft_name : null);
+		return (UI.getInstance().make_window != null ? UI.getInstance().make_window.craft_name : null);
 	}
 
 	/**
@@ -579,8 +579,8 @@ public class JSHaven {
 	 * @return массив строк вида НАЗВАНИЕ_РЕСУРСА: НАЗВАНИЕ_ИТЕМА - КОЛИЧЕСТВО
 	 */
 	public static String[] jGetCraftInput() {
-		if (UI.instance.make_window != null) {
-			List<Item> list = UI.instance.make_window.getInputItems();
+		if (UI.getInstance().make_window != null) {
+			List<Item> list = UI.getInstance().make_window.getInputItems();
 
 			if (list != null) {
 				ArrayList<String> al = new ArrayList<String>();
@@ -600,8 +600,8 @@ public class JSHaven {
 	 * @return массив строк вида НАЗВАНИЕ_РЕСУРСА: НАЗВАНИЕ_ИТЕМА - КОЛИЧЕСТВО
 	 */
 	public static String[] jGetCraftOutput() {
-		if (UI.instance.make_window != null) {
-			List<Item> list = UI.instance.make_window.getOutputItems();
+		if (UI.getInstance().make_window != null) {
+			List<Item> list = UI.getInstance().make_window.getOutputItems();
 
 			if (list != null) {
 				ArrayList<String> al = new ArrayList<String>();
@@ -700,7 +700,7 @@ public class JSHaven {
 	 * @return голод
 	 */
 	public static int jGetHungry() {
-		return JSBotUtils.playerHungry;
+		return JSBotUtils.my().playerHungry;
 	}
 
 	/**
@@ -708,7 +708,7 @@ public class JSHaven {
 	 * @return софтХП
 	 */
 	public static int jGetSHP() {
-		return JSBotUtils.playerSHP;
+		return JSBotUtils.my().playerSHP;
 	}
 
 	/**
@@ -716,7 +716,7 @@ public class JSHaven {
 	 * @return хардХП
 	 */
 	public static int jGetHHP() {
-		return JSBotUtils.playerHHP;
+		return JSBotUtils.my().playerHHP;
 	}
 
 	/**
@@ -724,7 +724,7 @@ public class JSHaven {
 	 * @return максХП
 	 */
 	public static int jGetMHP() {
-		return JSBotUtils.playerMHP;
+		return JSBotUtils.my().playerMHP;
 	}
 
 	/**
@@ -732,7 +732,7 @@ public class JSHaven {
 	 * @return усталость
 	 */
 	public static int jGetStamina() {
-		return JSBotUtils.playerStamina;
+		return JSBotUtils.my().playerStamina;
 	}
 
 	/**
@@ -740,7 +740,7 @@ public class JSHaven {
 	 * @return идентификатор
 	 */
 	public static int jGetMyID() {
-		return JSBotUtils.playerID;
+		return JSBotUtils.my().playerID;
 	}
 	
 	/**
@@ -946,10 +946,10 @@ public class JSHaven {
 		int curr = 0; if(timeout == 0) timeout = 10000;
 		while(curr < timeout)
 		{
-			if(JSBotUtils.lastCreatedWindow != null &&
-					JSBotUtils.lastCreatedWindow.cap.text != null &&
-					JSBotUtils.lastCreatedWindow.cap.text.equals(name)){
-				JSBotUtils.lastCreatedWindow = null;
+			if(JSBotUtils.my().lastCreatedWindow != null &&
+					JSBotUtils.my().lastCreatedWindow.cap.text != null &&
+					JSBotUtils.my().lastCreatedWindow.cap.text.equals(name)){
+				JSBotUtils.my().lastCreatedWindow = null;
 				return true;
 			}
 			if (!JSBot.Sleep(25)) return false;
@@ -967,14 +967,14 @@ public class JSHaven {
 	public static JSWindow jWaitNewWindow(String name, int timeout) {
 		int curr = 0; if(timeout == 0) timeout = 10000;
 		while(curr < timeout) {
-			if (JSBotUtils.lastCreatedWindow != null &&
-				JSBotUtils.lastCreatedWindow.cap.text != null &&
-				JSBotUtils.lastCreatedWindow.cap.text.equals(name)) {
+			if (JSBotUtils.my().lastCreatedWindow != null &&
+				JSBotUtils.my().lastCreatedWindow.cap.text != null &&
+				JSBotUtils.my().lastCreatedWindow.cap.text.equals(name)) {
 				
-				int rid = UI.instance.getId(JSBotUtils.lastCreatedWindow);
-				if (!(UI.instance.getWidget(rid) instanceof Window)) continue;
+				int rid = UI.getInstance().getId(JSBotUtils.my().lastCreatedWindow);
+				if (!(UI.getInstance().getWidget(rid) instanceof Window)) continue;
 				JSWindow ret = new JSWindow(rid);
-				JSBotUtils.lastCreatedWindow = null;
+				JSBotUtils.my().lastCreatedWindow = null;
 				return ret;
 			}
 			if (!JSBot.Sleep(25)) return null;
@@ -987,7 +987,7 @@ public class JSHaven {
 	 * Грязный хак, лучше это вызвать в начале скрипта, если будете работать с окнами в скрипте
 	 */
 	public static void jDropLastWindow() {
-		JSBotUtils.lastCreatedWindow = null;
+		JSBotUtils.my().lastCreatedWindow = null;
 	}
 
 	/**
@@ -1142,7 +1142,7 @@ public class JSHaven {
 	 * @return количество кусков пути. 0, если путь не найден
 	 */
 	/*public static int jPFMove(Object point) {
-		return UI.instance.mainview.map_pf_move(unWrapCoord(point));
+		return UI.getInstance().mainview.map_pf_move(unWrapCoord(point));
 	}*/
     
 	/**
@@ -1152,7 +1152,7 @@ public class JSHaven {
 	 *            идентификатор объекта
 	 */
 	/*public static int jPFClick(int id) {
-		return UI.instance.mainview.map_pf_interact(id);
+		return UI.getInstance().mainview.map_pf_interact(id);
 	}*/
 	
 	/**
@@ -1175,7 +1175,7 @@ public class JSHaven {
 		Coord offset = new Coord(c.x, c.y).mul(11);
 		mc = mc.add(offset);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		util.stop = false;
 		util.walkTo(mc);
 	}
@@ -1197,13 +1197,13 @@ public class JSHaven {
 		}*/
 		
 		Coord mc = MapView.tilify(JSBotUtils.getPlayerSelf().getr());
-		//Coord obj = UI.instance.mainview.tilify(c);
+		//Coord obj = UI.getInstance().mainview.tilify(c);
 		Coord me = MapView.tilify(jGetMyGob().position());
 		Coord offset = new Coord ((c.x - me.x), (c.y - me.y));
 
 		mc = mc.add(offset);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		util.stop = false;
 		util.walkTo(mc);
 	}
@@ -1222,9 +1222,9 @@ public class JSHaven {
 		    Config.saveOptions();
 		}*/
 		
-		Gob g = JSBotUtils.glob.oc.getgob(id);
+		Gob g = Glob.getInstance().oc.getgob(id);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		if(g.resname().contains("gfx/terobjs/herbs/flotsam")) {
 			util.stop = false;
 			util.walkTo(g.getr());
@@ -1360,13 +1360,13 @@ public class JSHaven {
 		Coord c = unWrapCoord(coord);
 		
 		Coord mc = MapView.tilify(JSBotUtils.getPlayerSelf().getr());
-		//Coord obj = UI.instance.mainview.tilify(c);
+		//Coord obj = UI.getInstance().mainview.tilify(c);
 		Coord me = MapView.tilify(jGetMyGob().position());
 		Coord offset = new Coord ((c.x - me.x), (c.y - me.y));
 
 		mc = mc.add(offset);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		return util.freePath(me, mc, boatTravel);
 	}
 	
@@ -1383,13 +1383,13 @@ public class JSHaven {
 		Coord c = unWrapCoord(coord);
 		
 		Coord mc = MapView.tilify(JSBotUtils.getPlayerSelf().getr());
-		//Coord obj = UI.instance.mainview.tilify(c);
+		//Coord obj = UI.getInstance().mainview.tilify(c);
 		Coord me = MapView.tilify(jGetMyGob().position());
 		Coord offset = new Coord ((c.x - me.x), (c.y - me.y));
 
 		mc = mc.add(offset);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		return util.checkReachable(mc, boatTravel);
 	}
 	
@@ -1404,13 +1404,13 @@ public class JSHaven {
 		Coord c = unWrapCoord(coord);
 		
 		Coord mc = MapView.tilify(JSBotUtils.getPlayerSelf().getr());
-		//Coord obj = UI.instance.mainview.tilify(c);
+		//Coord obj = UI.getInstance().mainview.tilify(c);
 		Coord me = MapView.tilify(jGetMyGob().position());
 		Coord offset = new Coord ((c.x - me.x), (c.y - me.y));
 
 		mc = mc.add(offset);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		return util.pathSize(mc);
 	}
 	
@@ -1425,13 +1425,13 @@ public class JSHaven {
 		Coord c = unWrapCoord(coord);
 		
 		Coord mc = MapView.tilify(JSBotUtils.getPlayerSelf().getr());
-		//Coord obj = UI.instance.mainview.tilify(c);
+		//Coord obj = UI.getInstance().mainview.tilify(c);
 		Coord me = MapView.tilify(jGetMyGob().position());
 		Coord offset = new Coord ((c.x - me.x), (c.y - me.y));
 
 		mc = mc.add(offset);
 		
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		return util.pathPoints(mc);
 	}
 
@@ -1445,15 +1445,15 @@ public class JSHaven {
 	 * @return объект JSGob или null
 	 */
 	public static JSGob jSelectObject(String text) {
-		if (UI.instance.mainview == null)
+		if (UI.getInstance().mainview == null)
 			return null;
 		JSBotUtils.slenPrint(text);
-		UI.instance.mainview.objectSelecting = true;
-		while (UI.instance.mainview.objectSelecting) {
+		UI.getInstance().mainview.objectSelecting = true;
+		while (UI.getInstance().mainview.objectSelecting) {
 			if (!JSBot.Sleep(100)) return null;
 		}
-		if (UI.instance.mainview.objectUnderMouse != null) {
-			return new JSGob(UI.instance.mainview.objectUnderMouse.id);
+		if (UI.getInstance().mainview.objectUnderMouse != null) {
+			return new JSGob(UI.getInstance().mainview.objectUnderMouse.id);
 		}
 		return null;
 	}
@@ -1664,7 +1664,7 @@ public class JSHaven {
 	 * @return true если сработало
 	 */
 	public static boolean jBarterTransfer(boolean extract, int shopbox) {
-		HavenUtil util = UI.instance.m_util;
+		HavenUtil util = UI.getInstance().m_util;
 		//System.out.println("Starting barter function from jBarterTransfer");
 		return util.barterTransfer(extract, shopbox);
 	}
@@ -1679,10 +1679,10 @@ public class JSHaven {
 	public static String[] jGetMenuOptions(String filter) {
 		ArrayList<String> ret = new ArrayList<String>();
 
-		if (Glob.instance != null && Glob.instance.paginae != null) {
+		if (Glob.getInstance() != null && Glob.getInstance().paginae != null) {
 			Set<Resource> paginae = null;
-			synchronized (Glob.instance.paginae) {
-				paginae = new TreeSet<Resource>(Glob.instance.paginae);
+			synchronized (Glob.getInstance().paginae) {
+				paginae = new TreeSet<Resource>(Glob.getInstance().paginae);
 			}
 
 			for (Resource r : paginae) {
@@ -1703,9 +1703,9 @@ public class JSHaven {
 	 * @return true если доступен
 	 */
 	public static boolean jHaveMenuOption(String name) {
-		if (Glob.instance != null && Glob.instance.paginae != null) {
-			synchronized (Glob.instance.paginae) {
-				for (Resource r : Glob.instance.paginae) {
+		if (Glob.getInstance() != null && Glob.getInstance().paginae != null) {
+			synchronized (Glob.getInstance().paginae) {
+				for (Resource r : Glob.getInstance().paginae) {
 					if (MenuGrid.isMenuOptionOriginal(r.name) && r.name.equals(name)) {
 						return true;
 					}
@@ -1724,9 +1724,9 @@ public class JSHaven {
 	 * @return массив действий
 	 */
 	public static String[] jGetMenuOptionActions(String name) {
-		if (Glob.instance != null && Glob.instance.paginae != null) {
-			synchronized (Glob.instance.paginae) {
-				for (Resource r : Glob.instance.paginae) {
+		if (Glob.getInstance() != null && Glob.getInstance().paginae != null) {
+			synchronized (Glob.getInstance().paginae) {
+				for (Resource r : Glob.getInstance().paginae) {
 					if (MenuGrid.isMenuOptionOriginal(r.name) && r.name.equals(name)) {
 						Resource.AButton btn = r.layer(Resource.action);
 						if (btn != null) {
@@ -1786,7 +1786,7 @@ public class JSHaven {
 	 * @param hs Строка ХСа
 	 */
 	public static void jBuddySetHS(String hs) {
-		BuddyWnd.instance.setHSText(hs);
+		BuddyWnd.getInstance().setHSText(hs);
 	}
 	
 	/**
@@ -1794,7 +1794,7 @@ public class JSHaven {
 	 * @return имя кина
 	 */
 	public static String jBuddyDumpCurrentName() {
-		return BuddyWnd.instance.dumpCurrentSelectedName();
+		return BuddyWnd.getInstance().dumpCurrentSelectedName();
 	}
 	
 	/**
@@ -1802,7 +1802,7 @@ public class JSHaven {
 	 * @return Текст с одеждой для данного кина
 	 */
 	public static String jBuddyDumpCurrentInfo() {
-		return BuddyWnd.instance.dumpCurrentSelectedInfo();
+		return BuddyWnd.getInstance().dumpCurrentSelectedInfo();
 	}
 	
 	/**
@@ -1810,14 +1810,14 @@ public class JSHaven {
 	 * @return true - если информация изменилась
 	 */
 	public static boolean jBuddyInfoChanged() {
-		return BuddyWnd.instance.buddyInfoChanged();
+		return BuddyWnd.getInstance().buddyInfoChanged();
 	}
 	
 	/**
 	 * Забыть выделенного кина
 	 */
 	public static void jBuddyForgetCurrent() {
-		BuddyWnd.instance.forgetCur();
+		BuddyWnd.getInstance().forgetCur();
 	}
 	
 	/**
@@ -1833,7 +1833,7 @@ public class JSHaven {
 	 * @return Массив кинов
 	 */
 	public static String[] jBuddyList() {
-		return BuddyWnd.instance.allBuddies();
+		return BuddyWnd.getInstance().allBuddies();
 	}
 	
 	/**
@@ -1859,8 +1859,8 @@ public class JSHaven {
 	 * @param btn Кнопка
 	 */
 	public static void jPartyClick(int index, int btn) {
-		if (Partyview.instace != null) {
-			Partyview.instace.click(index, btn);
+		if (Partyview.getInstance() != null) {
+			Partyview.getInstance().click(index, btn);
 		}
 	}
 	
@@ -1975,7 +1975,7 @@ public class JSHaven {
 	 * @return true - если агро есть
 	 */
 	public static boolean jYouAggroedId(int id) {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		if (fight != null) {
 			return fight.haveID(id);
 		}
@@ -1988,7 +1988,7 @@ public class JSHaven {
 	 * @return свое количество IP
 	 */
 	public static int jGetCombatMyIP() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Fightview.Relation cur = fight == null ? null : fight.current;
 		if (cur != null) {
 			return cur.initiative_points_self;
@@ -2002,7 +2002,7 @@ public class JSHaven {
 	 * @return количество IP противника
 	 */
 	public static int jGetCombatEnemyIP() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Fightview.Relation cur = fight == null ? null : fight.current;
 		if (cur != null) {
 			return cur.initiative_points_other;
@@ -2016,7 +2016,7 @@ public class JSHaven {
 	 * @return баланс
 	 */
 	public static int jGetCombatBalance() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Fightview.Relation cur = fight == null ? null : fight.current;
 		if (cur != null) {
 			return cur.balance;
@@ -2030,7 +2030,7 @@ public class JSHaven {
 	 * @return интенсивность
 	 */
 	public static int jGetCombatIntensity() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Fightview.Relation cur = fight == null ? null : fight.current;
 		if (cur != null) {
 			return cur.intensity;
@@ -2044,7 +2044,7 @@ public class JSHaven {
 	 * @return бар атаки в процентах
 	 */
 	public static int jGetCombatAttackBar() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		if (fight != null) {
 			return fight.off;
 		}
@@ -2057,7 +2057,7 @@ public class JSHaven {
 	 * @return бар атаки противника в процентах
 	 */
 	public static int jGetCombatEnemyAttackBar() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Fightview.Relation cur = fight == null ? null : fight.current;
 		if (cur != null) {
 			return cur.offence;
@@ -2071,7 +2071,7 @@ public class JSHaven {
 	 * @return бар защиты в процентах
 	 */
 	public static int jGetCombatDefenceBar() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		if (fight != null) {
 			return fight.def;
 		}
@@ -2084,7 +2084,7 @@ public class JSHaven {
 	 * @return бар защиты противника в процентах
 	 */
 	public static int jGetCombatEnemyDefenceBar() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Fightview.Relation cur = fight == null ? null : fight.current;
 		if (cur != null) {
 			return cur.defence;
@@ -2098,7 +2098,7 @@ public class JSHaven {
 	 * @return название текущей атаки
 	 */
 	public static String jGetCombatAttack() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Indir<Resource> r = fight == null ? null : fight.current_attack;
 		if (r != null) {
 			Resource res = r.get();
@@ -2115,7 +2115,7 @@ public class JSHaven {
 	 * @return название следующей атаки
 	 */
 	public static String jGetCombatNextAttack() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Indir<Resource> r = fight == null ? null : fight.next_attack;
 		if (r != null) {
 			Resource res = r.get();
@@ -2132,7 +2132,7 @@ public class JSHaven {
 	 * @return название маневра
 	 */
 	public static String jGetCombatManeuver() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		Indir<Resource> r = fight == null ? null : fight.maneuver;
 		if (r != null) {
 			Resource res = r.get();
@@ -2149,7 +2149,7 @@ public class JSHaven {
 	 * @return кулдаун в миллисекундах
 	 */
 	public static long jGetCombatAttackCD() {
-		Fightview fight = UI.instance.fight;
+		Fightview fight = UI.getInstance().fight;
 		if (fight != null) {
 			long now = System.currentTimeMillis();
 			return (fight.next_attack_time < now ? 0 : (fight.next_attack_time - now));

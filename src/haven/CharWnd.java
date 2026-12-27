@@ -45,10 +45,17 @@ public class CharWnd extends Window {
 	ArrayList<sliderClass> autoSlide = new ArrayList<sliderClass>();
 	SkillList psk, nsk;
 	SkillInfo ski;
-	public static ArrayList<SCapVal> sCaps = new ArrayList<SCapVal>();
-	public static FoodMeter foodm;
-	public static Study study;
-	static Map<String, Attr> attrs = new TreeMap<String, Attr>();
+	/** What there is once per account. */
+	public static class Mine {
+		public ArrayList<SCapVal> sCaps = new ArrayList<SCapVal>();
+		public FoodMeter foodm;
+		public Study study;
+		Map<String, Attr> attrs = new TreeMap<String, Attr>();
+	}
+
+	public static Mine my() {
+		return Account.here().own(Mine.class);
+	}
 	public static final Tex missing = Resource.loadtex("gfx/invobjs/missing");
 	public static final Tex foodmimg = Resource.loadtex("gfx/hud/charsh/foodm");
 	public static final Color debuff = new Color(255, 128, 128);
@@ -83,7 +90,7 @@ public class CharWnd extends Window {
 		Attr(String nm) {
 			this.nm = nm;
 			attr = ui.sess.glob.cattr.get(nm);
-			attrs.put(nm, this);
+			my().attrs.put(nm, this);
 			attr.addObserver(this);
 		}
 
@@ -199,11 +206,11 @@ public class CharWnd extends Window {
 				lbl.setcolor(Color.WHITE);
 				lbl.tooltip = null;
 			}
-			if ((nm == "intel") && study != null) {
-				study.setattnlimit(attr.comp);
+			if ((nm == "intel") && my().study != null) {
+				my().study.setattnlimit(attr.comp);
 			}
-			for (int i = 0; i < sCaps.size(); i++) {
-				SCapVal scap = sCaps.get(i);
+			for (int i = 0; i < my().sCaps.size(); i++) {
+				SCapVal scap = my().sCaps.get(i);
 				if (scap != null) {
 					scap.update();
 				}
@@ -213,7 +220,7 @@ public class CharWnd extends Window {
 
 	private void updexp() {
 		int cost = 0;
-		for (Attr attr : attrs.values()) {
+		for (Attr attr : my().attrs.values()) {
 			if (attr instanceof SAttr)
 				cost += ((SAttr) attr).cost;
 		}
@@ -471,11 +478,38 @@ public class CharWnd extends Window {
 					x += w;
 				}
 				g.chcolor();
+				preview(g, x);
 			}
 			g.chcolor(255, 255, 255, 128);
 			g.image(foodmimg, Coord.z);
 			g.chcolor();
 			super.draw(g);
+		}
+
+		/** What the food under the mouse would add, from x on. */
+		private void preview(GOut g, int x) {
+			Item food = ui.hoverItem;
+			double[] fep = food == null || cap <= 0 ? null : FepPreview.points(food);
+			if (fep == null)
+				return;
+			int end = 4 + 174, from = x;
+			double sum = 0;
+			int alpha = 205 + (int) (50 * Math.sin(System.currentTimeMillis() / 180.0));
+			for (int i = 0; i < fep.length && x < end; i++) {
+				if (fep[i] <= 0)
+					continue;
+				sum += fep[i] * 10;		// the bar counts in tenths
+				int to = Math.min(end, Math.max(x + 1, from + (int) Math.round(174 * sum / cap)));
+				Color col = FepPreview.color(FepPreview.STATS[i]);
+				g.chcolor((col.getRed() * 3 + 255) / 4, (col.getGreen() * 3 + 255) / 4, (col.getBlue() * 3 + 255) / 4, alpha);
+				g.frect(new Coord(x, 4), new Coord(to - x, 24));
+				x = to;
+			}
+			if (x > from) {
+				g.chcolor(255, 255, 255, alpha);
+				g.rect(new Coord(from, 4), new Coord(x - from, 24));
+				g.chcolor();
+			}
 		}
 
 		public void update(Object... args) {
@@ -488,6 +522,7 @@ public class CharWnd extends Window {
 					int amount = (Integer) args[i + 1];
 					Color col = (Color) args[i + 2];
 					els.add(new El(id, amount, col));
+					FepPreview.learn(id, col);
 					sum += amount;
 				}
 			}
@@ -799,7 +834,7 @@ public class CharWnd extends Window {
 							Item it = (Item) sitem;
 							if (((Item) sitem).curio_stat == null)
 								continue;
-							long lp = Math.round(it.curio_stat.baseLP * it.qmult * UI.instance.wnd_char.getExpMode());
+							long lp = Math.round(it.curio_stat.baseLP * it.qmult * UI.getInstance().wnd_char.getExpMode());
 							studylp += lp;
 							if (it.curio_stat.studyTime > 0)
 								studylph += lp * 60.0 / it.curio_stat.studyTime;
@@ -815,7 +850,7 @@ public class CharWnd extends Window {
 
 	private void buysattrs() {
 		ArrayList<Object> args = new ArrayList<Object>();
-		for (Attr attr : attrs.values()) {
+		for (Attr attr : my().attrs.values()) {
 			if (attr instanceof SAttr) {
 				SAttr sa = (SAttr) attr;
 				args.add(sa.nm);
@@ -864,7 +899,7 @@ public class CharWnd extends Window {
 		baseval(y += 15, "csm", "Charisma");
 		baseval(y += 15, "dxt", "Dexterity");
 		baseval(y += 15, "psy", "Psyche");
-		foodm = new FoodMeter(new Coord(10, 169), cattr);
+		my().foodm = new FoodMeter(new Coord(10, 169), cattr);
 
 		int expbase = 220;
 		new Label(new Coord(210, expbase), cattr, "Cost:");
@@ -881,8 +916,8 @@ public class CharWnd extends Window {
 					lbl.setcolor(buff);
 				else
 					lbl.setcolor(Color.WHITE);
-				if ((study != null) && (UI.instance != null) && (UI.instance.wnd_char != null))
-					study.updateStudyLp();
+				if ((my().study != null) && (UI.getInstance() != null) && (UI.getInstance().wnd_char != null))
+					my().study.updateStudyLp();
 			}
 		};
 		new Button(new Coord(210, expbase + 45), 75, cattr, "Buy") {
@@ -893,7 +928,7 @@ public class CharWnd extends Window {
 
 		new Button(new Coord(295, expbase + 45), 75, cattr, "Reset") {
 			public void click() {
-				for (Attr attr : attrs.values()) {
+				for (Attr attr : my().attrs.values()) {
 					if (attr instanceof SAttr)
 						((SAttr) attr).update();
 				}
@@ -916,14 +951,14 @@ public class CharWnd extends Window {
 		skillval(y += 15, "survive", "Survival");
 
 		y = 210;
-		sCaps = new ArrayList<SCapVal>();
-		sCaps.add(softcapval(y, new String[]{"perc", "explore"}, "Perc \u00d7 Expl", false));
-		sCaps.add(softcapval(y += 15, new String[]{"intel", "stealth"}, "Int \u00d7 Stealth", false));
-		sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt"}, "\u221a(Sew \u00d7 Dex)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"str", "smithing"}, "\u221a(Str \u00d7 Smith)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt", "psy"}, "\u221a(Sew \u00d7 Dex \u00d7 Psy)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"perc", "cooking"}, "\u221a(Perc \u00d7 Cook)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"psy", "smithing"}, "\u221a(Psy \u00d7 Smith)", true));
+		my().sCaps = new ArrayList<SCapVal>();
+		my().sCaps.add(softcapval(y, new String[]{"perc", "explore"}, "Perc \u00d7 Expl", false));
+		my().sCaps.add(softcapval(y += 15, new String[]{"intel", "stealth"}, "Int \u00d7 Stealth", false));
+		my().sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt"}, "\u221a(Sew \u00d7 Dex)", true));
+		my().sCaps.add(softcapval(y += 15, new String[]{"str", "smithing"}, "\u221a(Str \u00d7 Smith)", true));
+		my().sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt", "psy"}, "\u221a(Sew \u00d7 Dex \u00d7 Psy)", true));
+		my().sCaps.add(softcapval(y += 15, new String[]{"perc", "cooking"}, "\u221a(Perc \u00d7 Cook)", true));
+		my().sCaps.add(softcapval(y += 15, new String[]{"psy", "smithing"}, "\u221a(Psy \u00d7 Smith)", true));
 
 		skill = new Widget(Coord.z, new Coord(400, 275), this);
 		ski = new SkillInfo(new Coord(10, 10), new Coord(180, 260), skill);
@@ -977,9 +1012,9 @@ public class CharWnd extends Window {
 
 		belief.visible = false;
 
-		study = new Study(this);
+		my().study = new Study(this);
 		if (studyid >= 0)
-			ui.bind(study, studyid);
+			ui.bind(my().study, studyid);
 
 		int bx = 10;
 		int by = 325;
@@ -990,7 +1025,7 @@ public class CharWnd extends Window {
 				cattr.visible = true;
 				skill.visible = false;
 				belief.visible = false;
-				study.visible = false;
+				my().study.visible = false;
 			}
 		}.tooltip = "Attributes";
 		if (studyid >= 0) {
@@ -1001,7 +1036,7 @@ public class CharWnd extends Window {
 					cattr.visible = false;
 					skill.visible = false;
 					belief.visible = false;
-					study.visible = true;
+					my().study.visible = true;
 				}
 			}.tooltip = "Study";
 		}
@@ -1012,7 +1047,7 @@ public class CharWnd extends Window {
 				cattr.visible = false;
 				skill.visible = true;
 				belief.visible = false;
-				study.visible = false;
+				my().study.visible = false;
 			}
 		}.tooltip = "Skills";
 		new IButton(new Coord(bx += 70, by), this,
@@ -1022,28 +1057,28 @@ public class CharWnd extends Window {
 				cattr.visible = false;
 				skill.visible = false;
 				belief.visible = true;
-				study.visible = false;
+				my().study.visible = false;
 			}
 		}.tooltip = "Personal Beliefs";
 
 		hide();
 		// last created window
 		if(Config.toggleCA)
-			if(UI.instance.menugrid != null) {
+			if(UI.getInstance().menugrid != null) {
 				Resource r = Resource.load("paginae/act/crime");
-				UI.instance.menugrid.use(r);
+				UI.getInstance().menugrid.use(r);
 			}
 		if(Config.toggleTR)
-			if(UI.instance.menugrid != null) {
+			if(UI.getInstance().menugrid != null) {
 				Resource r = Resource.load("paginae/act/tracking");
-				UI.instance.menugrid.use(r);
+				UI.getInstance().menugrid.use(r);
 			}
 		if(Config.new_chat)
-			ChatHWPanel.fbtn.click();
+			ChatHWPanel.getInstance().fbtn.click();
 		if(Config.toggleCL){
-			if(UI.instance.minimappanel != null) {
-				UI.instance.minimappanel.vcl.click();
-				UI.instance.minimappanel.pcl.click();
+			if(UI.getInstance().minimappanel != null) {
+				UI.getInstance().minimappanel.vcl.click();
+				UI.getInstance().minimappanel.pcl.click();
 			}
 		}
 	}
@@ -1052,7 +1087,7 @@ public class CharWnd extends Window {
 		ArrayList<String> attrNames = new ArrayList<String>(
 				Arrays.asList("str", "agil", "intel", "cons", "perc", "csm", "dxt", "psy"));
 		int ret = 0;
-		for (Attr attr : attrs.values()) {
+		for (Attr attr : my().attrs.values()) {
 			if (!attrNames.contains(attr.nm))
 				continue;
 			if (attr.attr.base > ret)
@@ -1066,7 +1101,7 @@ public class CharWnd extends Window {
 				Arrays.asList("str", "agil", "intel", "cons", "perc", "csm", "dxt", "psy"));
 		String ret = null;
 		int m = 0;
-		for (Attr attr : attrs.values()) {
+		for (Attr attr : my().attrs.values()) {
 			if (!attrNames.contains(attr.nm))
 				continue;
 			if (attr.attr.base > m) {
@@ -1079,7 +1114,7 @@ public class CharWnd extends Window {
 
 	public static int getStat(String name) {
 		int ret = 0;
-		for (Attr attr : attrs.values()) {
+		for (Attr attr : my().attrs.values()) {
 			if (attr.attr.nm.equals(name)) {
 				ret = attr.attr.base;
 			}
@@ -1088,7 +1123,7 @@ public class CharWnd extends Window {
 	}
 	public static int getStatTotal(String name) {
 		int ret = 0;
-		for (Attr attr : attrs.values()) {
+		for (Attr attr : my().attrs.values()) {
 			if (attr.attr.nm.equals(name)) {
 				ret = attr.attr.comp;
 			}
@@ -1100,8 +1135,8 @@ public class CharWnd extends Window {
 			exp = (Integer) args[0];
 			updexp();
 		} else if (msg == "studynum") {
-			study.setattnused((Integer) args[0]);
-			study.updateStudyLp();
+			my().study.setattnused((Integer) args[0]);
+			my().study.updateStudyLp();
 		} else if (msg == "reset") {
 			updexp();
 		} else if (msg == "nsk") {
@@ -1125,7 +1160,7 @@ public class CharWnd extends Window {
 			}
 			psk.pop(skl);
 		} else if (msg == "food") {
-			foodm.update(args);
+			my().foodm.update(args);
 		} else if (msg == "btime") {
 			btime = (Integer) args[0];
 			slideUpdate();
@@ -1146,13 +1181,13 @@ public class CharWnd extends Window {
 
 	@Override
 	public void hide() {
-		study.detach();
+		my().study.detach();
 		super.hide();
 	}
 
 	@Override
 	public void show() {
-		study.attach();
+		my().study.attach();
 		super.show();
 	}
 
@@ -1189,7 +1224,7 @@ public class CharWnd extends Window {
 	}
 
 	public void destroy() {
-		for (Attr attr : attrs.values())
+		for (Attr attr : my().attrs.values())
 			attr.destroy();
 		super.destroy();
 	}

@@ -11,7 +11,12 @@ public class Alerts {
 	static final LinkedHashMap<String, String> sounds = new LinkedHashMap<String, String>();
 	private static final Map<String, String> picked = new HashMap<String, String>();
 
-	private static Set<Long> shown = new HashSet<Long>(), seen = new HashSet<Long>();
+
+	/** What there is once per account. */
+	static class Mine {
+		Set<Long> shown = new HashSet<Long>(), seen = new HashSet<Long>();
+	}
+
 	private static final Map<String, Long> lastPlayed = new HashMap<String, Long>();
 	private static final Map<String, byte[]> clips = new HashMap<String, byte[]>();
 	private static final Map<String, Long> clipTimes = new HashMap<String, Long>();
@@ -84,8 +89,9 @@ public class Alerts {
 	}
 
 	public static synchronized void see(long id, String key) {
-		seen.add(id);
-		if (shown.contains(id))
+		Mine my = Account.here().own(Mine.class);
+		my.seen.add(id);
+		if (my.shown.contains(id))
 			return;
 		String s = sounds.get(key);
 		if (s == null)
@@ -108,10 +114,11 @@ public class Alerts {
 	}
 
 	public static synchronized void endFrame() {
-		Set<Long> t = shown;
-		shown = seen;
-		seen = t;
-		seen.clear();
+		Mine my = Account.here().own(Mine.class);
+		Set<Long> t = my.shown;
+		my.shown = my.seen;
+		my.seen = t;
+		my.seen.clear();
 	}
 
 	public static synchronized void play(String file) {

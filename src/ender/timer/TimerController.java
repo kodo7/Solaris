@@ -30,6 +30,7 @@ public class TimerController extends Thread {
  // Thread main process
     @Override
     public void run() {
+	haven.Account.bind(null);		// a finished timer tells the one on the screen
 	while(true) {
 	    synchronized (timers) {
 		for(Timer timer : timers){

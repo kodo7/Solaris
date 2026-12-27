@@ -389,17 +389,33 @@ public class Item extends Widget implements DTarget {
 	public double qmult;
 	private String FEP = null;
 
+	/** The name under which the item is in fep.conf, or null. */
+	private String fepName() {
+		String name = this.lookupName();
+		if (name == null)
+			return null;
+		if (name.equals("Ring of Brodgar")) {
+			String rn = this.GetResName();
+			if (rn.equals("gfx/invobjs/bread-brodgar")) {
+				name = "Ring of Brodgar (Baking)";
+			} else if (rn.equals("gfx/invobjs/feast-rob")) {
+				name = "Ring of Brodgar (Seafood)";
+			}
+		}
+		return name.toLowerCase();
+	}
+
+	/** What fep.conf says about the item, for quality 10, or null. */
+	Map<String, Float> fepBase() {
+		String name = this.fepName();
+		return name == null ? null : (Map<String, Float>)Config.FEPMap.get(name);
+	}
+
 	private void calcFEP() {
 		Map<String, Float> fep;
-		String name = lookupName();
+		String name = fepName();
 		double weapon = 1;
 		if(name == null){return;}
-		if(name.equals("Ring of Brodgar")){
-			if(res.get().name.equals("gfx/invobjs/bread-brodgar")){name = "Ring of Brodgar (Baking)";}
-			if(res.get().name.equals("gfx/invobjs/feast-rob")){name = "Ring of Brodgar (Seafood)";}
-		}
-
-		name = name.toLowerCase();
 		boolean isItem = false;
 		if((fep = Config.FEPMap.get(name)) != null){
 			if(fep.containsKey("isItem")){
@@ -463,6 +479,7 @@ public class Item extends Widget implements DTarget {
 	}
 
 	public Object tooltip(Coord c, boolean again) {
+		ui.hoverItem = this;
 		long now = System.currentTimeMillis();
 		if(!again)
 			hoverstart = now;
@@ -533,8 +550,8 @@ public class Item extends Widget implements DTarget {
 				tt += FEP;
 			}
 			if (curio_stat != null && qmult > 0) {
-				if(UI.instance.wnd_char != null)
-					tt += "\nLP: $col[205,205,0]{" + Math.round(curio_stat.baseLP * qmult * UI.instance.wnd_char.getExpMode()) + "}";
+				if(UI.getInstance().wnd_char != null)
+					tt += "\nLP: $col[205,205,0]{" + Math.round(curio_stat.baseLP * qmult * UI.getInstance().wnd_char.getExpMode()) + "}";
 				if (meter > 0) {
 					double time = (double)meter / 100;
 					tt += " in " + min2hours(curio_stat.studyTime - (int)(curio_stat.studyTime * time));

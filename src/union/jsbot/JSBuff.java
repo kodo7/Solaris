@@ -38,7 +38,7 @@ public class JSBuff {
 	}
 
 	private Buff wdg() {
-		return UI.instance.sess.glob.buffs.get((Integer) remote_id);
+		return UI.getInstance().sess.glob.buffs.get((Integer) remote_id);
 	}
 
 	/**

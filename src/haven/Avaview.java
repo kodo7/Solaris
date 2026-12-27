@@ -138,8 +138,8 @@ public class Avaview extends Widget {
 					at = ava.rend;
 			} else {
 				if (gob != null)
-					if (UI.instance.mapview != null)
-						if (UI.instance.mapview.playergob != gob.id)
+					if (UI.getInstance().mapview != null)
+						if (UI.getInstance().mapview.playergob != gob.id)
 							ava = gob.getattr(Avatar.class);
 				if (ava != null)
 					at = ava.rend;
@@ -150,15 +150,15 @@ public class Avaview extends Widget {
 		if (at == null) {
 			Gob gob = ui.sess.glob.oc.getgob(avagob);
 			if (!Config.showMyAvatar) {
-				if (UI.instance.mapview != null)
+				if (UI.getInstance().mapview != null)
 					if (gob != null)
-						if (UI.instance.mapview.playergob == gob.id) {
+						if (UI.getInstance().mapview.playergob == gob.id) {
 							this.c.x = newx;
 						}
 			} else {
-				if (UI.instance.mapview != null)
+				if (UI.getInstance().mapview != null)
 					if (gob != null)
-						if (UI.instance.mapview.playergob == gob.id) {
+						if (UI.getInstance().mapview.playergob == gob.id) {
 							this.c.x = oldx;
 						}
 			}
@@ -167,15 +167,15 @@ public class Avaview extends Widget {
 		} else {
 			Gob gob = ui.sess.glob.oc.getgob(avagob);
 			if (Config.showMyAvatar) {
-				if (UI.instance.mapview != null)
+				if (UI.getInstance().mapview != null)
 					if (gob != null)
-						if (UI.instance.mapview.playergob == gob.id) {
+						if (UI.getInstance().mapview.playergob == gob.id) {
 							this.c.x = oldx;
 						}
 			} else {
-				if (UI.instance.mapview != null)
+				if (UI.getInstance().mapview != null)
 					if (gob != null)
-						if (UI.instance.mapview.playergob == gob.id) {
+						if (UI.getInstance().mapview.playergob == gob.id) {
 							this.c.x = newx;
 						}
 			}

@@ -95,15 +95,22 @@ public class APXUtils {
 	}
 
 	/* Add elements to menugrid */
-	public static MenuTree script_menu = new MenuTree();
-	public static MenuElement scriptRootNew;
-	public static MenuElement scriptRootRem;
-	public static MenuElement scriptRoot;
-	public static MenuElement buddyElement;
-	public static MenuElement equipElement;
-	public static MenuElement charElement;
-	public static MenuElement optElement;
-	public static MenuElement invElement;
+	/** What there is once per account. */
+	public static class Mine {
+		public MenuTree script_menu = new MenuTree();
+		public MenuElement scriptRootNew;
+		public MenuElement scriptRootRem;
+		public MenuElement scriptRoot;
+		public MenuElement buddyElement;
+		public MenuElement equipElement;
+		public MenuElement charElement;
+		public MenuElement optElement;
+		public MenuElement invElement;
+	}
+
+	public static Mine my() {
+		return haven.Account.here().own(Mine.class);
+	}
 
 	public static Resource resScript1 = Resource
 			.load("paginae/union/scripts/script1");
@@ -130,62 +137,62 @@ public class APXUtils {
 
 	public static void addMenu() {
 		JSScriptInfo.RemoveAllScriptsFromMenu();
-		scriptRoot = new MenuElement(null,
+		my().scriptRoot = new MenuElement(null,
 				new String[] { CustomMenu.menu_prefix }, resScript2, "Script Menu",
 				"Open Script Menu", 'S', "script_root");
-		script_menu.setRootElement(scriptRoot);
+		my().script_menu.setRootElement(my().scriptRoot);
 
-		buddyElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "buddy_listener"}, buddyRes,
+		my().buddyElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "buddy_listener"}, buddyRes,
 				"Kin", "Open Kin List", 'K', "buddybtn");
-		buddyElement.SetListener(new MenuElemetUseListener(null) {
+		my().buddyElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
-							BuddyWnd.instance.toggleShown();
+							BuddyWnd.getInstance().toggleShown();
 						}
 					}
 				});
-		equipElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "equip_listener"}, equipRes,
+		my().equipElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "equip_listener"}, equipRes,
 				"Equipment", "Open Equipment Window", 'Q', "equipbtn");
-		equipElement.SetListener(new MenuElemetUseListener(null) {
+		my().equipElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
-							UI.instance.root.wdgmsg("gk", 5);
+							UI.getInstance().root.wdgmsg("gk", 5);
 						}
 					}
 				});
-		charElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "char_listener"}, charRes,
+		my().charElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "char_listener"}, charRes,
 				"Character", "Open Character Window", 'H', "charbtn");
-		charElement.SetListener(new MenuElemetUseListener(null) {
+		my().charElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
-							if (UI.instance.wnd_char != null) {
-								UI.instance.wnd_char.toggle();
+							if (UI.getInstance().wnd_char != null) {
+								UI.getInstance().wnd_char.toggle();
 							}
 						}
 					}
 				});
-		optElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "opt_listener"}, optRes,
+		my().optElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "opt_listener"}, optRes,
 				"Options", "Open Client Options", 'O', "optbtn");
-		optElement.SetListener(new MenuElemetUseListener(null) {
+		my().optElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
-							UI.instance.slenhud.toggleopts();
+							UI.getInstance().slenhud.toggleopts();
 						}
 					}
 				});
-		invElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "inv_listener"}, invRes,
+		my().invElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "inv_listener"}, invRes,
 				"Inventory", "Open Inventory", 'I', "invbtn");
-		invElement.SetListener(new MenuElemetUseListener(null) {
+		my().invElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
-							UI.instance.root.wdgmsg("gk", 9);
+							UI.getInstance().root.wdgmsg("gk", 9);
 						}
 					}
 				});
 
-		scriptRootNew = addResource("script_start", "Activate Scripts",
+		my().scriptRootNew = addResource("script_start", "Activate Scripts",
 				"Opens Available Scripts", 'A',
-				resScript2, scriptRoot, new MenuElemetUseListener(null) {
+				resScript2, my().scriptRoot, new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
 							JSScriptInfo.LoadAllScripts();
@@ -194,12 +201,12 @@ public class APXUtils {
 					}
 				});
 
-		scriptRootRem = addResource("script_stop", "Manage Running Scripts",
+		my().scriptRootRem = addResource("script_stop", "Manage Running Scripts",
 				"Stop Scripts Individually", 'M', resScript1,
-				scriptRoot, null);
+				my().scriptRoot, null);
 
 		addResource("stop_all_scripts", "Stop All Scripts",
-				"Stops All Running Scripts", 'S', resScript5, scriptRoot,
+				"Stops All Running Scripts", 'S', resScript5, my().scriptRoot,
 				new MenuElemetUseListener(null) {
 					public void use(int button) {
 						JSBot.StopAllScripts();

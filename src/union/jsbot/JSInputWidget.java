@@ -26,7 +26,7 @@ public class JSInputWidget extends Window {
 		 * окна (с помощью метода close()), когда оно уже не нужно.
 		 */
 		public JSInputWidget(Coord c, String header, String label) {
-			super(c, Coord.z, UI.instance.root, header);
+			super(c, Coord.z, UI.getInstance().root, header);
 			cbtn.visible = false;
 			new Label(Coord.z, this, label);
 			lineEdit = new TextEntry(new Coord(0, 20), new Coord(180, 20),

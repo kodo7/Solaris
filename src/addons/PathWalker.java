@@ -28,7 +28,7 @@ import haven.Coord;
 import haven.MCache;
 import haven.Gob;
 import haven.Resource;
-import haven.KinInfo;
+import haven.LinMove;
 import haven.Item;
 import haven.MCache;
 import haven.Moving;
@@ -180,7 +180,8 @@ public class PathWalker extends Thread{
 			ArrayList<Coord> pathCoord = new ArrayList<Coord>();
             ArrayList<Rectangle> allRect = new ArrayList<Rectangle>();
 			//rePath = false;
-			Coord p = m_util.getPlayerCoord();
+			long begun = System.currentTimeMillis();
+			Coord p = m_util.playerIn(m_util.m_pathTime + m_util.getLag());		// it goes on walking meanwhile
 			Point start = new Point(p.x, p.y);
 			
 			getAllNegs(rects, null, start, end, waterPath, rePath, c);
@@ -191,7 +192,8 @@ public class PathWalker extends Thread{
 			if(m_util.pathing) path = pf.pathFind(allRect, start, end);
 			if(m_util.pathing && m_inside != null && path != null) path.add(0, start);
 			if(path != null && m_util.pathing){
-				pathCoord = coordConverter(path);
+				pathCoord = loosen(coordConverter(path), allRect, waterPath);
+				m_util.m_pathTime = (int) Math.min(System.currentTimeMillis() - begun, 1000L);
 				showPath(pathCoord, allRect);
 				//while(m_util.pathing) m_util.wait(10);
 				int ignoreLast = 0;
@@ -201,7 +203,7 @@ public class PathWalker extends Thread{
 				}else if(m_itemAction){
 					ignoreLast = 1;
 				}
-				rePath = walkPath(pathCoord, waterPath, ignoreLast);
+				rePath = walkPath(pathCoord, waterPath, ignoreLast, allRect);
 				
 				if(m_action != null && m_util.pathing && !rePath){
 					m_util.m_ui.menugrid.wdgmsg("act", (Object[])m_action);
@@ -252,7 +254,8 @@ public class PathWalker extends Thread{
                 ArrayList<Rectangle> allRect = new ArrayList<Rectangle>();
                 
 				//rePath = false;
-				Coord p = m_util.getPlayerCoord();
+				long begun = System.currentTimeMillis();
+				Coord p = m_util.playerIn(m_util.m_pathTime + m_util.getLag());		// it goes on walking meanwhile
 				Point start = new Point(p.x, p.y);
 				
 				if(doorEdit(end, g)){
@@ -271,12 +274,13 @@ public class PathWalker extends Thread{
 				if(m_util.pathing && m_inside != null && path != null) path.add(0, start);
 				
 				if(path != null && m_util.pathing){
-					pathCoord = coordConverter(path);
+					pathCoord = loosen(coordConverter(path), allRect, waterPath);
+					m_util.m_pathTime = (int) Math.min(System.currentTimeMillis() - begun, 1000L);
 					showPath(pathCoord, allRect);
 					
 					if(m_action != null) m_util.clickWorld(3, m_util.getPlayerCoord() );
 					
-					rePath = walkPath(pathCoord, waterPath, ignoreLast);
+					rePath = walkPath(pathCoord, waterPath, ignoreLast, allRect);
 					if(m_util.pathing && !rePath){
 						if(m_action != null){
 							m_util.m_ui.menugrid.wdgmsg("act", (Object[])m_action);
@@ -367,7 +371,8 @@ public class PathWalker extends Thread{
                 ArrayList<Rectangle> allRect = new ArrayList<Rectangle>();
                 
 				//rePath = false;
-				Coord p = m_util.getPlayerCoord();
+				long begun = System.currentTimeMillis();
+				Coord p = m_util.playerIn(m_util.m_pathTime + m_util.getLag());		// it goes on walking meanwhile
 				Point start = new Point(p.x, p.y);
 				
 				//getAllNegs(rects, null, start, end, waterPath, rePath);
@@ -388,9 +393,10 @@ public class PathWalker extends Thread{
 				if(m_util.pathing && m_inside != null && path != null) path.add(0, start);
 				
 				if(path != null && m_util.pathing){
-					pathCoord = coordConverter(path);
+					pathCoord = loosen(coordConverter(path), allRect, waterPath);
+					m_util.m_pathTime = (int) Math.min(System.currentTimeMillis() - begun, 1000L);
 					showPath(pathCoord, allRect);
-					rePath = walkPath(pathCoord, waterPath, ignoreLast);
+					rePath = walkPath(pathCoord, waterPath, ignoreLast, allRect);
 					if(m_util.pathing && !rePath){
 						/*if(m_dropType == 1)
 							m_util.clickWorld(3, c);
@@ -718,28 +724,40 @@ public class PathWalker extends Thread{
 		pf.clearCash();
 	}
 	
-	boolean walkPath(ArrayList<Coord> pathCoord, boolean waterPath, int ignoreLast){
-		Gob boat = null;
-		if(waterPath) boat = m_util.findClosestObject("boat");
-		for(int i = 0; i < (pathCoord.size() - ignoreLast); i++){
-			Coord c = pathCoord.get(i);
-			Coord next = null;
-			
-			if(i+1 < pathCoord.size()-1)
-				 next = pathCoord.get(i+1);
-			
-			if(waterPath){
-				if(!goToWaterCoord(c, boat) ) return true; // repath on true
-			}else{
-				//if(!goToCombatCoord(c, next)) return true; // repath on true
-				//if(!goToWorldCoord(c, next) ) return true; // repath on true
-				if(!goToWorldCoordRC(c, next) ){
-					if(i == pathCoord.size() - ignoreLast - 1 && touchingAnimal(c)) return false;
-					return true; // repath on true
+	/** Moves the corners a little away from what the path goes around, so that there is room to turn while walking. */
+	ArrayList<Coord> loosen(ArrayList<Coord> path, ArrayList<Rectangle> rects, boolean waterPath) {
+		for (int i = 0; i < path.size() - 1; i++) {
+			Coord a = i == 0 ? m_util.getPlayerNow() : path.get(i - 1), p = path.get(i), b = path.get(i + 1);
+			double da = p.dist(a), db = p.dist(b);
+			if (da < 1 || db < 1) continue;
+			double x = (p.x - a.x) / da + (p.x - b.x) / db, y = (p.y - a.y) / da + (p.y - b.y) / db, d = Math.sqrt(x * x + y * y);
+			if (d < 0.15) continue;							// nearly straight on
+			for (int far = 8; far >= 2; far -= 2) {
+				Coord q = new Coord((int) Math.round(p.x + x * far / d), (int) Math.round(p.y + y * far / d));
+				if (m_util.freePath(a, q, waterPath, rects) && m_util.freePath(q, b, waterPath, rects)) {
+					path.set(i, q);
+					break;
 				}
 			}
-			if(!m_util.pathing) return false;
 		}
+		return path;
+	}
+
+	boolean walkPath(ArrayList<Coord> pathCoord, boolean waterPath, int ignoreLast, ArrayList<Rectangle> rects) {
+		Gob boat = waterPath ? m_util.findClosestObject("boat") : null;
+		int end = pathCoord.size() - ignoreLast;
+
+		for(int i = 0; i < end; ++i) {
+			Coord c = pathCoord.get(i);
+			if (!goTo(c, i + 1 < end ? pathCoord.get(i + 1) : null, boat, rects)) {
+				return waterPath || i != end - 1 || !touchingAnimal(c);
+			}
+
+			if (!m_util.pathing) {
+				return false;
+			}
+		}
+
 		return false;
 	}
 	
@@ -836,7 +854,7 @@ public class PathWalker extends Thread{
 				if( name.equals("gfx/terobjs/blood") ) continue;
 				if( name.equals("gfx/terobjs/herbs/") ) continue;
 				//if( name.equals("gfx/terobjs/anthill-r") ) continue;
-				if( (name.equals("gfx/terobjs/hearth-play") && g.getattr(KinInfo.class) == null) ) continue;
+				if( m_util.ownHearth(g) ) continue;
 				if( (name.contains("/gates/") && g.GetBlob(0) == 2) ) continue;
 				
 				if(name.contains("gfx/kritter/") || name.contains("gfx/borka/s") ){
@@ -1058,28 +1076,6 @@ public class PathWalker extends Thread{
 		return true;
 	}
 	
-	boolean goToWorldCoordRC(Coord c, Coord next){
-		Gob player = m_util.getPlayerGob();
-		
-		if(!player.getr().equals(c)){
-			m_util.clickWorld(1, c);
-			
-			int redoCount = 0;
-			while((m_util.checkPlayerWalking() || !m_util.getPlayerCoord().equals(c)) && m_util.pathing){
-				m_util.wait(10);
-				
-				if(/*!player.miniwalk &&*/ !m_util.checkPlayerWalking() && !m_util.getPlayerCoord().equals(c)){
-					redoCount++;
-					if(redoCount > 30){
-						return false;
-					}
-				}else{
-					redoCount = 0;
-				}
-			}
-		}
-		return true;
-	}
 	
 	/*boolean goToCombatCoord(Coord c, Coord next){
 		System.out.println("combat pathing");
@@ -1157,6 +1153,57 @@ public class PathWalker extends Thread{
 		return true;
 	}*/
 	
+	/** Walks to c. When there is a next point it returns while still walking, as soon as that one can be clicked. */
+	boolean goTo(Coord c, Coord next, Gob boat, ArrayList<Rectangle> rects) {
+		LinMove before = m_util.playerStep();
+		if (before == null && m_util.getPlayerCoord().equals(c)) return true;
+		long clicked = System.currentTimeMillis();
+		boolean answered = false;
+		int idle = 0;
+		// a short way is over before we hear that it began, so reckon when that is
+		double brief = 1e9;
+		if (m_from != null) brief = m_from.dist(c) / m_speed;
+		else if (before != null && before.speed() > 0) brief = before.in(m_util.getLag()).dist(c) / (m_speed = before.speed());
+		m_from = null;
+		m_util.clickWorld(1, c);
+
+		while(m_util.pathing) {
+			LinMove step = m_util.playerStep();
+			if (!answered && step != null && step != before && step.end().equals(c)) {
+				answered = true;
+				m_util.addLag(System.currentTimeMillis() - clicked);
+			}
+			if (!answered && next != null && System.currentTimeMillis() - clicked >= brief + 30) {
+				m_from = c;
+				return true;
+			}
+			boolean walking = boat != null ? boat.GetBlob(0) == 1 : m_util.checkPlayerWalking();
+			boolean there = m_util.getPlayerCoord().equals(c);
+			if (there && (!walking || next != null && step == null)) return true;
+			if (next != null && answered && step != null && canTurn(step, next, boat != null, rects)) return true;
+			m_util.wait(10);
+			if (!walking && !there) {
+				if (++idle > (boat != null ? 50 : 30)) {
+					m_early /= 2;					// maybe it turned too early and got stuck
+					return false;
+				}
+			} else {
+				idle = 0;
+			}
+		}
+
+		return true;
+	}
+
+	private Coord m_from = null;		// where the way to the next point begins, when the last one was only reckoned
+	private double m_speed = 0;
+	private double m_early = 0.95;
+
+	private boolean canTurn(LinMove step, Coord next, boolean boat, ArrayList<Rectangle> rects) {
+		// it gets there before the click counts, or no corner is in the way from here
+		return step.left() <= m_util.getLag() * m_early || m_util.freeFromHere(next, boat, rects);
+	}
+
 	int m_drinkCount = 200;
 	
 	/*void drinkWalker(Coord c){
@@ -1181,47 +1228,6 @@ public class PathWalker extends Thread{
 			m_drinkCount++;
 	}*/
 	
-	boolean goToWaterCoord(Coord c, Gob boat){
-		Gob player = m_util.getPlayerGob();
-		
-		Coord mc = new Coord(m_util.getPlayerCoord());
-		//boolean redo = true;
-		if(!mc.equals(c)){
-			//boat.miniwalk = true;
-			m_util.clickWorld(1, c);
-			
-			int reclick = 0;
-			int miniCount = 0;
-			/*while(m_util.getPlayerCoord().equals(mc) && !m_util.getPlayerCoord().equals(c) && m_util.pathing){
-				//while(m_util.pathing && miniCount < 20){m_util.wait(10); miniCount++; }
-				m_util.wait(10);
-				if(reclick > 200){
-					m_util.clickWorld(1, c);
-					reclick = 0;
-				}
-				reclick++;
-			}*/
-			int count = 0;
-			int redoCount = 0;
-			miniCount = 0;
-			
-			while(( boat.GetBlob(0) == 1 || !m_util.getPlayerCoord().equals(c)) && m_util.pathing){
-				//while(m_util.pathing && miniCount < 5){m_util.wait(10); miniCount++; }
-				m_util.wait(10);
-				if(/*!boat.miniwalk &&*/ boat.GetBlob(0) == 0 && !m_util.getPlayerCoord().equals(c)){
-					redoCount++;
-					if(redoCount > 50){
-						//redo = true;
-						//System.out.println("Error Path");
-						return false;
-					}
-				}else{
-					redoCount = 0;
-				}
-			}
-		}
-		return true;
-	}
 	
 	boolean doorEdit(Point end, Gob g){
 		if(g.resname().equals("gfx/arch/cabin-door2m") ){
@@ -1357,9 +1363,9 @@ public class PathWalker extends Thread{
 		
 		Coord gc = player.div(1100).add(-1,-1);
 
-		/*Coord mouseposT = UI.instance.mainview.tilify(mousepos);
-		Coord playerT = UI.instance.mainview.tilify(player);
-		Coord gcNorm = UI.instance.mainview.tilify(gc.add(1,1).mul(1100));
+		/*Coord mouseposT = UI.getInstance().mainview.tilify(mousepos);
+		Coord playerT = UI.getInstance().mainview.tilify(player);
+		Coord gcNorm = UI.getInstance().mainview.tilify(gc.add(1,1).mul(1100));
 		Coord myCoord = new Coord((playerT.x - gcNorm.x)/11,(playerT.y - gcNorm.y)/11);
 		Coord mouseCoord = new Coord((mouseposT.x - gcNorm.x)/11,(mouseposT.y - gcNorm.y)/11);*/
 		//System.out.println("mouse "+mouseCoord);
@@ -1463,9 +1469,9 @@ public class PathWalker extends Thread{
 		
 		Coord gc = player.div(1100).add(-1,-1);
 
-		/*Coord mouseposT = UI.instance.mainview.tilify(mousepos);
-		Coord playerT = UI.instance.mainview.tilify(player);
-		Coord gcNorm = UI.instance.mainview.tilify(gc.add(1,1).mul(1100));
+		/*Coord mouseposT = UI.getInstance().mainview.tilify(mousepos);
+		Coord playerT = UI.getInstance().mainview.tilify(player);
+		Coord gcNorm = UI.getInstance().mainview.tilify(gc.add(1,1).mul(1100));
 		Coord myCoord = new Coord((playerT.x - gcNorm.x)/11,(playerT.y - gcNorm.y)/11);
 		Coord mouseCoord = new Coord((mouseposT.x - gcNorm.x)/11,(mouseposT.y - gcNorm.y)/11);*/
 		//System.out.println("mouse "+mouseCoord);

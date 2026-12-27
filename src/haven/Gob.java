@@ -119,7 +119,10 @@ public class Gob implements Sprite.Owner {
 			if (ol.spr == null) {
 				if (((getattr(Drawable.class) == null) || (getneg() != null))
 						&& (ol.res.get() != null))
-					ol.spr = Sprite.create(this, ol.res.get(), ol.sdt);
+					{
+						ol.spr = Sprite.create(this, ol.res.get(), ol.sdt);
+						Damage.seen(this, ol);
+					}
 			} else {
 				boolean done = ol.spr.tick(dt);
 				if ((!ol.delign || (ol.spr instanceof Overlay.CDel)) && done)

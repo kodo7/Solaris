@@ -81,14 +81,14 @@ public class JSMap {
 //	 * @return количество кусков пути. 0, если путь не найден
 //	 */
 //	public int PFMove(Coord point) {
-//		return UI.instance.mainview.map_pf_move(point);
+//		return UI.getInstance().mainview.map_pf_move(point);
 //	}
 //
 //	/**
 //	 * Перегруженная функция
 //	 */
 //	public int PFMove(int x, int y) {
-//		return UI.instance.mainview.map_pf_move(new Coord(x, y));
+//		return UI.getInstance().mainview.map_pf_move(new Coord(x, y));
 //	}
 //
 //	/**
@@ -98,7 +98,7 @@ public class JSMap {
 //	 *            идентификатор объекта
 //	 */
 //	public int PFClick(int id) {
-//		return UI.instance.mainview.map_pf_interact(id);
+//		return UI.getInstance().mainview.map_pf_interact(id);
 //	}
 //
 //	/**
@@ -346,19 +346,19 @@ public class JSMap {
 //	 * @return идентификатор объекта
 //	 */
 //	public int selectObject(String text) {
-//		if (UI.instance.mainview == null)
+//		if (UI.getInstance().mainview == null)
 //			return 0;
 //		JSBotUtils.slenPrint(text);
-//		UI.instance.mainview.objectSelecting = true;
-//		while (UI.instance.mainview.objectSelecting)
+//		UI.getInstance().mainview.objectSelecting = true;
+//		while (UI.getInstance().mainview.objectSelecting)
 //			try {
 //				Thread.sleep(200);
 //			} catch (InterruptedException e) {
 //				// e.printStackTrace();
 //			}
 //		// JSBot.Sleep(200);
-//		if (UI.instance.mainview.objectUnderMouse != null) {
-//			return UI.instance.mainview.objectUnderMouse.id;
+//		if (UI.getInstance().mainview.objectUnderMouse != null) {
+//			return UI.getInstance().mainview.objectUnderMouse.id;
 //		}
 //		return 0;
 //	}

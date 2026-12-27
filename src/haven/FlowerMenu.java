@@ -43,6 +43,7 @@ public class FlowerMenu extends Widget {
 	Petal[] menuOptions;
 	Gob target;
 	Anim anim;
+	private int quiet = -2;			// what to answer right away (-1: close it) without showing it; -2: show it
 
 	static {
 		Widget.addtype("sm", new WidgetFactory() {
@@ -211,11 +212,35 @@ public class FlowerMenu extends Widget {
 			menuOptions[i].num = i;
 		}
 		organize(menuOptions);
+		quiet = Drink.choice(options);
+		if (quiet == -2) quiet = automatic(options);
+		if (quiet != -2) {
+			visible = false;
+			return;
+		}
 		ui.grabmouse(this);
 		ui.grabkeys(this);
 		anim = new Opening();
 		gobpos(c);
 		ui.popupMenu = this; // sets after it ready
+	}
+
+	/** The option the player always wants (see Options, Controls), or -2. Bots choose for themselves. */
+	private int automatic(String[] options) {
+		if (ui.modshift || Errand.scriptRuns()) return -2;
+		Errand e = Errand.current();
+		if (e != null && e.ownMenus()) return -2;
+		int take = Config.autoMenu && options.length == 1 ? 0 : -2;
+		for (String want : Config.autoOptions.split(",")) {
+			for (int i = 0; take == -2 && i < options.length; i++)
+				if (want.trim().length() > 0 && options[i].trim().equalsIgnoreCase(want.trim())) take = i;
+		}
+		if (take != -2 && e != null) e.answered = true;
+		return take;
+	}
+
+	public void binded() {
+		if (quiet != -2) wdgmsg("cl", quiet);
 	}
 
 	void gobpos(Coord c) {
@@ -267,6 +292,12 @@ public class FlowerMenu extends Widget {
 	}
 
 	public void uimsg(String msg, Object... args) {
+		if (quiet != -2) {
+			synchronized (ui) {
+				if (msg == "cancel" || msg == "act") ui.destroy(this);
+			}
+			return;
+		}
 		if (msg == "cancel") {
 			anim = new Cancel();
 			ui.grabmouse(null);
@@ -289,7 +320,7 @@ public class FlowerMenu extends Widget {
 	@Override
 	public void unlink() {
 		super.unlink();
-		if (UI.instance.popupMenu == this) UI.instance.popupMenu = null;
+		if (UI.getInstance().popupMenu == this) UI.getInstance().popupMenu = null;
 	}
 
 	public boolean type(char key, java.awt.event.KeyEvent ev) {

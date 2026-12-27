@@ -76,7 +76,7 @@ public class TextEntry extends Widget {
 		g.frect(Coord.z, sz);
 		if((tcache == null) || !tcache.text.equals(dtext))
 			tcache = fnd.render(dtext);
-		int cx = tcache.advance(buf.point);
+		int cx = tcache.advance(Math.min(buf.point, dtext.length()));	// a bot may change the text meanwhile
 		if(cx < sx) sx = cx;
 		if(cx > sx + (sz.x - 1)) sx = cx - (sz.x - 1);
 		g.image(tcache.tex(), new Coord(-sx, 0));
@@ -123,7 +123,7 @@ public class TextEntry extends Widget {
 	public boolean mousedown(Coord c, int button) {
 		parent.setfocus(this);
 		if(tcache != null) {
-			buf.point = tcache.charat(c.x + sx);
+			buf.point = Math.min(tcache.charat(c.x + sx), buf.line.length());	// the text drawn last may have been longer
 		}
 		return(true);
 	}
