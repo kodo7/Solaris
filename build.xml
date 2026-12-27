@@ -1,0 +1,72 @@
+<?xml version="1.0" ?>
+
+<project name="solaris_hnh" default="default">
+
+	<fileset id="libjars" dir="lib">
+		<include name="jogg.jar" />
+		<include name="jnlp.jar" />
+		<include name="jorbis.jar" />
+		<include name="jogl.jar" />
+		<include name="gluegen-rt.jar" />
+		<include name="game-res.jar" />
+		<include name="haven-res.jar" />
+		<include name="js-14.jar" />
+	</fileset>
+
+	<target name="compile">
+		<mkdir dir="build" />
+		<mkdir dir="classes/haven" />
+		<javac srcdir="src" destdir="classes" debug="on" encoding="UTF-8" source="1.5" target="1.5" includeantruntime="no">
+			<classpath>
+				<pathelement path="lib/jogl.jar" />
+				<pathelement path="lib/gluegen-rt.jar" />
+				<pathelement path="lib/jnlp.jar" />
+				<pathelement path="lib/jorbis.jar" />
+				<pathelement path="lib/jogg.jar" />
+				<pathelement path="lib/js-14.jar" />
+			</classpath>
+			<compilerarg value="-Xlint:unchecked" />
+		</javac>
+		<copy todir="classes/haven" file="etc/ressrv.crt" />
+		<copy todir="classes/haven" file="etc/authsrv.crt" />
+		<copy todir="classes/haven" file="etc/res-preload" />
+		<copy todir="classes/haven" file="etc/res-bgload" />
+		<copy todir="classes/haven" file="etc/icon.png" />
+		<jar destfile="lib/game-res.jar" basedir="bundled" />
+		<jar destfile="build/haven.jar" basedir="classes">
+			<manifest>
+				<attribute name="Main-Class" value="haven.MainFrame" />
+				<attribute name="Class-Path" value="jogl.jar gluegen-rt.jar game-res.jar haven-res.jar js-14.jar jogg.jar jorbis.jar" />
+				<attribute name="Enable-Native-Access" value="ALL-UNNAMED" />
+			</manifest>
+		</jar>
+	</target>
+
+	<target name="default" depends="compile" description="Build your own copy (build folder) to play and test">
+		<copy todir="build" overwrite="true">
+			<fileset refid="libjars" />
+			<fileset dir="dll/64" includes="*.dll" />
+		</copy>
+		<copy todir="build/res">
+			<fileset dir="res/compiled" />
+		</copy>
+	</target>
+
+	<target name="clean">
+		<delete includeemptydirs="true" failonerror="false">
+			<fileset dir="build" includes="**/*" defaultexcludes="false">
+				<exclude name="settings.ini" />
+				<exclude name="run.bat" />
+				<exclude name="data/**" />
+				<exclude name="scripts/**" />
+				<exclude name="alerts/**" />
+				<exclude name="chats/**" />
+				<exclude name="screenshots/**" />
+				<exclude name="map/**" />
+				<exclude name="cave/**" />
+			</fileset>
+		</delete>
+	</target>
+
+	<target name="rebuild" depends="clean, default" description="Empty your build folder (keeps your own files) and build again" />
+</project>

@@ -1,0 +1,91 @@
+package addons;
+
+import java.util.HashMap;
+import java.util.Map;
+
+public final class ServerShapes {
+	private ServerShapes() { }
+
+	static final Map<String, int[]> BOX = new HashMap<String, int[]>();
+	static final Map<String, int[]> RIDGE = new HashMap<String, int[]>();
+
+	static {
+		BOX.put("gfx/kritter/cow/bull/", new int[] { -6, -6, 12, 12 });
+		BOX.put("gfx/kritter/cow/cow/", new int[] { -6, -6, 12, 12 });
+		BOX.put("gfx/kritter/pig/hog/", new int[] { -4, -4, 7, 7 });
+		BOX.put("gfx/kritter/sheep/ram/", new int[] { -4, -4, 7, 7 });
+		BOX.put("gfx/kritter/sheep/body/", new int[] { -4, -4, 7, 7 });
+		BOX.put("gfx/kritter/pig/sow/", new int[] { -4, -4, 7, 7 });
+		RIDGE.put("gfx/terobjs/ridges/n", new int[] { -12, -2, 24, 4, -11, 0, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/s", new int[] { -12, -2, 24, 4 });
+		RIDGE.put("gfx/terobjs/ridges/w", new int[] { -2, -12, 4, 24, 0, -11, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/e", new int[] { -2, -12, 4, 24 });
+		RIDGE.put("gfx/terobjs/ridges/n2e", new int[] { -1, -2, 14, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/n2w", new int[] { -12, -12, 14, 14, -11, 0, 11, 11, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/w2n", new int[] { -2, -2, 14, 14, 0, 0, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/w2s", new int[] { -12, -13, 14, 14, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/e2n", new int[] { -13, -12, 14, 14, -11, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/e2s", new int[] { 10, -12, 14, 14 });
+		RIDGE.put("gfx/terobjs/ridges/s2e", new int[] { -13, -13, 14, 14 });
+		RIDGE.put("gfx/terobjs/ridges/s2w", new int[] { -2, -1, 14, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/ns", new int[] { -2, -2, 14, 4, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/ne", new int[] { -12, -2, 14, 4, -11, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/ws", new int[] { -2, -12, 4, 14, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/we", new int[] { -2, -2, 4, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/es", new int[] { -2, -2, 4, 14 });
+		RIDGE.put("gfx/terobjs/ridges/ee", new int[] { -2, -12, 4, 14 });
+		RIDGE.put("gfx/terobjs/ridges/ss", new int[] { -12, -2, 14, 4 });
+		RIDGE.put("gfx/terobjs/ridges/se", new int[] { -2, -2, 14, 4 });
+		RIDGE.put("gfx/terobjs/ridges/grass/n", new int[] { -12, -2, 24, 4, -11, 0, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/s", new int[] { -12, -2, 24, 4 });
+		RIDGE.put("gfx/terobjs/ridges/grass/w", new int[] { -2, -12, 4, 24, 0, -11, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/e", new int[] { -2, -12, 4, 24 });
+		RIDGE.put("gfx/terobjs/ridges/grass/n2e", new int[] { -1, -2, 14, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/n2w", new int[] { -12, -12, 14, 14, -11, 0, 11, 11, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/w2n", new int[] { -2, -2, 14, 14, 0, 0, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/w2s", new int[] { -12, -13, 14, 14, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/e2n", new int[] { -13, -12, 14, 14, -11, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/e2s", new int[] { 10, -12, 14, 14 });
+		RIDGE.put("gfx/terobjs/ridges/grass/s2e", new int[] { -13, -13, 14, 14 });
+		RIDGE.put("gfx/terobjs/ridges/grass/s2w", new int[] { -2, -1, 14, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/ns", new int[] { -2, -2, 14, 4, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/ne", new int[] { -12, -2, 14, 4, -11, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/ws", new int[] { -2, -12, 4, 14, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/we", new int[] { -2, -2, 4, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/grass/es", new int[] { -2, -2, 4, 14 });
+		RIDGE.put("gfx/terobjs/ridges/grass/ee", new int[] { -2, -12, 4, 14 });
+		RIDGE.put("gfx/terobjs/ridges/grass/ss", new int[] { -12, -2, 14, 4 });
+		RIDGE.put("gfx/terobjs/ridges/grass/se", new int[] { -2, -2, 14, 4 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/n", new int[] { -12, -2, 24, 4, -11, 0, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/s", new int[] { -12, -2, 24, 4 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/w", new int[] { -2, -12, 4, 24, 0, -11, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/e", new int[] { -2, -12, 4, 24 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/n2e", new int[] { -12, -2, 14, 14, -11, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/n2w", new int[] { -12, -12, 14, 14, -11, 0, 11, 11, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/w2n", new int[] { -2, -2, 14, 14, 0, 0, 11, 11, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/w2s", new int[] { -12, -2, 14, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/e2n", new int[] { -2, -12, 14, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/e2s", new int[] { -12, -12, 14, 14 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/s2e", new int[] { -2, -2, 14, 14 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/s2w", new int[] { -2, -12, 14, 14, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/ns", new int[] { -2, -2, 14, 4, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/ne", new int[] { -12, -2, 14, 4, -11, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/ws", new int[] { -2, -12, 4, 14, 0, -11, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/we", new int[] { -2, -2, 4, 14, 0, 0, 11, 11 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/es", new int[] { -2, -2, 4, 14 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/ee", new int[] { -2, -12, 4, 14 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/ss", new int[] { -12, -2, 14, 4 });
+		RIDGE.put("gfx/terobjs/ridges/mountain/se", new int[] { -2, -2, 14, 4 });
+	}
+
+	public static int[] box(String[] names) {
+		if (names == null) return null;
+		for (String n : names) {
+			if (n == null) continue;
+			for (Map.Entry<String, int[]> e : BOX.entrySet()) if (n.startsWith(e.getKey())) return e.getValue().clone();
+		}
+		return null;
+	}
+
+	public static int[] ridge(String name) { return name == null ? null : RIDGE.get(name); }
+}
