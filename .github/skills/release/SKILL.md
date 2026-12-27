@@ -39,6 +39,7 @@ Use a new folder under the temp directory, with full paths. The changes must be 
 - Only `publish.ps1` writes to the `release` branch. Never edit or force-push that branch.
 - Players get only the files listed in `publish.ps1`. Never add `settings.ini`, `data\`, chats,
   screenshots, map or cave, and ask before adding anything else.
-- The launcher never replaces a file a player already has in `alerts\`, so a changed default
-  sound reaches only new players (a new file name reaches everyone).
+- The launcher never replaces a file a player already has in `alerts\`, so a changed sound in
+  `etc\needed\alerts` reaches only new players (a new file name reaches everyone). The alarm
+  sounds in `bundled\data\alerts` are inside the client, so changes to them reach everyone.
 - To undo a bad release, revert the commit on `main` and publish again.
