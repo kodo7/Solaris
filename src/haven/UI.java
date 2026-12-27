@@ -49,6 +49,9 @@ public class UI {
 	public FlowerMenu popupMenu = null;
 	public Equipory equip;
 	public Makewindow make_window;
+	CraftWindow craftwnd;
+	/** The recipe last asked for, until the server's crafting widget comes. */
+	Resource craftRecipe;
 	public CharWnd wnd_char;
 	public Fightview fight;
 	
@@ -279,6 +282,7 @@ public class UI {
 			Gob me = sess == null ? null : sess.glob.oc.getgob(mainview.playergob);
 			if (me != null) Account.here().travels(me.getr());
 		}
+		CraftWindow.sending(this, sender, msg, args);
 		if (rcvr != null)
 			rcvr.rcvmsg(id, msg, args);
 	}

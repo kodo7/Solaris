@@ -193,6 +193,13 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		TimerController.getInstance().load();
 	}
 
+	@Override
+	public void destroy() {
+		if (ui.craftwnd != null)		// its tabs are this character's
+			ui.destroy(ui.craftwnd);
+		super.destroy();
+	}
+
 	public Coord xlate(Coord c, boolean in) {
 		Coord bgc = sz.add(bg.sz().inv());
 		if (in)

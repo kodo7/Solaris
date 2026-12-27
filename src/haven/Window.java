@@ -121,9 +121,14 @@ public class Window extends Widget implements DTarget {
 		setfocustab(true);
 		if (Drink.hides(this, cap))
 			this.visible = false;
-		else
+		else if (focusOnOpen())
 			parent.setfocus(this);
 		loadpos();
+	}
+
+	/** False: a new window of this kind leaves the keyboard where it is. */
+	protected boolean focusOnOpen() {
+		return true;
 	}
 
 	public Window(Coord c, Coord sz, Widget parent, String cap) {

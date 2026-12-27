@@ -27,17 +27,18 @@
 package haven;
 
 import java.util.*;
-import java.awt.Color;
 import java.awt.Font;
 
-public class Makewindow extends HWindow {
-	public boolean is_ready = false;
+/** The server's crafting widget. It lives in the CraftWindow, not under the parent the server names. */
+public class Makewindow extends Widget {
+	public volatile boolean is_ready = false;
 	public String craft_name = "";
 	List<Item> inputItems;
 	List<Item> outputItems;
 	Widget obtn, cbtn;
 	List<Widget> inputs;
 	List<Widget> outputs;
+	boolean dead = false;
 	static Coord boff = new Coord(7, 9);
 	public static final Text.Foundry nmf = new Text.Foundry(new Font("Serif",
 			Font.PLAIN, 20));
@@ -45,36 +46,40 @@ public class Makewindow extends HWindow {
 	static {
 		Widget.addtype("make", new WidgetFactory() {
 			public Widget create(Coord c, Widget parent, Object[] args) {
-				return (new Makewindow(parent, (String) args[0]));
+				return (new Makewindow(CraftWindow.of(parent.ui), (String) args[0]));
 			}
 		});
 	}
 
-	public Makewindow(Widget parent, String rcpnm) {
-		super(parent, "Crafting", true);
+	public Makewindow(CraftWindow parent, String rcpnm) {
+		super(new Coord(0, CraftWindow.TABS_H), new Coord(CraftWindow.CONTENT), parent);
 		ui.make_window = this;
 		Label nm = new Label(new Coord(10, 10), this, rcpnm, nmf);
-		nm.setcolor(Color.black);
 		craft_name = rcpnm;
 		nm.c = new Coord(sz.x - 10 - nm.sz.x, 10);
-		Label iLabel = new Label(new Coord(10, 18), this, "Input:");
-		Label rLabel = new Label(new Coord(10, 73), this, "Result:");
-		iLabel.setcolor(Color.black);
-		rLabel.setcolor(Color.black);
+		new Label(new Coord(10, 18), this, "Input:");
+		new Label(new Coord(10, 73), this, "Result:");
 		obtn = new Button(new Coord(290, 71), 60, this, "Craft");
 		cbtn = new Button(new Coord(360, 71), 60, this, "Craft All");
+		parent.added(this);
 	}
-	
+
 	@Override
-	public void unlink(){
-		super.unlink();
-		UI.getInstance().make_window = null;
+	public void destroy() {
+		super.destroy();
+		dead = true;
+		if (ui.make_window == this)		// not if the next one is here already
+			ui.make_window = null;
+		((CraftWindow) parent).removed(this);
+	}
+
+	public void closeMe() {
+		wdgmsg("close");
 	}
 
 	public void uimsg(String msg, Object... args) {
 		if (msg == "pop") {
 			synchronized (this) {
-				is_ready = true;
 				final int xoff = 50;
 				if (inputs != null) {
 					for (Widget w : inputs)
@@ -103,6 +108,7 @@ public class Makewindow extends HWindow {
 					outputItems.add(new Item(Coord.z, (Integer) args[i], -1, box, null,
 							(Integer) args[i + 1]));
 				}
+				is_ready = true;
 			}
 		}
 	}
@@ -142,7 +148,7 @@ public class Makewindow extends HWindow {
 	}
 
 	public boolean globtype(char ch, java.awt.event.KeyEvent ev) {
-		if (ch == '\n') {
+		if (ch == '\n' && ui.make_window == this) {
 			wdgmsg("make", ui.modctrl ? 1 : 0);
 			return (true);
 		}
