@@ -42,6 +42,10 @@ public final class Updater {
     static int DOWNLOAD_TRIES = 3;
     static int PARALLEL = 4;
     static int failAfterMoves = -1;
+    // Held while files are swapped in, so that closing the launcher can wait for it.
+    static final Object INSTALLING = new Object();
+    /** Set once there is something to download or remove. */
+    volatile boolean changing;
 
     private final File dir, state, staging, old;
     private final Source source;
@@ -125,6 +129,8 @@ public final class Updater {
             }
         }
 
+        changing = !need.isEmpty() || !remove.isEmpty();
+
         long total = 0;
         Map<String, Manifest.Entry> objects = new LinkedHashMap<String, Manifest.Entry>();
         for (Manifest.Entry e : need) if (!objects.containsKey(e.sha256)) { objects.put(e.sha256, e); total += e.size; }
@@ -137,13 +143,15 @@ public final class Updater {
             downloadAll(new ArrayList<Manifest.Entry>(objects.values()), total);
         }
 
-        if (!need.isEmpty() || !remove.isEmpty()) {
-            listener.status("Installing the update...");
-            swap(need, remove);
+        synchronized (INSTALLING) {
+            if (changing) {
+                listener.status("Installing the update...");
+                swap(need, remove);
+            }
+            launcherWaiting = launcherWaiting || new File(state, SELF_NEW).isFile();
+            try { Hashes.writeWhole(installedFile(), m.write().getBytes(StandardCharsets.UTF_8)); }
+            catch (IOException e) { throw new Failed("The update is installed, but its record could not be saved: " + e.getMessage(), e); }
         }
-        launcherWaiting = launcherWaiting || new File(state, SELF_NEW).isFile();
-        try { Hashes.writeWhole(installedFile(), m.write().getBytes(StandardCharsets.UTF_8)); }
-        catch (IOException e) { throw new Failed("The update is installed, but its record could not be saved: " + e.getMessage(), e); }
         Files2.deleteAll(staging);
         Files2.deleteAll(old);
 

@@ -32,6 +32,10 @@ public final class Launcher {
         dir = dir.getAbsoluteFile();
         if (System.getProperty("http.maxConnections") == null) System.setProperty("http.maxConnections", "8");
         writeBatIfMissing(dir);
+        // However the launcher is closed, an install that is under way finishes first.
+        Runtime.getRuntime().addShutdownHook(new Thread() {
+            public void run() { synchronized (Updater.INSTALLING) { } }
+        });
         if (console) System.exit(runConsole(dir, source, launch));
         else runWindow(dir, source, launch);
     }
@@ -79,27 +83,52 @@ public final class Launcher {
         frame.setSize(520, 170);
         frame.setResizable(false);
         frame.setLocationRelativeTo(null);
-        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        frame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
         try { frame.setIconImage(javax.imageio.ImageIO.read(Launcher.class.getResource("icon.png"))); } catch (Exception ignored) { }
         frame.setVisible(true);
+
+        final Updater[] updating = new Updater[1];
+        final boolean[] asking = new boolean[1];
+        final Runnable[] afterAsking = new Runnable[1];
+        frame.addWindowListener(new java.awt.event.WindowAdapter() {
+            public void windowClosing(java.awt.event.WindowEvent e) {
+                if (updating[0] != null && updating[0].changing) {
+                    Object[] choices = { "Keep updating", "Close" };
+                    asking[0] = true;
+                    int choice = JOptionPane.showOptionDialog(frame, "The update is not finished. Close anyway?\nThe next start finishes it.", "Solaris",
+                            JOptionPane.DEFAULT_OPTION, JOptionPane.WARNING_MESSAGE, null, choices, choices[0]);
+                    asking[0] = false;
+                    if (choice != 1) {
+                        if (afterAsking[0] != null) afterAsking[0].run();
+                        return;
+                    }
+                }
+                frame.dispose();
+                System.exit(0);
+            }
+        });
 
         final Runnable[] start = new Runnable[1];
         start[0] = new Runnable() {
             public void run() {
                 buttons.setVisible(false);
                 bar.setValue(0);
+                final Updater u = new Updater(dir, new HttpSource(source), new Updater.Listener() {
+                    public void status(final String text) { SwingUtilities.invokeLater(new Runnable() { public void run() { status.setText(text); } }); }
+                    public void progress(final long done, final long total) {
+                        SwingUtilities.invokeLater(new Runnable() { public void run() { bar.setValue(total <= 0 ? 0 : (int) Math.min(1000, done * 1000 / total)); } });
+                    }
+                });
+                updating[0] = u;
+                afterAsking[0] = null;
                 new Thread(new Runnable() {
                     public void run() {
-                        Updater u = new Updater(dir, new HttpSource(source), new Updater.Listener() {
-                            public void status(final String text) { SwingUtilities.invokeLater(new Runnable() { public void run() { status.setText(text); } }); }
-                            public void progress(final long done, final long total) {
-                                SwingUtilities.invokeLater(new Runnable() { public void run() { bar.setValue(total <= 0 ? 0 : (int) Math.min(1000, done * 1000 / total)); } });
-                            }
-                        });
                         try {
                             final Updater.Result r = u.update();
                             SwingUtilities.invokeLater(new Runnable() {
                                 public void run() {
+                                    // Going on now would close the question and start the game unasked.
+                                    if (asking[0]) { afterAsking[0] = this; return; }
                                     status.setText("Up to date. Starting the game...");
                                     bar.setValue(1000);
                                     frame.dispose();
@@ -109,6 +138,7 @@ public final class Launcher {
                         } catch (final Updater.Failed f) {
                             SwingUtilities.invokeLater(new Runnable() {
                                 public void run() {
+                                    updating[0] = null;
                                     status.setText("<html>" + esc(f.getMessage()) + "</html>");
                                     frame.setSize(520, 220);
                                     playAnyway.setEnabled(canPlayAsIs(dir));
@@ -128,7 +158,7 @@ public final class Launcher {
                 startGame(dir, lastLaunch(dir));
             }
         });
-        start[0].run();
+        SwingUtilities.invokeLater(start[0]);
     }
 
     static void startGame(final File dir, final List<String> launch) {
