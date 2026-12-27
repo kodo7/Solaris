@@ -99,6 +99,8 @@ public class IMeter extends Widget {
 			this.meters = meters;
 		} else if (msg == "tt") {
 			tooltip = args[0];
+			if (name.contains("hngr") && tooltip instanceof String)
+				Alerts.hunger((String) tooltip);
 		} else {
 			super.uimsg(msg, args);
 		}

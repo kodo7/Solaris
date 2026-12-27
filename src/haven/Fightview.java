@@ -246,6 +246,8 @@ public class Fightview extends Widget {
 
 	public void uimsg(String msg, Object... args) {
 		if (msg == "new") {
+			if (lsrel.isEmpty())
+				Alerts.ring(Alerts.COMBAT);
 			Relation rel = new Relation((Integer) args[0]);
 			rel.balance = (Integer) args[1];
 			rel.intensity = (Integer) args[2];
