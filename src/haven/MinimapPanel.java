@@ -1,5 +1,7 @@
 package haven;
 
+import java.awt.Color;
+import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 
 public class MinimapPanel extends Window {
@@ -7,12 +9,16 @@ public class MinimapPanel extends Window {
 	static final BufferedImage grip = Resource.loadimg("gfx/hud/gripbr");
 	static final Coord gzsz = new Coord(16,17);
 	static final Coord minsz = new Coord(155, 125);
+	static final Coord bigsz = minsz.mul(3);		// the large map, until it is resized
+	private static final BufferedImage[] enlarge = sizeicon(false), restore = sizeicon(true);
 	public IButton vcl;
 	public IButton pcl;
 	boolean rsm = false;
 	MiniMap mm;
 	IButton btncave;
 	private final IButton btnmark;
+	private final IButton btnsize;
+	private boolean large;					// each of the two states has its own size and place
 	private final BufferedImage markup = MapMarks.icon(false), markdown = MapMarks.icon(true);
 
 	public MinimapPanel(Coord c, Coord sz, Widget parent) {
@@ -112,22 +118,120 @@ public class MinimapPanel extends Window {
 			}
 		};
 
-		pack();
-		this.c = new Coord( MainFrame.getInnerSize().x - this.sz.x, 7);
+		// in the title strip, next to the fold button: the button row is full
+		btnsize = new IButton(Coord.z, this, enlarge[0], enlarge[1], enlarge[2]) {
+			public void click() {
+				togglesize();
+			}
+
+			public Object tooltip(Coord c, boolean again) {
+				KeyBinding.Key key = KeyBinding.get("minimapSize").key();
+				String tip = large ? "Small map" : "Large map";
+				return key.equals(KeyBinding.Key.NONE) ? tip : tip + " (" + key + ")";
+			}
+		};
+
+		large = Boolean.parseBoolean(Config.window_props.getProperty("minimap_large"));
 		loadpos();
 
 	}
 
+	/** The fold button's face with a square in place of its dash, or two squares for the way back. */
+	private static BufferedImage[] sizeicon(boolean back) {
+		BufferedImage[] ret = new BufferedImage[fbtni.length];
+		for (int i = 0; i < ret.length; i++) {
+			ret[i] = new BufferedImage(fbtni[i].getWidth(), fbtni[i].getHeight(), BufferedImage.TYPE_INT_ARGB);
+			Graphics2D g = ret[i].createGraphics();
+			g.drawImage(fbtni[i], 0, 0, null);
+			Color face = new Color(fbtni[i].getRGB(8, 9));
+			Color ink = (i == 1) ? Color.LIGHT_GRAY : Color.WHITE;
+			int y = (i == 1) ? 4 : 3;			// pressed in, as the dash is
+			g.setColor(face);
+			g.fillRect(5, 2, 9, 9);
+			g.setColor(ink);
+			if (back) {
+				g.drawRect(8, y, 4, 4);
+				g.setColor(face);
+				g.fillRect(6, y + 2, 5, 5);
+				g.setColor(ink);
+				g.drawRect(6, y + 2, 4, 4);
+			} else {
+				g.drawRect(6, y, 6, 6);
+				g.drawLine(6, y + 1, 12, y + 1);
+			}
+			g.dispose();
+		}
+		return ret;
+	}
+
+	private String prop(String name) {
+		return large ? name + "_large" : name;
+	}
+
+	/** Gives the panel the size and place of the state it is in. */
 	private void loadpos(){
 		synchronized (Config.window_props) {
-			c = new Coord(Config.window_props.getProperty("minimap_pos", c.toString()));
-			mm.sz = new Coord(Config.window_props.getProperty("minimap_sz", mm.sz.toString()));
+			mm.sz = new Coord(Config.window_props.getProperty(prop("minimap_sz"), (large ? bigsz : minsz).toString()));
+			pack();
+			Coord def = new Coord(MainFrame.getInnerSize().x - sz.x, 7);
+			c = new Coord(Config.window_props.getProperty(prop("minimap_pos"), def.toString()));
+		}
+		if (large)
+			fit();
+		BufferedImage[] face = large ? restore : enlarge;
+		btnsize.up = face[0];
+		btnsize.down = face[1];
+		btnsize.hover = face[2];
+		btnsize.render();
+	}
+
+	private void savepos() {
+		Config.setWindowOpt(prop("minimap_pos"), c.toString());
+	}
+
+	private void savesz() {
+		Config.setWindowOpt(prop("minimap_sz"), mm.sz.toString());
+	}
+
+	/** Small map to large, or back. Not while folded, nor while the mouse has hold of the panel. */
+	public void togglesize() {
+		if (folded || dm || rsm)
+			return;
+		Coord at = c, was = sz;
+		large = !large;
+		Config.setWindowOpt("minimap_large", large);
+		boolean first = large && Config.window_props.getProperty("minimap_sz_large") == null;
+		loadpos();
+		if (first) {		// it grows out of the screen corner that the small one is nearest
+			Coord scr = MainFrame.getInnerSize();
+			c = new Coord((2 * at.x + was.x > scr.x) ? at.x + was.x - sz.x : at.x,
+					(2 * at.y + was.y > scr.y) ? at.y + was.y - sz.y : at.y);
+			fit();
+			savepos();
+			savesz();
+		}
+	}
+
+	/** Brings all of the panel into the game window, which may be smaller than when it was saved. */
+	private void fit() {
+		Coord scr = MainFrame.getInnerSize();
+		Coord over = sz.sub(scr);
+		if (over.x > 0 || over.y > 0) {
+			mm.sz = new Coord(Math.max(minsz.x, mm.sz.x - Math.max(0, over.x)), Math.max(minsz.y, mm.sz.y - Math.max(0, over.y)));
 			pack();
 		}
+		c = new Coord(Utils.clip(c.x, 0, scr.x - sz.x), Utils.clip(c.y, 0, scr.y - sz.y));
+	}
+
+	public void pack() {
+		btnsize.c = Coord.z;		// it keeps to the right edge, so it must not count for the width
+		super.pack();
 	}
 
 	protected void placecbtn() {
 		fbtn.c = new Coord(wsz.x - 3 - Utils.imgsz(cbtni[0]).x, 3).add(mrgn.inv().add(wbox.tloff().inv()));
+		if (btnsize != null)	// null while Window's constructor runs
+			btnsize.c = new Coord(fbtn.c.x - 1 - btnsize.sz.x, fbtn.c.y);
 	}
 
 	public void draw(GOut g) {
@@ -163,12 +267,13 @@ public class MinimapPanel extends Window {
 
 	public boolean mouseup(Coord c, int button) {
 		if(dm){
-			Config.setWindowOpt("minimap_pos", this.c.toString());
+			savepos();
 		}
 		if (rsm){
 			ui.grabmouse(null);
 			rsm = false;
-			Config.setWindowOpt("minimap_sz", mm.sz.toString());
+			savepos();		// a large map that was pushed into the window stays where it is seen
+			savesz();
 		} else {
 			super.mouseup(c, button);
 		}

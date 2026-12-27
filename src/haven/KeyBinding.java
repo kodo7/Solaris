@@ -631,6 +631,18 @@ public abstract class KeyBinding {
 				return true;
 			}
 		};
+		new KeyBinding("minimapSize", VIEW, "Switch the minimap size", KeyEvent.VK_M, ALT, SHIFT) {
+			boolean act(UI ui) {
+				if (ui.minimappanel == null)
+					return false;
+				ui.minimappanel.togglesize();
+				return true;
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
 		new KeyBinding("foldPanel", VIEW, "Fold the bottom panel", KeyEvent.VK_SPACE, 0, ANY) {
 			public Key def() {
 				return Config.enableSpaceHearth ? new Key(KeyEvent.VK_SPACE, SHIFT) : super.def();
