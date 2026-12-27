@@ -29,6 +29,8 @@ package haven;
 import java.awt.Cursor;
 import java.awt.GraphicsConfiguration;
 import java.awt.Toolkit;
+import java.awt.event.FocusAdapter;
+import java.awt.event.FocusEvent;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
@@ -65,6 +67,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 	public Profile prof = new Profile(300);
 	private Profile.Frame curf = null;
 	private SyncFSM fsm = null;
+	static volatile int focusLosses = 0;	// MapView forgets a held button when this goes up
 	private static final GLCapabilities caps;
 	static {
 		caps = new GLCapabilities();
@@ -137,6 +140,11 @@ public class HavenPanel extends GLCanvas implements Runnable {
 	public void init() {
 		setFocusTraversalKeysEnabled(false);
 		ui = newui(null);
+		addFocusListener(new FocusAdapter() {
+			public void focusLost(FocusEvent e) {
+				focusLosses++;
+			}
+		});
 		addKeyListener(new KeyAdapter() {
 			public void keyTyped(KeyEvent e) {
 				checkfs();
@@ -386,6 +394,9 @@ public class HavenPanel extends GLCanvas implements Runnable {
 			while (account == Account.shown() && (e = events.poll()) != null) {	// the rest is for the other one
 				if (e instanceof MouseEvent) {
 					MouseEvent me = (MouseEvent) e;
+					// another button goes to what it is over, not to a map that has the mouse
+					if (me.getID() == MouseEvent.MOUSE_PRESSED && ui.mapview != null)
+						ui.mapview.unhold();
 					if (bar(me)) {
 						// not for the session
 					} else if (me.getID() == MouseEvent.MOUSE_PRESSED) {

@@ -846,6 +846,82 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return (mod == 0 || mod == 1 || mod == 3 || mod == 2 && Config.ctrlFirstOption) && this.plob == null && this.ui.menugrid.pathfindAction == null && this.ui.root.cursor != null && this.ui.root.cursor.name.endsWith("/arw") && this.ui.m_util.getPlayerGob() != null && !this.ui.m_util.checkPlayerCarry();
 	}
 
+	// ---- holding the left button ---------------------------------------------------------
+
+	/** A press counts as holding only after this long, so that a quick click stays one. */
+	private static final int HOLD_DELAY = 250;
+	private boolean holding = false;
+	private volatile boolean overruled;	// something else has told the character what to do
+	private PathWalker holdPath;		// the pathfinder's, when the press started one
+	private Coord holdSent;			// where the last walk went
+	private long holdDue;
+	private int holdFocus;			// HavenPanel.focusLosses at the press
+
+	/** Is a left click on the ground a walk now, and not a part of placing or selecting something? */
+	private boolean walkMode() {
+		return plob == null && grab == null && !objectSelecting && ui.menugrid.pathfindAction == null
+				&& ui.root.cursor != null && ui.root.cursor.name.endsWith("/arw");
+	}
+
+	/** A plain left press: held on, it keeps walking toward the cursor (see tickHold). */
+	private void hold(Coord at, Coord sent) {
+		pmousepos = at;		// a click that brings the window to the front may come without a mouse move
+		holdSent = sent;
+		holdPath = walk;
+		holdDue = System.currentTimeMillis() + HOLD_DELAY;
+		holdFocus = HavenPanel.focusLosses;
+		overruled = false;
+		holding = true;
+		ui.grabmouse(this);	// to get the release also when it is over a window
+	}
+
+	void unhold() {
+		if (!holding)
+			return;
+		holding = false;
+		if (ui.grabbingmouse(this))
+			ui.grabmouse(null);
+	}
+
+	/** For any other order to the character: walking on would undo it. */
+	void overrule() {
+		if (holding && Thread.currentThread() != holdPath)
+			overruled = true;
+	}
+
+	private void tickHold() {
+		if (!holding)
+			return;
+		if (overruled || !ui.grabbingmouse(this) || Account.hidden() || HavenPanel.focusLosses != holdFocus
+				|| !walkMode() || Errand.current() != null || (walk != null && walk != holdPath)) {
+			unhold();
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (now < holdDue || ui.modflags() != 0 || !pmousepos.isect(Coord.z, sz))
+			return;
+		holdDue = now + Config.holdWalkInterval;
+		if (walk != null) {		// the pathfinder makes way for walking straight
+			walk.stopPF();
+			walk = null;
+		}
+		Coord to = s2m(pmousepos.add(viewoffset(sz, mc).inv()));
+		if (Config.assign_to_tile)
+			to = tilify(to);
+		if (to.equals(holdSent))
+			return;
+		holdSent = to;
+		// past our own wdgmsg, which would take it for another order
+		super.wdgmsg(this, "click", pmousepos.mul(getScale()), to, 1, 0);
+	}
+
+	@Override
+	public void wdgmsg(Widget sender, String msg, Object... args) {
+		if (msg.equals("click"))
+			overrule();
+		super.wdgmsg(sender, msg, args);
+	}
+
 	public boolean mousedown(Coord c, int button) {
 		setfocus(this);
 		if (button == 1 || button == 3) {
@@ -883,6 +959,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return true;
 		}
 
+		// before the pathfinder, which drops a pending action
+		boolean holdable = button == 1 && Config.holdToWalk && ui.modflags() == 0 && walkMode();
 		int modflag = ui.modflags();
 		if(modflag == 5) modflag = 0;
 		if(Config.landMemo && modflag == 2 && button == 3) modflag = 0;
@@ -892,8 +970,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					wdgmsg("click", c0, mc, button, ui.modflags(), hit.id, hit.position());
 					return true;
 				}
-			} else if (pathfinder(button, hit, c, modflag))
+			} else if (pathfinder(button, hit, c, modflag)) {
+				if (holdable)
+					hold(c, null);
 				return true;
+			}
 		}
 
 		boolean liftClick = false;
@@ -948,10 +1029,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				if(player != null)wdgmsg("click", new Coord(0, 0), player.getc(), 3, 0);
 			}
 		}
+		if (holdable)
+			hold(c, mc);
 		return (true);
 	}
 
 	public boolean mouseup(Coord c, int button) {
+		if (button == 1)
+			unhold();
 		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
 		Coord mc = s2m(c.add(viewoffset(sz, this.mc).inv()));
 		if (grab != null) {
@@ -1040,6 +1125,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return false;
 		si = Math.min(8, Math.max(0, si - amount));
 		setScale(scales[si]);
+		// at once, as a held button may send a walk before the next draw
+		sz = MainFrame.getInnerSize().mul(1 / getScale());
+		pmousepos = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
 		return (true);
 	}
 
@@ -2222,6 +2310,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 		}
 		myLastCoord = myCurrentCoord;
+		tickHold();
 	}
 	
 	private void drawTileSelection(GOut g, Coord tc, Coord sc) {

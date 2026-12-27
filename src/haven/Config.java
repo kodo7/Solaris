@@ -125,6 +125,10 @@ public class Config {
 	public static int bgfps = 10;
 	public static final int MIN_FPS = 10, MAX_FPS = 240;
 	public static boolean vsync = true;
+	// Keep walking toward the cursor while the left button is held, sending the walk this often (ms).
+	public static boolean holdToWalk = false;
+	public static int holdWalkInterval = 250;
+	public static final int HOLD_WALK_STEP = 50, MAX_HOLD_WALK = 1000;
 	public static Color hideColor = new Color(0, 0, 255, 150);
 	public static Color uiColor = new Color(0, 0, 0, 200);
 	public static int hideAlpha;
@@ -503,6 +507,12 @@ public class Config {
 		fps = fpsLimit("fps_limit", fps);
 		bgfps = fpsLimit("fps_limit_bg", bgfps);
 		vsync = !options.getProperty("vsync", "true").equals("false");
+		holdToWalk = options.getProperty("holdToWalk", "false").equals("true");
+		try {
+			holdWalkInterval = Utils.clip(Integer.parseInt(options.getProperty("holdWalkInterval", "").trim()), HOLD_WALK_STEP, MAX_HOLD_WALK);
+		} catch (NumberFormatException e) {
+			// the default
+		}
 	}
 
 	private static int fpsLimit(String key, int def) {
@@ -628,6 +638,8 @@ public class Config {
 		options.setProperty("fps_limit", fps == 0 ? "none" : String.valueOf(fps));
 		options.setProperty("fps_limit_bg", bgfps == 0 ? "none" : String.valueOf(bgfps));
 		options.setProperty("vsync", vsync ? "true" : "false");
+		options.setProperty("holdToWalk", holdToWalk ? "true" : "false");
+		options.setProperty("holdWalkInterval", String.valueOf(holdWalkInterval));
 
 		SettingsFile.save();
 	}

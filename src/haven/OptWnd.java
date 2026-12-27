@@ -741,6 +741,23 @@ public class OptWnd extends Window {
 	    }
 	    new Label(new Coord(10, 140), tab, "Set their keys on the Keys tab.");
 
+	    heading(new Coord(260, 30), tab, "Walking");
+	    (new CheckBox(new Coord(260, 40), tab, "Hold Left Button To Keep Walking") {
+		public void changed(boolean val) {
+		    Config.holdToWalk = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.holdToWalk;
+	    final Label resend = new Label(new Coord(260, 75), tab, "Resend every " + Config.holdWalkInterval + " ms");
+	    new HSlider(new Coord(260, 95), 180, tab, 1, Config.MAX_HOLD_WALK / Config.HOLD_WALK_STEP,
+		    Config.holdWalkInterval / Config.HOLD_WALK_STEP) {
+		public void changed() {
+		    Config.holdWalkInterval = val * Config.HOLD_WALK_STEP;
+		    resend.settext("Resend every " + Config.holdWalkInterval + " ms");
+		    Config.saveOptions();
+		}
+	    };
+
 	    heading(new Coord(10, 160), tab, "Keys");
 	    (new CheckBox(new Coord(10, 170), tab, "Enable Space Hearthing") {
 		public void changed(boolean val) {

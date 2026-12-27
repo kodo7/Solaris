@@ -219,6 +219,10 @@ public class UI {
 		mousegrab = wdg;
 	}
 
+	public boolean grabbingmouse(Widget wdg) {
+		return mousegrab == wdg;
+	}
+
 	public void grabkeys(Widget wdg) {
 		keygrab = wdg;
 	}
@@ -287,6 +291,8 @@ public class UI {
 			Gob me = sess == null ? null : sess.glob.oc.getgob(mainview.playergob);
 			if (me != null) Account.here().travels(me.getr());
 		}
+		if (msg.equals("act") && mainview != null)
+			mainview.overrule();		// e.g. travel to the hearth fire, which walking on would break off
 		CraftWindow.sending(this, sender, msg, args);
 		FepLog.sending(sender, msg, args);
 		if (rcvr != null)
