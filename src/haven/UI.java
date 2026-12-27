@@ -305,6 +305,8 @@ public class UI {
 	}
 
 	private boolean swallow = false;
+	/** The key-pressed that a text field has; its character may still be for a shortcut. */
+	private KeyEvent typingPress = null;
 
 	/** The character that belongs to the key being pressed is for nobody else. */
 	public void swallow() {
@@ -316,7 +318,8 @@ public class UI {
 		if (swallow)				// the character that belongs to that key
 			return;
 		if (keygrab == null) {
-			if (!root.type(ev.getKeyChar(), ev))
+			if (!root.type(ev.getKeyChar(), ev)
+					&& (typingPress == null || KeyBinding.press(this, typingPress, true) == null))
 				root.globtype(ev.getKeyChar(), ev);
 		} else {
 			keygrab.type(ev.getKeyChar(), ev);
@@ -326,6 +329,7 @@ public class UI {
 	public void keydown(KeyEvent ev) {
 		setmods(ev);
 		swallow = keygrab == null && menugrid != null && ActionSearch.isKey(ev);
+		typingPress = null;
 		if (swallow) {				// here, so that it also works while typing in the chat
 			ActionSearch.toggle(this);
 			return;
@@ -348,6 +352,8 @@ public class UI {
 				} else {
 					root.globtype((char) 0, ev);
 				}
+			} else {
+				typingPress = ev;
 			}
 		} else {
 			keygrab.keydown(ev);

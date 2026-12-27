@@ -427,20 +427,12 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		}
 	}
 
+	public void togglefold() {
+		vc.toggle();
+	}
+
 	public boolean globtype(char ch, KeyEvent ev) {
-		if (ch == ' ') {
-			if(ui.modflags() == 2){
-				ui.menugrid.wdgmsg("act", "theTrav", "village");
-			}else{
-				int state = 1;
-				if(Config.enableSpaceHearth) state = 0;
-				if(ui.modflags() == state)
-					ui.menugrid.wdgmsg("act", "theTrav", "hearth");
-				else
-					vc.toggle();
-			}
-			return (true);
-		} else if (ch == ':') {
+		if (ch == ':' && KeyBinding.get("console").isDefault()) {
 			entercmd();
 			return (true);
 			/*
@@ -452,8 +444,6 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 			 * (belt[currentBelt][slot] != null) { wdgmsg("belt", slot, 1, 0); }
 			 * } return(true);
 			 */
-		} else if (ch == 15) {
-			toggleopts();
 		}
 		return (super.globtype(ch, ev));
 	}

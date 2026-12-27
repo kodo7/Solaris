@@ -42,6 +42,7 @@ public class OptWnd extends Window {
 	public static final RichText.Foundry foundry13 = new RichText.Foundry(TextAttribute.FAMILY, "SansSerif", TextAttribute.SIZE, 13);
 	public static final RichText.Foundry foundry14 = new RichText.Foundry(TextAttribute.FAMILY, "SansSerif", TextAttribute.SIZE, 14);
     private Tabs body;
+    private KeyEditor keys;
     private String curcam;
     private Map<String, CamInfo> caminfomap = new HashMap<String, CamInfo>();
     private Map<String, String> camname2type = new HashMap<String, String>();
@@ -732,6 +733,7 @@ public class OptWnd extends Window {
 		public void changed(boolean val) {
 		    Config.enableSpaceHearth = val;
 		    Config.saveOptions();
+		    if (keys != null) keys.refresh();		// it changes two default keys
 		}
 	    }).a = Config.enableSpaceHearth;
 	    (new CheckBox(new Coord(10, 195), tab, "Enable Ctrl Lift") {
@@ -759,7 +761,7 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.clickAuras;
-	    new Label(new Coord(30, 280), tab, "Space Hearthing: Space travels to your Hearth Fire, Shift+Space folds the panel.");
+	    new Label(new Coord(30, 280), tab, "Space Hearthing: swaps the default keys of Hearth Fire travel and panel folding.");
 	    new Label(new Coord(30, 295), tab, "Ctrl Lift: Ctrl + right click an object to lift it.");
 	    new Label(new Coord(30, 310), tab, "Land Memorizing off: Ctrl + right click on land is a plain right click.");
 	    heading(new Coord(10, 345), tab, "Helpers");
@@ -814,7 +816,7 @@ public class OptWnd extends Window {
 
 	{
 	    tab = body.new Tab(new Coord(444, 0), 46, "Keys");
-	    new KeyEditor(new Coord(10, 28), tab);
+	    keys = new KeyEditor(new Coord(10, 28), tab);
 	}
 
 	new Frame(new Coord(0, 0), new Coord(0, 0), this);

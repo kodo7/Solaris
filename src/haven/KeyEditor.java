@@ -11,11 +11,7 @@ public class KeyEditor extends Widget {
 	/** Built-in keys that can not be changed yet, then the mouse. A null second part is a heading. */
 	private static final String[][] FIXED = {
 		{ "Keys not changeable yet", null },
-		{ "Ctrl+T", "Character sheet" }, { "Ctrl+B", "Kin list" },
 		{ "Ctrl+F", "Search all actions" }, { "~", "Drink" }, { "F", "Pick up closest herb/critter" },
-		{ ":", "Console command" },
-		{ "Space", "Fold the bottom panel" }, { "Ctrl+Space", "Travel to your Village" },
-		{ "Shift+Space", "Travel to your Hearth Fire" },
 		{ "Mouse", null },
 		{ "Shift + left click ground", "Queue a walking point" },
 		{ "Ctrl+Shift + click", "Walk there, around things" },
@@ -131,7 +127,7 @@ public class KeyEditor extends Widget {
 		refresh();
 	}
 
-	private void refresh() {
+	void refresh() {
 		for (KeyButton b : buttons)
 			if (b != capturing)
 				b.change(b.binding.key().toString());

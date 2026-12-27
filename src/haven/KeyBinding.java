@@ -31,12 +31,22 @@ public abstract class KeyBinding {
 			}
 		}
 		public static final Key NONE = new Key(KeyEvent.VK_UNDEFINED, 0);
+		/** The console's key, which goes by the character typed: it moves around between layouts. */
+		static final Key COLON = new Key(':');
 
 		public final int code, mods;
+		private final char ch;
 
 		public Key(int code, int mods) {
 			this.code = code;
 			this.mods = mods;
+			this.ch = 0;
+		}
+
+		private Key(char ch) {
+			this.code = KeyEvent.VK_UNDEFINED;
+			this.mods = 0;
+			this.ch = ch;
 		}
 
 		/** The key of a key-pressed event. */
@@ -51,6 +61,8 @@ public abstract class KeyBinding {
 
 		/** Reads what stored() writes; null if it is not a key. */
 		static Key parse(String s) {
+			if (s.trim().equals("':'"))
+				return COLON;
 			String[] parts = s.trim().split("\\+");
 			if (parts.length == 0)
 				return null;
@@ -101,6 +113,8 @@ public abstract class KeyBinding {
 
 		/** As written in settings.ini, the same in every language. */
 		String stored() {
+			if (ch != 0)
+				return "'" + ch + "'";
 			if (code == KeyEvent.VK_UNDEFINED)
 				return "none";
 			String name = names.get(code);
@@ -109,15 +123,17 @@ public abstract class KeyBinding {
 
 		/** As shown to the player. */
 		public String toString() {
+			if (ch != 0)
+				return String.valueOf(ch);
 			return (code == KeyEvent.VK_UNDEFINED) ? "none" : prefix() + KeyEvent.getKeyText(code);
 		}
 
 		public boolean equals(Object o) {
-			return (o instanceof Key) && ((Key) o).code == code && ((Key) o).mods == mods;
+			return (o instanceof Key) && ((Key) o).code == code && ((Key) o).mods == mods && ((Key) o).ch == ch;
 		}
 
 		public int hashCode() {
-			return (code << 3) | mods;
+			return (ch << 16) ^ (code << 3) ^ mods;
 		}
 	}
 
@@ -126,7 +142,7 @@ public abstract class KeyBinding {
 	private static final Map<String, String> stored = new LinkedHashMap<String, String>();
 
 	public final String id, group, name;
-	public final Key def;
+	private final Key def;
 	private final int ignore;		// modifiers that the default key does not care about
 	private volatile Key changed;	// null: the default
 
@@ -147,6 +163,15 @@ public abstract class KeyBinding {
 		return true;
 	}
 
+	/** True: it works while typing too, if the text field has no use for the key. */
+	boolean whileTyping() {
+		return false;
+	}
+
+	public Key def() {
+		return def;
+	}
+
 	public static Collection<KeyBinding> all() {
 		return Collections.unmodifiableCollection(all.values());
 	}
@@ -157,7 +182,11 @@ public abstract class KeyBinding {
 
 	public Key key() {
 		Key k = changed;
-		return (k == null) ? def : k;
+		return (k == null) ? def() : k;
+	}
+
+	public boolean isDefault() {
+		return key().equals(def());
 	}
 
 	private boolean matches(Key press, boolean lenient) {
@@ -165,25 +194,28 @@ public abstract class KeyBinding {
 		if (k.code == KeyEvent.VK_UNDEFINED || press.code != k.code)
 			return false;
 		int differ = press.mods ^ k.mods;
-		if (lenient && changed == null)
+		if (lenient && isDefault())
 			differ &= ~ignore;
 		return differ == 0;
 	}
 
 	/** A key-pressed that no widget wanted: the binding that took it, or null. */
 	public static KeyBinding press(UI ui, KeyEvent ev) {
+		return press(ui, ev, false);
+	}
+
+	/** typing: a text field has the keyboard and did not use the character of this key-pressed. */
+	static KeyBinding press(UI ui, KeyEvent ev, boolean typing) {
 		Key press = Key.of(ev);
-		for (KeyBinding b : all.values())
-			if (b.matches(press, false) && b.act(ui))
-				return b;
-		for (KeyBinding b : all.values())		// only then those that ignore an extra modifier
-			if (b.matches(press, true) && b.act(ui))
-				return b;
+		for (boolean lenient : new boolean[] { false, true })	// only then those that ignore an extra modifier
+			for (KeyBinding b : all.values())
+				if ((!typing || b.whileTyping()) && b.matches(press, lenient) && b.act(ui))
+					return b;
 		return null;
 	}
 
 	private void change(Key key) {
-		if (key != null && key.equals(def))
+		if (key != null && key.equals(def()))
 			key = null;
 		changed = key;
 		if (key == null)
@@ -228,14 +260,14 @@ public abstract class KeyBinding {
 		Key key = Key.parse(value);
 		if (key == null)
 			System.out.println("[settings] not a key in [Keys]: " + id + " = " + value);
-		b.changed = (key == null || key.equals(b.def)) ? null : key;
+		b.changed = key;	// even if it is the default now: that can depend on a setting not read yet
 	}
 
 	/** The lines of [Keys]: the changes, and the other bindings commented out so that they can be found. */
 	static synchronized List<String> settings() {
 		List<String> ret = new ArrayList<String>();
 		for (KeyBinding b : all.values())
-			ret.add(stored.containsKey(b.id) ? b.id + " = " + stored.get(b.id) : "; " + b.id + " = " + b.def.stored());
+			ret.add(stored.containsKey(b.id) ? b.id + " = " + stored.get(b.id) : "; " + b.id + " = " + b.def().stored());
 		for (Map.Entry<String, String> e : stored.entrySet())
 			if (!all.containsKey(e.getKey()))
 				ret.add(e.getKey() + " = " + e.getValue());
@@ -257,6 +289,13 @@ public abstract class KeyBinding {
 		};
 	}
 
+	private static boolean travel(UI ui, String where) {
+		if (ui.menugrid == null)
+			return false;
+		ui.menugrid.wdgmsg("act", "theTrav", where);
+		return true;
+	}
+
 	static {
 		String[] speeds = { "Crawl", "Walk", "Run", "Sprint" };
 		int[] speedKeys = { KeyEvent.VK_Q, KeyEvent.VK_W, KeyEvent.VK_E, KeyEvent.VK_R };
@@ -271,6 +310,29 @@ public abstract class KeyBinding {
 				}
 			};
 		}
+
+		new KeyBinding("village", MOVEMENT, "Travel to your Village", KeyEvent.VK_SPACE, CTRL, 0) {
+			boolean act(UI ui) {
+				return travel(ui, "village");
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
+		new KeyBinding("hearth", MOVEMENT, "Travel to your Hearth Fire", KeyEvent.VK_SPACE, SHIFT, 0) {
+			public Key def() {
+				return Config.enableSpaceHearth ? new Key(KeyEvent.VK_SPACE, 0) : super.def();
+			}
+
+			boolean act(UI ui) {
+				return travel(ui, "hearth");
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
 
 		new KeyBinding("nearestObject", ACTIONS, "Nearest object's menu", KeyEvent.VK_ENTER, 0, ANY) {
 			boolean act(UI ui) {
@@ -314,6 +376,70 @@ public abstract class KeyBinding {
 				if (ui.minimappanel == null)
 					return false;
 				ui.minimappanel.fbtn.click();
+				return true;
+			}
+		};
+		new KeyBinding("foldPanel", VIEW, "Fold the bottom panel", KeyEvent.VK_SPACE, 0, ANY) {
+			public Key def() {
+				return Config.enableSpaceHearth ? new Key(KeyEvent.VK_SPACE, SHIFT) : super.def();
+			}
+
+			boolean act(UI ui) {
+				if (ui.slenhud == null)
+					return false;
+				ui.slenhud.togglefold();
+				return true;
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
+		new KeyBinding("kin", VIEW, "Kin list", KeyEvent.VK_B, CTRL, SHIFT) {
+			boolean act(UI ui) {
+				BuddyWnd w = BuddyWnd.getInstance();
+				if (w == null)
+					return false;
+				w.toggleShown();
+				return true;
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
+		new KeyBinding("character", VIEW, "Character sheet", KeyEvent.VK_T, CTRL, SHIFT) {
+			boolean act(UI ui) {
+				if (ui.wnd_char == null)
+					return false;
+				ui.wnd_char.toggle();
+				return true;
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
+		new KeyBinding("options", VIEW, "Options window", KeyEvent.VK_O, CTRL, SHIFT) {
+			boolean act(UI ui) {
+				if (ui.slenhud == null)
+					return false;
+				ui.slenhud.toggleopts();
+				return true;
+			}
+
+			boolean whileTyping() {
+				return true;
+			}
+		};
+		new KeyBinding("console", VIEW, "Console command", KeyEvent.VK_UNDEFINED, 0, 0) {
+			public Key def() {
+				return Key.COLON;		// opened by the globtype of SlenHud and RootWidget while unchanged
+			}
+
+			boolean act(UI ui) {
+				ConsoleHost host = (ui.slenhud != null) ? ui.slenhud : ui.root;
+				host.entercmd();
 				return true;
 			}
 		};

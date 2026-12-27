@@ -50,20 +50,13 @@ public class RootWidget extends ConsoleHost {
 
 	public boolean globtype(char key, KeyEvent ev) {
 		if (!super.globtype(key, ev)) {
-			boolean ctrl = ev.isControlDown();
 			if (Config.profile && (key == '`')) {
 				new Profwnd(ui.slenhud, ui.mapview.prof, "MV prof");
 			} else if (Config.profile && (key == '~')) {
 				new Profwnd(ui.slenhud, gprof, "Glob prof");
 			} else if (Config.profile && (key == '!')) {
 				new Profwnd(ui.slenhud, ui.mapview.mask.prof, "ILM prof");
-			} else if (((int) key == 2) & ctrl) {// CTRL-B have code of 02
-				BuddyWnd.getInstance().toggleShown();
-			} else if (((int) key == 20) & ctrl) {// CTRL-T have code of 20
-				if (UI.getInstance().wnd_char != null) {
-					UI.getInstance().wnd_char.toggle();
-				}
-			} else if (key == ':') {
+			} else if (key == ':' && KeyBinding.get("console").isDefault()) {
 				entercmd();
 			} else if (key != 0) {
 				wdgmsg("gk", (int) key);

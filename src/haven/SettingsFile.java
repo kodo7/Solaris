@@ -39,7 +39,7 @@ public final class SettingsFile {
 		{ "pathfinder", "false", "Pathfinder on (the Pathfinder menu button): clicks walk around obstacles. Ctrl+Shift-click uses it once while off." },
 		{ "pathfinderLine", "false", "Draw the pathfinder's path as a line." },
 		{ "pathfinderRectangles", "false", "Draw the boxes of the things the pathfinder walks around." },
-		{ "enableSpaceHearth", "false", "Space travels to your Hearth Fire (Shift+Space folds the bottom panel). Off: Shift+Space travels there." },
+		{ "enableSpaceHearth", "false", "Default keys: Space travels to your Hearth Fire, Shift+Space folds the bottom panel. Off: the other way round." },
 		{ "enableLiftClick", "false", "Ctrl+Right-click an object to lift it." },
 		{ "landMemo", "false", "Disable land memorizing: Ctrl+Right-click on the map counts as a plain right-click." },
 		{ "autoMenu", "false", "Right-click menus with only one option: take it right away (hold Shift to see the menu)." },
