@@ -39,6 +39,8 @@ public class Makewindow extends Widget {
 	List<Widget> inputs;
 	List<Widget> outputs;
 	boolean dead = false;
+	/** Set by the window: what caps this recipe, or null if that is not known. */
+	Softcaps.Cap softcap;
 	static Coord boff = new Coord(7, 9);
 	public static final Text.Foundry nmf = new Text.Foundry(new Font("Serif",
 			Font.PLAIN, 20));
@@ -61,7 +63,33 @@ public class Makewindow extends Widget {
 		new Label(new Coord(10, 73), this, "Result:");
 		obtn = new Button(new Coord(290, 71), 60, this, "Craft");
 		cbtn = new Button(new Coord(360, 71), 60, this, "Craft All");
+		new CapLine();
 		parent.added(this);
+	}
+
+	/** Between the ingredients and the results: the softcap at the character's present stats. */
+	private class CapLine extends Widget {
+		private String said;
+		private Text text;
+
+		CapLine() {
+			super(new Coord(10, 46), new Coord(410, 16), Makewindow.this);
+		}
+
+		@Override
+		public void draw(GOut g) {
+			String now = Softcaps.line(softcap, ui.sess.glob.cattr);
+			if (!now.equals(said)) {
+				said = now;
+				text = Text.render(now);
+			}
+			g.image(text.tex(), Coord.z);
+		}
+
+		@Override
+		public Object tooltip(Coord c, boolean again) {
+			return (text != null && c.x < text.sz().x) ? Softcaps.explain(softcap) : null;
+		}
 	}
 
 	@Override

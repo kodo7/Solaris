@@ -100,6 +100,12 @@ public class CraftWindow extends Window {
 			last = res;
 		}
 		own = null;
+		// a window that nobody asked for may still be the last recipe again
+		if (last != null && (res != null || last.layer(Resource.action).name.equalsIgnoreCase(m.craft_name))) {
+			String[] act = last.layer(Resource.action).ad;
+			if (act.length > 1)
+				m.softcap = Softcaps.get(act[1]);
+		}
 	}
 
 	/** The server has removed a crafting widget. It may be about to send the next one. */
