@@ -5,13 +5,17 @@ import java.awt.event.KeyEvent;
 /**
  * The left and right hand keys: what is on the mouse goes into that hand, and what the hand held comes
  * onto the mouse. A closed equipment window is opened without showing it, and closed again afterwards.
+ * While leeches are dropped by themselves it stays open, unseen, for them to be noticed (see Leeches).
  * Not an Errand, so that walking, picking up and the like go on.
  */
 class Hands {
 	static final int LEFT = 6, RIGHT = 7;		// squares of the equipment window, by the character's own hands
 	private static final int WINDOW = 3000, ANSWER = 1000;		// ms to wait for the server
+	private static final int AGAIN = 10000, SETTLE = 2000;		// ms before asking for a window to keep, after asking or the player did
 
 	private final UI ui;
+	private final Leeches leeches;
+	private long wanted = 0, toggled = 0;		// when a window to keep was asked for, and when the player asked for one
 	private int down = KeyEvent.VK_UNDEFINED;	// the key that is still down: it keeps coming
 	private int square = 0, next = 0;		// the hand being served (0: none), and one asked for meanwhile
 	private long until;				// when to stop waiting for the server
@@ -23,6 +27,7 @@ class Hands {
 
 	Hands(UI ui) {
 		this.ui = ui;
+		leeches = new Leeches(ui);
 	}
 
 	void press(int hand, int key) {
@@ -48,8 +53,10 @@ class Hands {
 
 	/** Called all the time by the game's own thread. */
 	void tick() {
+		if (leeches.busy()) return;		// the mouse is spoken for
 		if (square == 0) {
-			if (hidden != null) close();
+			if (Config.autoDropLeeches) watch();
+			else if (hidden != null) close();
 			return;
 		}
 		boolean late = System.currentTimeMillis() >= until;
@@ -65,9 +72,27 @@ class Hands {
 			hide = false;
 			finish();
 		} else if (!asked) {
-			asked = hide = true;
-			toggle();
+			asked = true;
+			if (!hide) {				// or it is on its way already
+				hide = true;
+				toggle();
+			}
 		}
+	}
+
+	/** Looks for leeches in our own equipment, and opens its window for that. */
+	private void watch() {
+		if (ui.mainview == null || ui.slenhud == null) return;		// not in the game yet
+		Equipory e = window();
+		if (e != null) {
+			if (e.avagob == ui.mainview.playergob) leeches.take(e);	// never from somebody else
+			return;
+		}
+		long now = System.currentTimeMillis();
+		if (now - wanted < AGAIN || now - toggled < SETTLE) return;	// asking twice would close it
+		wanted = now;
+		hide = true;
+		toggle();
 	}
 
 	private void send(Equipory e) {
@@ -95,12 +120,14 @@ class Hands {
 		}
 	}
 
-	/** A new thing on the mouse: did it come out of a hand? */
-	void lifted(Item item) {
+	/** A new thing on the mouse: did it come out of a hand? True: it is a leech, on its way to the ground. */
+	boolean lifted(Item item) {
+		if (leeches.lifted(item)) return true;
 		if (lifting) {
 			item.fromHand = true;
 			lifting = false;
 		}
+		return false;
 	}
 
 	/** The character's own equipment window, not one that shows somebody else's. */
@@ -135,17 +162,20 @@ class Hands {
 		if (!hide || !(w instanceof Equipory)) return false;
 		hide = false;
 		hidden = (Equipory) w;
+		w.setcanfocus(false);		// no keys for a window nobody sees
 		return true;
 	}
 
 	/** The player opens the equipment window, but it is open already or on its way, only unseen: show it. */
 	boolean show() {
 		if (own) return false;
+		toggled = System.currentTimeMillis();
 		if (hide) {					// on its way
 			hide = false;
 			return true;
 		}
 		if (hidden == null || !ActionSearch.linked(hidden, ui.root)) return false;
+		hidden.setcanfocus(true);
 		hidden.show();
 		hidden.raise();
 		ui.root.setfocus(hidden);

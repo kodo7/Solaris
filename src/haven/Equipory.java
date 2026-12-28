@@ -42,6 +42,7 @@ public class Equipory extends Window implements DTarget {
     int avagob = -1;
     int changes = 0;	// how often the server has said what is in it
     private Label aclbl;
+    private CheckBox leechBox;
 	
     static Coord ecoords[] = {
 	new Coord(0, 0),
@@ -122,7 +123,26 @@ public class Equipory extends Window implements DTarget {
 	    calcAC();
 	} else if(msg == "ava") {
 	    avagob = (Integer)args[0];
+	    if(leechBox == null && ui.mainview != null && avagob == ui.mainview.playergob)
+		addLeechBox();
 	}
+    }
+
+    /** Only on the character's own window, which is known once it is told whom it shows. */
+    private void addLeechBox() {
+	leechBox = new CheckBox(new Coord(0, aclbl.c.y), this, "Auto-Drop Leeches") {
+		public void changed(boolean val) {
+		    Config.autoDropLeeches = val;
+		    Config.saveOptions();
+		}
+
+		public void draw(GOut g) {
+		    a = Config.autoDropLeeches;		// it may be changed by another account
+		    super.draw(g);
+		}
+	    };
+	leechBox.a = Config.autoDropLeeches;
+	pack();
     }
     
     private void calcAC(){

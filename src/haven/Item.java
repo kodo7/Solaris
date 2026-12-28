@@ -607,9 +607,9 @@ public class Item extends Widget implements DTarget {
 		} else {
 			isDragging = true;
 			doff = drag;
-			ui.grabmouse(this);
 			this.c = ui.mc.add(doff.inv());
-			ui.hands.lifted(this);
+			if (!ui.hands.lifted(this))	// a leech going down leaves the mouse grab be (held walk, window drag)
+				ui.grabmouse(this);
 		}
 		qmult = Math.sqrt((double) q / 10);
 		calcFEP();

@@ -92,6 +92,7 @@ public class Config {
 	public static boolean showBeast = true;
 	public static boolean mapWalk = true;
 	public static boolean autoDrink = false;
+	public static boolean autoDropLeeches = true;
 	public static boolean autoMenu = false;
 	public static boolean showDamage = true;
 	public static boolean critterAuras = true;
@@ -474,6 +475,7 @@ public class Config {
 		landMemo = options.getProperty("landMemo", "false").equals("true");
 		mapWalk = options.getProperty("mapWalk", "true").equals("true");
 		autoDrink = options.getProperty("autoDrink", "false").equals("true");
+		autoDropLeeches = options.getProperty("autoDropLeeches", "true").equals("true");
 		autoMenu = options.getProperty("autoMenu", "false").equals("true");
 		autoOptions = options.getProperty("autoOptions", "");
 		showDamage = options.getProperty("showDamage", "true").equals("true");
@@ -622,6 +624,7 @@ public class Config {
 		options.setProperty("landMemo", landMemo ? "true" : "false");
 		options.setProperty("mapWalk", mapWalk ? "true" : "false");
 		options.setProperty("autoDrink", autoDrink ? "true" : "false");
+		options.setProperty("autoDropLeeches", autoDropLeeches ? "true" : "false");
 		options.setProperty("autoMenu", autoMenu ? "true" : "false");
 		options.setProperty("autoOptions", autoOptions);
 		options.setProperty("showDamage", showDamage ? "true" : "false");
