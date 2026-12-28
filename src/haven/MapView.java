@@ -849,7 +849,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	// ---- holding the left button ---------------------------------------------------------
 
 	/** A press counts as holding only after this long, so that a quick click stays one. */
-	private static final int HOLD_DELAY = 250;
+	private static final int HOLD_DELAY = 150;
 	private boolean holding = false;
 	private volatile boolean overruled;	// something else has told the character what to do
 	private PathWalker holdPath;		// the pathfinder's, when the press started one
@@ -900,7 +900,6 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		long now = System.currentTimeMillis();
 		if (now < holdDue || ui.modflags() != 0 || !pmousepos.isect(Coord.z, sz))
 			return;
-		holdDue = now + Config.holdWalkInterval;
 		if (walk != null) {		// the pathfinder makes way for walking straight
 			walk.stopPF();
 			walk = null;
@@ -910,6 +909,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			to = tilify(to);
 		if (to.equals(holdSent))
 			return;
+		holdDue = now + Config.holdWalkInterval;	// counted from a send, so a new target is not kept waiting
 		holdSent = to;
 		// past our own wdgmsg, which would take it for another order
 		super.wdgmsg(this, "click", pmousepos.mul(getScale()), to, 1, 0);
