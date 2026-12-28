@@ -24,6 +24,7 @@ public class KeyEditor extends Widget {
 		{ "Alt + click item", "Move all of that kind, best first" },
 		{ "Alt + right click item", "Move all of that kind, worst first" },
 		{ "Ctrl+Alt + right click item", "Drop all of that kind" },
+		{ "Ctrl+Shift + right click item", "Repeat a menu option on that kind" },
 		{ "Menus and Windows", null },
 		{ "Letter keys", "Other menu buttons (letter in tooltip)" },
 		{ "Esc", "Back one menu level" },

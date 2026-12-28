@@ -49,6 +49,7 @@ public final class SettingsFile {
 		{ "autoMenu", "false", "Right-click menus with only one option: take it right away (hold Shift to see the menu)." },
 		{ "autoOptions", "", "Menu options to take right away when a right-click menu has them, for example: Pick, Harvest (hold Shift to see the menu)." },
 		{ "ctrlFirstOption", "true", "Ctrl+Right-click an item or object to take the first option of its menu. Turning on Ctrl Lift or the pathfinder switches this off." },
+		{ "repeatOption", "true", "Ctrl+Shift+Right-click an item and pick from its menu: the same is done to all of that kind in that window." },
 		{ "autoDrink", "false", "Drink water by itself when stamina is below 40% and your character stands still." },
 		{ "objMouseHLight", "false", "Highlight the object under the mouse." },
 		{ "objectBlink", "false", "Highlight objects while holding Alt." },

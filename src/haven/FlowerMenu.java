@@ -44,6 +44,7 @@ public class FlowerMenu extends Widget {
 	Gob target;
 	Anim anim;
 	private int quiet = -2;			// what to answer right away (-1: close it) without showing it; -2: show it
+	volatile int taken = -2;		// what was answered (-1: closed), -2: nothing yet
 
 	static {
 		Widget.addtype("sm", new WidgetFactory() {
@@ -213,6 +214,7 @@ public class FlowerMenu extends Widget {
 		}
 		organize(menuOptions);
 		quiet = Drink.choice(options);
+		if (quiet == -2) quiet = RepeatOption.choice(options);
 		if (quiet == -2) quiet = automatic(options);
 		if (quiet != -2) {
 			visible = false;
@@ -242,6 +244,12 @@ public class FlowerMenu extends Widget {
 
 	public void binded() {
 		if (quiet != -2) wdgmsg("cl", quiet);
+	}
+
+	/** Every answer passes here: a petal, a number key, Esc, a click beside it, a bot. */
+	public void wdgmsg(Widget sender, String msg, Object... args) {
+		if (sender == this && msg.equals("cl")) taken = (Integer) args[0];
+		super.wdgmsg(sender, msg, args);
 	}
 
 	void gobpos(Coord c) {

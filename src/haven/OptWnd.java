@@ -792,6 +792,14 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.landMemo;
+	    (new CheckBox(new Coord(10, 245), tab, "Ctrl + Shift + Right Click Repeats A Menu Option") {
+		{ tooltip = "Pick from an item's menu, and all of that kind in its window get the same. Esc or a click in the world stops it."; }
+
+		public void changed(boolean val) {
+		    Config.repeatOption = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.repeatOption;
 	    heading(new Coord(260, 160), tab, "Auras");
 	    (new CheckBox(new Coord(260, 170), tab, "Ladybugs, Silkmoths, Dragonflies") {
 		public void changed(boolean val) {

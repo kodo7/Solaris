@@ -712,12 +712,15 @@ public class Item extends Widget implements DTarget {
 				}
 				return(true);
 			}else if(button == 3){
+				RepeatOption.end();
 				if(ui.modflags() == 4){
 					wdgmsg("transfer_such_all_qldesc", GetResName());
 				}else if(ui.modflags() == 6){
 					wdgmsg("drop_such_all", GetResName());
 				}else{
 					ui.firstOption.click(false);
+					if(RepeatOption.wants(ui, this))
+						RepeatOption.watch(ui, this);
 					wdgmsg("iact", c);
 				}
 				return(true);
