@@ -85,6 +85,11 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		init(belt, 10, new Coord(5, 10));
 	}
 
+	@Override
+	protected boolean remembersPos() {
+		return false;
+	}
+
 	private void loadOpts() {
 		synchronized (Config.window_props) {
 			if (Config.window_props.getProperty(name + "_locked", "false")

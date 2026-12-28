@@ -27,6 +27,11 @@ public class ConfirmWnd extends Window {
 	ui.destroy(this);
     }
     
+    @Override
+    protected boolean remembersPos() {
+	return false;
+    }
+    
     public void destroy(){
 	clbk = null;
 	super.destroy();

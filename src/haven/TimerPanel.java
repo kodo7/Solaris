@@ -116,5 +116,10 @@ public class TimerPanel extends Window {
 	    super.destroy();
 	}
 	
+	@Override
+	protected boolean remembersPos() {
+	    return false;
+	}
+	
     }
 }

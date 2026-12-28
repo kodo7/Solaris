@@ -30,15 +30,12 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.Set;
 
 public class Window extends Widget implements DTarget {
 	static Tex cl = Resource.loadtex("gfx/hud/cleft");
 	static Tex bg = Resource.loadtex("gfx/hud/default/bgtex");
 	static Tex cm = Resource.loadtex("gfx/hud/cmain");
 	static Tex cr = Resource.loadtex("gfx/hud/cright");
-	private final static Set<String> storePosSet = new HashSet<String>();
 	protected static BufferedImage[] cbtni = new BufferedImage[] {
 			Resource.loadimg("gfx/hud/cbtn"),
 			Resource.loadimg("gfx/hud/cbtnd"),
@@ -84,14 +81,6 @@ public class Window extends Widget implements DTarget {
 		});
 		wbox = new IBox("gfx/hud", "tl", "tr", "bl", "br", "extvl", "extvr",
 				"extht", "exthb");
-		storePosSet.add("Inventory");
-		storePosSet.add("Cupboard");
-		storePosSet.add("Equipment");
-		storePosSet.add("Character Sheet");
-		storePosSet.add("Kin");
-		storePosSet.add("Study");
-		storePosSet.add("Table");
-		storePosSet.add("Map Icons");
 	}
 
 	protected void placecbtn() {
@@ -289,10 +278,6 @@ public class Window extends Widget implements DTarget {
 	}
 
 	public void pack() {
-		if (loaded != null) {
-			c = loaded;		// the server packs a window after filling it: it was too small to be placed
-			loaded = null;
-		}
 		boolean isrunestone = cap.text.equals("Runestone");
 		Coord max = new Coord(0, 0);
 		for (Widget wdg = child; wdg != null; wdg = wdg.next) {
@@ -307,6 +292,10 @@ public class Window extends Widget implements DTarget {
 		ssz = max;
 		checkfold();
 		placecbtn();
+		if (loaded != null) {
+			place();		// the server packs a window after filling it: it was too small to be placed
+			loaded = null;
+		}
 	}
 
 	public void uimsg(String msg, Object... args) {
@@ -388,51 +377,58 @@ public class Window extends Widget implements DTarget {
 		super.update(dt);
 	}
 
-	private void storepos() {
-		if (cap == null) {
-			return;
-		}
-		String name = cap.text;
-		if (storePosSet.contains(name) || (server && holdsItems(this))) {
-			Config.setWindowOpt(name + "_pos", c.toString());
-			return;
-		}
+	/** False: this kind of window looks after its own position, or opens next to what it belongs to. */
+	protected boolean remembersPos() {
+		return true;
 	}
 
-	/* A chest, crate, cupboard or anything else with slots for items in it? */
-	private static boolean holdsItems(Widget in) {
-		for (Widget wdg = in.child; wdg != null; wdg = wdg.next)
-			if ((wdg instanceof Inventory) || holdsItems(wdg))
-				return true;
-		return false;
+	/** Right after the constructor: has it been put where a window with its title was dragged to? */
+	protected boolean restored() {
+		return loaded != null;
+	}
+
+	private void storepos() {
+		if ((cap != null) && remembersPos())
+			Config.setWindowOpt(cap.text + "_pos", c.toString());
 	}
 
 	private void loadpos() {
-		if (cap == null) {
+		if ((cap == null) || !remembersPos())
 			return;
-		}
-		String name = cap.text;
-		if (storePosSet.contains(name) || (server && Config.window_props.getProperty(name + "_pos") != null)) {
-			c = loaded = new Coord(Config.window_props.getProperty(name + "_pos",
-					c.toString()));
-			if (server && !name.equals("Inventory"))
-				c = loaded = beside(c);
-			return;
-		}
+		String saved = Config.window_props.getProperty(cap.text + "_pos");
+		if (saved != null)
+			loaded = new Coord(saved);
+		place();
 	}
 
-	/* A second chest that is opened does not cover the first one completely. */
+	/* On the screen, and not exactly over a window that is there already. */
+	private void place() {
+		c = inside((loaded != null) ? loaded : c);
+		if (!cap.text.equals("Inventory"))
+			c = beside(c);
+	}
+
+	/* Down and to the right of the windows that are in the way, as far as the screen allows. */
 	private Coord beside(Coord c) {
-		for (int i = 0; i < 8; i++) {
-			boolean taken = false;
-			for (Widget wdg = parent.child; wdg != null; wdg = wdg.next)
-				if ((wdg != this) && wdg.visible && (wdg instanceof Window) && ((Window) wdg).server && wdg.c.equals(c))
-					taken = true;
-			if (!taken)
-				break;
-			c = c.add(25, 25);
+		Coord step = new Coord(25, 25);
+		for (int i = 0; (i < 8) && taken(c); i++) {
+			if (inside(c.add(step)).equals(c))
+				step = step.inv();		// in the bottom right corner the only way is back
+			c = inside(c.add(step));
 		}
 		return c;
+	}
+
+	/* By one with the same title; for a dragged window of the game, by any window of the game. */
+	private boolean taken(Coord c) {
+		for (Widget wdg = parent.child; wdg != null; wdg = wdg.next) {
+			if ((wdg == this) || !wdg.visible || !(wdg instanceof Window) || !wdg.c.equals(c))
+				continue;
+			Window w = (Window) wdg;
+			if ((server && (loaded != null) && w.server) || ((w.cap != null) && w.cap.text.equals(cap.text)))
+				return true;
+		}
+		return false;
 	}
 
 	public void wdgmsg(Widget sender, String msg, Object... args) {

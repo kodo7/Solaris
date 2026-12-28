@@ -381,6 +381,11 @@ public class MenuGrid extends Window {
 		}
 	}
 
+	@Override
+	protected boolean remembersPos() {
+		return false;
+	}
+
 	/** The button bar docked on the menu counts as part of it. */
 	@Override
 	protected Coord inside(Coord c) {

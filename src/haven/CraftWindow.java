@@ -31,7 +31,8 @@ public class CraftWindow extends Window {
 	private CraftWindow(Widget parent) {
 		super(Coord.z, CONTENT.add(0, TABS_H), parent, "Crafting");
 		visible = false;
-		c = parent.sz.sub(sz).div(new Coord(2, 3));
+		if (!restored())
+			c = parent.sz.sub(sz).div(new Coord(2, 3));
 		new Tabs();
 	}
 

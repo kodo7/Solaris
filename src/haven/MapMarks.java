@@ -226,6 +226,11 @@ class MapMarks {
 			ui.root.setfocus(this);
 		}
 
+		@Override
+		protected boolean remembersPos() {
+			return false;
+		}
+
 		private void done(String name) {
 			if (old != null || name.trim().length() > 0) set(tile, old, name);
 			ui.destroy(this);

@@ -182,9 +182,11 @@ public class ActionSearch {
                 }
             };
             list = new Results(new Coord(0, 26), new Coord(WIDTH, ROWS * ROW_H), this);
-            if (lastpos == null) lastpos = root.sz.add(sz.inv()).div(2);
-            c = new Coord(Math.max(0, Math.min(lastpos.x, root.sz.x - sz.x)),
-                          Math.max(0, Math.min(lastpos.y, root.sz.y - sz.y)));
+            if (!restored()) {
+                if (lastpos == null) lastpos = root.sz.add(sz.inv()).div(2);
+                c = new Coord(Math.max(0, Math.min(lastpos.x, root.sz.x - sz.x)),
+                              Math.max(0, Math.min(lastpos.y, root.sz.y - sz.y)));
+            }
             grab();
         }
 

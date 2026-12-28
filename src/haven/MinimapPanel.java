@@ -142,6 +142,11 @@ public class MinimapPanel extends Window {
 
 	}
 
+	@Override
+	protected boolean remembersPos() {
+		return false;
+	}
+
 	/** The fold button's face with a square in place of its dash, or two squares for the way back. */
 	private static BufferedImage[] sizeicon(boolean back) {
 		BufferedImage[] ret = new BufferedImage[fbtni.length];
