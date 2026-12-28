@@ -687,14 +687,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
 				continue;
-			if (d.checkhit(c.add(gob.sc.inv())))
+			if (d.checkhit(c.add(gob.sc.inv()).add(gob.drawoff().inv())))
 				return (gob);
 		}
 		for (Sprite.Part d : clickable) {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
 				continue;
-			if (d.checkhit(c.add(gob.sc.inv())))
+			if (d.checkhit(c.add(gob.sc.inv()).add(gob.drawoff().inv())))
 				return (gob);
 		}
 		return (null);
