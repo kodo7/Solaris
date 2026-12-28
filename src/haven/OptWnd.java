@@ -831,6 +831,17 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.autoStore;
+	    final Label delay = new Label(new Coord(260, 380), tab, "Click after " + Config.autoStoreDelay + " ms");
+	    new HSlider(new Coord(260, 400), 180, tab, 1, Config.MAX_STORE_DELAY / Config.STORE_DELAY_STEP,
+		    Config.autoStoreDelay / Config.STORE_DELAY_STEP) {
+		{ tooltip = "How fast the object goes in. Raise it if nothing gets stored on a slow connection."; }
+
+		public void changed() {
+		    Config.autoStoreDelay = val * Config.STORE_DELAY_STEP;
+		    delay.settext("Click after " + Config.autoStoreDelay + " ms");
+		    Config.saveOptions();
+		}
+	    };
 	    (new CheckBox(new Coord(10, 370), tab, "Drink By Itself When Stamina Is Low") {
 		public void changed(boolean val) {
 		    Config.autoDrink = val;

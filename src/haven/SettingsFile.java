@@ -53,6 +53,7 @@ public final class SettingsFile {
 		{ "autoDrink", "false", "Drink water by itself when stamina is below 40% and your character stands still." },
 		{ "autoDropLeeches", "true", "Drop leeches on your character on the ground (the checkbox in the Equipment window)." },
 		{ "autoStore", "true", "Put a carried object into the first empty slot of a window that opens, such as a Cart's. After a click on a slot, not again until you right-click in the world." },
+		{ "autoStoreDelay", "100", "How long that waits after the window's last slot has arrived, in ms: 50 to 1000. Raise it if nothing gets stored on a slow connection." },
 		{ "objMouseHLight", "false", "Highlight the object under the mouse." },
 		{ "objectBlink", "false", "Highlight objects while holding Alt." },
 		{ "window_animations", "true", "Windows grow and fade in as they open, and shrink away as they close." },

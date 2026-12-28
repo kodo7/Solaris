@@ -10,7 +10,6 @@ import java.util.Map;
  * world: the server may send a window anew, and what was just taken out of it must not go straight back.
  */
 class AutoStore {
-	private static final int SETTLE = 300;	// ms without a new picture: all the slots are there
 	private static final int WAIT = 3000;	// ms to wait for the first slot of a new window
 
 	private final UI ui;
@@ -45,7 +44,8 @@ class AutoStore {
 		for (Iterator<Map.Entry<Window, Long>> i = fresh.entrySet().iterator(); i.hasNext();) {
 			Map.Entry<Window, Long> e = i.next();
 			Window w = e.getKey();
-			if (now - e.getValue() < (hasSlots(w) ? SETTLE : WAIT)) continue;
+			// all the slots are there once no picture has been added for a while
+			if (now - e.getValue() < (hasSlots(w) ? Config.autoStoreDelay : WAIT)) continue;
 			i.remove();
 			Img slot = firstEmpty(w);
 			// a script clicks its slots itself, and a second click would take the object out again

@@ -94,6 +94,8 @@ public class Config {
 	public static boolean autoDrink = false;
 	public static boolean autoDropLeeches = true;
 	public static boolean autoStore = true;	// a carried object goes into a window that opens (see AutoStore)
+	public static int autoStoreDelay = 100;	// ms after the last slot of that window has arrived
+	public static final int STORE_DELAY_STEP = 50, MAX_STORE_DELAY = 1000;
 	public static boolean autoMenu = false;
 	public static boolean showDamage = true;
 	public static boolean critterAuras = true;
@@ -527,6 +529,11 @@ public class Config {
 		} catch (NumberFormatException e) {
 			// the default
 		}
+		try {
+			autoStoreDelay = Utils.clip(Integer.parseInt(options.getProperty("autoStoreDelay", "").trim()), STORE_DELAY_STEP, MAX_STORE_DELAY);
+		} catch (NumberFormatException e) {
+			// the default
+		}
 	}
 
 	private static int fpsLimit(String key, int def) {
@@ -638,6 +645,7 @@ public class Config {
 		options.setProperty("autoDrink", autoDrink ? "true" : "false");
 		options.setProperty("autoDropLeeches", autoDropLeeches ? "true" : "false");
 		options.setProperty("autoStore", autoStore ? "true" : "false");
+		options.setProperty("autoStoreDelay", String.valueOf(autoStoreDelay));
 		options.setProperty("autoMenu", autoMenu ? "true" : "false");
 		options.setProperty("autoOptions", autoOptions);
 		options.setProperty("showDamage", showDamage ? "true" : "false");
