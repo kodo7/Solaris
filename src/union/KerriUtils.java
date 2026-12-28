@@ -154,7 +154,7 @@ public class KerriUtils {
 	private static final java.util.Map<String, Tex> mmicons = new java.util.HashMap<String, Tex>();
 	private static final java.util.Set<String> mmnoicon = new java.util.HashSet<String>();
 
-	private static Tex mmicon(String res, Color col) {
+	public static Tex mmicon(String res, Color col) {
 		String key = res + "#" + col.getRGB();
 		Tex t = mmicons.get(key);
 		if (t != null || mmnoicon.contains(key)) return t;

@@ -1478,13 +1478,44 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		{"kritter/wolf", "mmap/wolf", "0xff797c"},
 	};
 
+	/** What else gets a picture on the map when it is highlighted, but no ring in the world. */
+	private static final String[][] SMALL = {
+		{"kritter/hen/chick", "gfx/invobjs/chick"},
+		{"kritter/hen/rooster", "gfx/invobjs/cock"},
+		{"kritter/hen", "gfx/invobjs/chicken"},
+		{"kritter/frog", "gfx/invobjs/frog"},
+		{"kritter/dragonfly", "gfx/invobjs/dragonfly-emerald"},
+		{"kritter/moth", "gfx/invobjs/silkmoth"},
+		{"kritter/ladybug", "gfx/invobjs/ladybug"},
+		{"kritter/rat", "gfx/invobjs/rat"},
+		{"kritter/boat", "paginae/build/rowboat"},
+	};
+
+	private static String picture(String name) {
+		String[] b = beast(name);
+		if (b != null) return b[1];
+		if (deadBody(name)) return null;
+		for (String[] s : SMALL)
+			if (name.contains(s[0])) return s[1];
+		return null;
+	}
+
+	/** The name to look for in the highlights: dragonflies and moths have the shadow of a rat as first picture. */
+	private static String kind(Gob g, String name) {
+		if (!name.contains("kritter/rat")) return name;
+		for (String n : g.resnames())
+			if (n.contains("kritter/dragonfly") || n.contains("kritter/moth") || n.contains("kritter/ladybug")) return n;
+		return name;
+	}
+
 	static boolean deadBody(String name) {
 		int k = name.indexOf("kritter/");
 		if (k < 0) return false;
 		int slash = name.indexOf('/', k + 8);
 		if (slash < 0) return false;
 		String part = name.substring(slash + 1);
-		return part.startsWith("cdv") || part.startsWith("dead") || part.startsWith("skinned") || part.startsWith("bone");
+		return part.startsWith("cdv") || part.startsWith("dead") || part.startsWith("skinned") || part.startsWith("bone")
+				|| part.endsWith("-dead");
 	}
 
 	static Coord mapAt(Gob g) {
@@ -1536,7 +1567,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	private static final class Look {
 		final List<Pair<String, Color>> hits = new ArrayList<Pair<String, Color>>();
-		String[] beast;
+		String picture;
 		String herbIcon;
 		String way;
 		boolean herbs, player;
@@ -1546,6 +1577,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	private static final long CURIO_SCAN_MS = 100;
 	private long nextCurioScan = 0;
 	private final List<Gob> circled = new ArrayList<Gob>();
+
+	/** The picture for this line of the highlights. */
+	static String iconFor(String key) {
+		if (key.equals(MapIcons.WAYS)) return "gfx/terobjs/mining/minehole";
+		String p = picture(key);
+		return p != null ? p : herbIcon("gfx/terobjs/" + key);
+	}
 
 	private Look look(String name) {
 		Look l = looks.get(name);
@@ -1561,8 +1599,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 		}
 		if (!l.hits.isEmpty()) {
-			l.beast = beast(name);
-			if (l.beast == null && l.herbs)
+			l.picture = picture(name);
+			if (l.picture == null && l.herbs)
 				l.herbIcon = herbIcon(name);
 		}
 		if (wayDown(name))
@@ -1603,14 +1641,22 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		circled.clear();
 		List<Gob> shown = new ArrayList<Gob>();
 		synchronized (glob.oc) {
+			Gob me = glob.oc.getgob(playergob);
+			Following on = (me == null) ? null : me.getattr(Following.class);
 			for (Gob tg : glob.oc) {
 				String name = tg.resname();
-				Look l = look(name);
+				Look l = look(kind(tg, name));
+				if (on != null && on.tgt == tg.id && name.contains("kritter/boat"))
+					continue;			// the boat we sit in is where we are
+				boolean onMap = l.way != null && MapIcons.shown(MapIcons.WAYS);
 				for (int h = 0; h < l.hits.size(); h++) {
 					Pair<String, Color> pp = l.hits.get(h);
-					if (l.beast != null) {
-						ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.beast[1]));
-						ui.minimappanel.mm.hcolors.put(l.beast[1], pp.snd);
+					if (!MapIcons.shown(pp.fst))
+						continue;
+					onMap = true;
+					if (l.picture != null) {
+						ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.picture));
+						ui.minimappanel.mm.hcolors.put(l.picture, pp.snd);
 					}
 					else if (l.herbs && Config.drawIcons) {
 						ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.herbIcon));
@@ -1619,9 +1665,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					else
 						ui.minimappanel.mm.profits.add(new Pair<Coord, Color>(mapAt(tg), pp.snd));
 				}
-				if (Config.show_minimap_profits && (!l.hits.isEmpty() || l.way != null))
+				if (Config.show_minimap_profits && onMap)
 					shown.add(tg);
-				if (l.way != null) {
+				if (l.way != null && MapIcons.shown(MapIcons.WAYS)) {
 					ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.way));
 					ui.minimappanel.mm.hcolors.put(l.way, WAY_COLOUR);
 				}

@@ -149,6 +149,7 @@ public class Config {
 
 	public static boolean show_minimap_profits = true;
 	public static boolean show_minimap_players = true;
+	public static volatile Set<String> hiddenMapIcons = new LinkedHashSet<String>();	// highlights without an icon on the map
 	public static boolean show_minimap_radius = true;
 	public static boolean show_gob_health = true;
 	public static boolean no_scent_smoke = true;
@@ -474,6 +475,11 @@ public class Config {
 		repeatOption = options.getProperty("repeatOption", "true").equals("true");
 		landMemo = options.getProperty("landMemo", "false").equals("true");
 		mapWalk = options.getProperty("mapWalk", "true").equals("true");
+		Set<String> hiddenIcons = new LinkedHashSet<String>();
+		for (String k : options.getProperty("hiddenMapIcons", "").split(","))
+			if (k.trim().length() > 0)
+				hiddenIcons.add(k.trim());
+		hiddenMapIcons = hiddenIcons;
 		autoDrink = options.getProperty("autoDrink", "false").equals("true");
 		autoDropLeeches = options.getProperty("autoDropLeeches", "true").equals("true");
 		autoMenu = options.getProperty("autoMenu", "false").equals("true");
@@ -623,6 +629,10 @@ public class Config {
 		options.setProperty("repeatOption", repeatOption ? "true" : "false");
 		options.setProperty("landMemo", landMemo ? "true" : "false");
 		options.setProperty("mapWalk", mapWalk ? "true" : "false");
+		StringBuilder hiddenIcons = new StringBuilder();
+		for (String k : hiddenMapIcons)
+			hiddenIcons.append(hiddenIcons.length() > 0 ? "," : "").append(k);
+		options.setProperty("hiddenMapIcons", hiddenIcons.toString());
 		options.setProperty("autoDrink", autoDrink ? "true" : "false");
 		options.setProperty("autoDropLeeches", autoDropLeeches ? "true" : "false");
 		options.setProperty("autoMenu", autoMenu ? "true" : "false");

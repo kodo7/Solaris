@@ -98,6 +98,7 @@ public final class SettingsFile {
 		{ "mapWalk", "true", "Click the minimap to walk there. Off: only Ctrl+click does." },
 		{ "drawIcons", "true", "Draw highlighted herbs as icons on the map." },
 		{ "show_minimap_profits", "true", "Show highlighted herbs, animals and objects on the map (also circles herbs in the world)." },
+		{ "hiddenMapIcons", "", "Those of them without an icon on the map (the list button above the minimap sets this)." },
 		{ "show_minimap_radius", "false", "Show your vision radius on the map." },
 		{ "show_minimap_players", "true", "Show other characters on the map, as dots in their kin-list colour (white if unknown)." },
 		{ "showBeast", "true", "Ring dangerous animals (the Animal button)." },
@@ -123,6 +124,13 @@ public final class SettingsFile {
 		{ "kritter/wolf", "0xDD0000" },
 		{ "herbs/amberinsect", "0x8E8E8E" },
 		{ "herbs/bottle-message", "0x8E8E8E" },
+		{ "kritter/hen", "0x8E8E8E" },
+		{ "kritter/frog", "0x8E8E8E" },
+		{ "kritter/rat", "0x8E8E8E" },
+		{ "kritter/dragonfly", "0x8E8E8E" },
+		{ "kritter/moth", "0x8E8E8E" },
+		{ "kritter/ladybug", "0x8E8E8E" },
+		{ "kritter/boat", "0x4F86C6" },
 	};
 	static final String HIGHLIGHTS_ADDED = "highlightsAdded";
 

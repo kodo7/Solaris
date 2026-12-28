@@ -182,7 +182,6 @@ public class MiniMap extends Widget {
 	}
 	public static final Tex bg = Resource.loadtex("gfx/hud/mmap/ptex");
 	public static final Tex nomap = Resource.loadtex("gfx/hud/mmap/nomap");
-	public static final Resource plx = Resource.load("gfx/hud/mmap/x");
 	public Coord off = new Coord(0, 0), doff = new Coord(0, 0);
 	boolean hidden = false, grid = false;;
 	MapView mv;
@@ -503,21 +502,6 @@ public class MiniMap extends Widget {
 		}
 		// end of grid
 
-		if ((!plx.loading) && (!hidden)) {
-			synchronized (ui.sess.glob.party.memb) {
-				for (Party.Member m : ui.sess.glob.party.memb.values()) {
-					Coord ptc = m.getc();
-					if (ptc == null)
-						continue;
-					ptc = ptc.div(tileSize).add(tc.inv()).add(hsz.div(2));
-					g.chcolor(m.col.getRed(), m.col.getGreen(),
-							m.col.getBlue(), 128);
-					g.image(plx.layer(Resource.imgc).tex(),
-							ptc.add(plx.layer(Resource.negc).cc.inv()));
-					g.chcolor();
-				}
-			}
-		}
 		if (!hidden) {
 			if (Config.show_minimap_radius) {
 				KerriUtils.drawVisSquare(g, tc, hsz);
@@ -534,6 +518,7 @@ public class MiniMap extends Widget {
 		if (!hidden) {
 			MapMarks.draw(og, this);
 			drawWalk(og);
+			PartyMarks.draw(og, this, mv);
 			if (marking)
 				MapMarks.drawPlacing(og, this, ui.mc.sub(parent.rootpos().add(this.c)));
 		}

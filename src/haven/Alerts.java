@@ -125,7 +125,7 @@ public class Alerts {
 		return n != null ? n : nice(a.key);
 	}
 
-	private static String nice(String key) {
+	static String nice(String key) {
 		String k = key;
 		while (k.endsWith("/"))
 			k = k.substring(0, k.length() - 1);

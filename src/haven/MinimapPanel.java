@@ -8,8 +8,8 @@ public class MinimapPanel extends Window {
 
 	static final BufferedImage grip = Resource.loadimg("gfx/hud/gripbr");
 	static final Coord gzsz = new Coord(16,17);
-	static final Coord minsz = new Coord(155, 125);
-	static final Coord bigsz = minsz.mul(3);		// the large map, until it is resized
+	static final Coord minsz = new Coord(164, 125);
+	static final Coord bigsz = new Coord(465, 375);		// the large map, until it is resized
 	private static final BufferedImage[] enlarge = sizeicon(false), restore = sizeicon(true);
 	public IButton vcl;
 	public IButton pcl;
@@ -76,7 +76,7 @@ public class MinimapPanel extends Window {
 		ui.minimappanel = this;
 		mm = new MiniMap(new Coord(0, 32), minsz, this, ui.mapview);
 
-		new IButton(new Coord(45, 8), this, Resource.loadimg("gfx/hud/buttons/gridu"), Resource.loadimg("gfx/hud/buttons/gridd")) {
+		new IButton(new Coord(43, 8), this, Resource.loadimg("gfx/hud/buttons/gridu"), Resource.loadimg("gfx/hud/buttons/gridd")) {
 			public void click() {
 				BufferedImage tmp = down;
 				down = up;
@@ -86,33 +86,39 @@ public class MinimapPanel extends Window {
 			}
 		}.tooltip = "Show minimap grid";
 
-		new IButton(new Coord(65, 8), this, Resource.loadimg("gfx/hud/buttons/centeru"), Resource.loadimg("gfx/hud/buttons/centerd")) {
+		new IButton(new Coord(62, 8), this, Resource.loadimg("gfx/hud/buttons/centeru"), Resource.loadimg("gfx/hud/buttons/centerd")) {
 			public void click() {
 				mm.off = new Coord();
 				UI.getInstance().mapview.resetcam();
 			}
 		}.tooltip = "Focus minimap and character";
 
-		btnmark = new IButton(new Coord(85, 8), this, markup, markdown) {
+		btnmark = new IButton(new Coord(81, 8), this, markup, markdown) {
 			public void click() {
 				mm.mark(!mm.marking);
 			}
 		};
 		btnmark.tooltip = "Place a marker: click here, then on the map";
 
-		new IButton(new Coord(106, 12), this, Resource.loadimg("gfx/hud/charsh/plusup"), Resource.loadimg("gfx/hud/charsh/plusdown")) {
+		new IButton(new Coord(100, 8), this, MapIcons.icon(false), MapIcons.icon(true)) {
+			public void click() {
+				MapIcons.toggle(ui, MinimapPanel.this);
+			}
+		}.tooltip = "Choose the icons on the map";
+
+		new IButton(new Coord(119, 12), this, Resource.loadimg("gfx/hud/charsh/plusup"), Resource.loadimg("gfx/hud/charsh/plusdown")) {
 			public void click() {
 				mm.setScale(mm.scale+1);
 			}
 		};
 
-		new IButton(new Coord(120, 12), this, Resource.loadimg("gfx/hud/charsh/minusup"), Resource.loadimg("gfx/hud/charsh/minusdown")) {
+		new IButton(new Coord(132, 12), this, Resource.loadimg("gfx/hud/charsh/minusup"), Resource.loadimg("gfx/hud/charsh/minusdown")) {
 			public void click() {
 				mm.setScale(mm.scale-1);
 			}
 		};
 
-		btncave = new IButton(new Coord(136, 8), this, Resource.loadimg("gfx/hud/buttons/saveu"), Resource.loadimg("gfx/hud/buttons/saved")) {
+		btncave = new IButton(new Coord(146, 11), this, Resource.loadimg("gfx/hud/buttons/saveu"), Resource.loadimg("gfx/hud/buttons/saved")) {
 			public void click() {
 				mm.saveCaveMaps();
 			}
@@ -172,6 +178,7 @@ public class MinimapPanel extends Window {
 	private void loadpos(){
 		synchronized (Config.window_props) {
 			mm.sz = new Coord(Config.window_props.getProperty(prop("minimap_sz"), (large ? bigsz : minsz).toString()));
+			mm.sz.x = Math.max(minsz.x, mm.sz.x);		// the row of buttons needs that much
 			pack();
 			Coord def = new Coord(MainFrame.getInnerSize().x - sz.x, 7);
 			c = new Coord(Config.window_props.getProperty(prop("minimap_pos"), def.toString()));

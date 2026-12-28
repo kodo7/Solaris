@@ -56,6 +56,7 @@ public class Window extends Widget implements DTarget {
 	public Text cap;
 	boolean dm = false, moved = false;	// being dragged; that drag has moved it
 	private Coord loaded;			// the saved position, until pack() or a drag
+	private boolean server = false;		// a window of the game, not of the client
 	public Coord atl, asz, wsz;
 	public Coord tlo, rbo;
 	public Coord mrgn = new Coord(13, 13);
@@ -75,11 +76,10 @@ public class Window extends Widget implements DTarget {
 	static {
 		Widget.addtype("wnd", new WidgetFactory() {
 			public Widget create(Coord c, Widget parent, Object[] args) {
-				if (args.length < 2)
-					return (new Window(c, (Coord) args[0], parent, null));
-				else
-					return (new Window(c, (Coord) args[0], parent,
-							(String) args[1]));
+				Window wnd = new Window(c, (Coord) args[0], parent, (args.length < 2) ? null : (String) args[1]);
+				wnd.server = true;
+				wnd.loadpos();
+				return (wnd);
 			}
 		});
 		wbox = new IBox("gfx/hud", "tl", "tr", "bl", "br", "extvl", "extvr",
@@ -91,6 +91,7 @@ public class Window extends Widget implements DTarget {
 		storePosSet.add("Kin");
 		storePosSet.add("Study");
 		storePosSet.add("Table");
+		storePosSet.add("Map Icons");
 	}
 
 	protected void placecbtn() {
@@ -392,10 +393,18 @@ public class Window extends Widget implements DTarget {
 			return;
 		}
 		String name = cap.text;
-		if (storePosSet.contains(name)) {
+		if (storePosSet.contains(name) || (server && holdsItems(this))) {
 			Config.setWindowOpt(name + "_pos", c.toString());
 			return;
 		}
+	}
+
+	/* A chest, crate, cupboard or anything else with slots for items in it? */
+	private static boolean holdsItems(Widget in) {
+		for (Widget wdg = in.child; wdg != null; wdg = wdg.next)
+			if ((wdg instanceof Inventory) || holdsItems(wdg))
+				return true;
+		return false;
 	}
 
 	private void loadpos() {
@@ -403,11 +412,27 @@ public class Window extends Widget implements DTarget {
 			return;
 		}
 		String name = cap.text;
-		if (storePosSet.contains(name)) {
+		if (storePosSet.contains(name) || (server && Config.window_props.getProperty(name + "_pos") != null)) {
 			c = loaded = new Coord(Config.window_props.getProperty(name + "_pos",
 					c.toString()));
+			if (server && !name.equals("Inventory"))
+				c = loaded = beside(c);
 			return;
 		}
+	}
+
+	/* A second chest that is opened does not cover the first one completely. */
+	private Coord beside(Coord c) {
+		for (int i = 0; i < 8; i++) {
+			boolean taken = false;
+			for (Widget wdg = parent.child; wdg != null; wdg = wdg.next)
+				if ((wdg != this) && wdg.visible && (wdg instanceof Window) && ((Window) wdg).server && wdg.c.equals(c))
+					taken = true;
+			if (!taken)
+				break;
+			c = c.add(25, 25);
+		}
+		return c;
 	}
 
 	public void wdgmsg(Widget sender, String msg, Object... args) {
