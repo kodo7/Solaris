@@ -439,7 +439,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			}
 			ui.grabmouse(null);
 		}
-		if (dm) {
+		if (moved) {
 			Config.setWindowOpt(name + "_pos", this.c.toString());
 		}
 		super.mouseup(c, button);

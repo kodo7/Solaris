@@ -381,6 +381,13 @@ public class MenuGrid extends Window {
 		}
 	}
 
+	/** The button bar docked on the menu counts as part of it. */
+	@Override
+	protected Coord inside(Coord c) {
+		Coord bar = mainmenu.dock();
+		return inside(c, new Coord((sz.x - bar.x) / 2, -bar.y), new Coord(bar.x, sz.y + bar.y));
+	}
+
 	public void use(Resource r) {
 		if (r != null) {
 			AButton btn = r.layer(Resource.action);
@@ -523,7 +530,7 @@ public class MenuGrid extends Window {
 	}
 
 	public boolean mouseup(Coord c, int button) {
-		if(dm){
+		if(moved){
 		    Config.setWindowOpt("menugrid_pos", this.c.toString());
 		}
 		if (rsm){

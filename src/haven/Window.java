@@ -54,7 +54,8 @@ public class Window extends Widget implements DTarget {
 	boolean dt = false;
 	public boolean justclose = false;
 	public Text cap;
-	boolean dm = false;
+	boolean dm = false, moved = false;	// being dragged; that drag has moved it
+	private Coord loaded;			// the saved position, until pack() or a drag
 	public Coord atl, asz, wsz;
 	public Coord tlo, rbo;
 	public Coord mrgn = new Coord(13, 13);
@@ -287,6 +288,10 @@ public class Window extends Widget implements DTarget {
 	}
 
 	public void pack() {
+		if (loaded != null) {
+			c = loaded;		// the server packs a window after filling it: it was too small to be placed
+			loaded = null;
+		}
 		boolean isrunestone = cap.text.equals("Runestone");
 		Coord max = new Coord(0, 0);
 		for (Widget wdg = child; wdg != null; wdg = wdg.next) {
@@ -340,7 +345,9 @@ public class Window extends Widget implements DTarget {
 		if (dm) {
 			ui.grabmouse(null);
 			dm = false;
-			storepos();
+			if (moved)
+				storepos();		// a click must not save where the window was pushed to
+			moved = false;
 		} else {
 			super.mouseup(c, button);
 		}
@@ -349,10 +356,35 @@ public class Window extends Widget implements DTarget {
 
 	public void mousemove(Coord c) {
 		if (dm) {
-			this.c = this.c.add(c.add(doff.inv()));
+			Coord to = inside(this.c.add(c.add(doff.inv())));
+			if (!to.equals(this.c)) {
+				this.c = to;
+				moved = true;
+				loaded = null;
+			}
 		} else {
 			super.mousemove(c);
 		}
+	}
+
+	/**
+	 * The position nearest to c at which no more than three quarters of a box of size sz, at c + off, are past the
+	 * sides or the bottom of the game window, and c is not above its top.
+	 */
+	static Coord inside(Coord c, Coord off, Coord sz) {
+		Coord out = sz.mul(3).div(4);
+		Coord max = MainFrame.getInnerSize().sub(sz).add(out).sub(off);
+		return new Coord(Utils.clip(c.x, -off.x - out.x, max.x), Utils.clip(c.y, 0, max.y));
+	}
+
+	protected Coord inside(Coord c) {
+		return inside(c, tlo, wsz);
+	}
+
+	/* For a position that was just loaded and a game window that has shrunk. Nothing is saved. */
+	public void update(long dt) {
+		c = inside(c);
+		super.update(dt);
 	}
 
 	private void storepos() {
@@ -372,7 +404,7 @@ public class Window extends Widget implements DTarget {
 		}
 		String name = cap.text;
 		if (storePosSet.contains(name)) {
-			c = new Coord(Config.window_props.getProperty(name + "_pos",
+			c = loaded = new Coord(Config.window_props.getProperty(name + "_pos",
 					c.toString()));
 			return;
 		}

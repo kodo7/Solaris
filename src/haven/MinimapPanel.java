@@ -266,13 +266,13 @@ public class MinimapPanel extends Window {
 	}
 
 	public boolean mouseup(Coord c, int button) {
-		if(dm){
-			savepos();
+		if(moved){
+			savepos();		// also after resizing: a large map pushed into the window stays where it is seen
 		}
 		if (rsm){
 			ui.grabmouse(null);
 			rsm = false;
-			savepos();		// a large map that was pushed into the window stays where it is seen
+			moved = false;
 			savesz();
 		} else {
 			super.mouseup(c, button);
@@ -283,9 +283,11 @@ public class MinimapPanel extends Window {
 	public void mousemove(Coord c) {
 		if (rsm){
 			Coord d = c.sub(doff);
+			Coord was = mm.sz;
 			mm.sz = mm.sz.add(d);
 			mm.sz.x = Math.max(minsz.x, mm.sz.x);
 			mm.sz.y = Math.max(minsz.y, mm.sz.y);
+			moved |= !mm.sz.equals(was);
 			doff = c;
 			pack();
 		} else {

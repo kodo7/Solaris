@@ -39,11 +39,17 @@ public class MainMenu extends Widget {
 		return false;
 	}
 
+	/** The bar's width, and how far it reaches above the menu when on top of it. */
+	Coord dock() {
+		return new Coord(Math.max(menu.sz.x, row() + 2 * PAD), PAD + MenuGrid.bg.sz().y + CAPTION - OVERLAP);
+	}
+
 	/** On top of the menu, or underneath when the menu is at the top of the screen. */
 	private void place() {
-		int w = Math.max(menu.sz.x, row() + 2 * PAD);
-		int h = PAD + MenuGrid.bg.sz().y + CAPTION;
-		boolean below = menu.c.y - h + OVERLAP < 0;
+		Coord dock = dock();
+		int w = dock.x;
+		int h = dock.y + OVERLAP;
+		boolean below = menu.c.y - dock.y < 0;
 		if (below)
 			h = 2 * PAD + MenuGrid.bg.sz().y;
 		sz = new Coord(w, h);

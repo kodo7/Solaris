@@ -44,7 +44,7 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
     Button sub, sdb;
     public IButton fbtn;
     int urgency, woff = 0;
-    boolean folded = false, dm = false, rsm = false, recalcsz = false;
+    boolean folded = false, dm = false, rsm = false, recalcsz = false, moved = false;
     Coord btnc, doff, sc;
 
     static {
@@ -83,6 +83,16 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
 	}	
     }
     
+    /** The size of what is drawn: folded, that is only the picture under its title. */
+    private Coord box() {
+	return folded ? isz.add(cl.sz()) : sz;
+    }
+
+    public void update(long dt) {
+	c = Window.inside(c, Coord.z, box());
+	super.update(dt);
+    }
+
     private void sup() {
 	woff--;
 	updbtns();
@@ -296,7 +306,8 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
     }
 
     public boolean mouseup(Coord c, int button) {
-	if((folded)&&(c.isect(Coord.z.add(cl.sz()), isz))) {
+	// not after a drag: one that was stopped at an edge can end over the picture
+	if(folded && !dm && c.isect(Coord.z.add(cl.sz()), isz)) {
 	    setfold(false);
 	    return true;
 	}
@@ -304,10 +315,15 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
 	if (dm) {
 	    ui.grabmouse(null);
 	    dm = false;
-	    Config.setWindowOpt("chat_pos"+(folded?"_folded":""), this.c.toString());
+	    if (moved)
+		Config.setWindowOpt("chat_pos"+(folded?"_folded":""), this.c.toString());
+	    moved = false;
 	} else if (rsm){
 	    ui.grabmouse(null);
 	    rsm = false;
+	    if (moved)
+		Config.setWindowOpt("chat_pos", this.c.toString());	// resizing moves the top
+	    moved = false;
 	    Config.setWindowOpt("chat_size", this.sz.toString());
 	} else {
 	    super.mouseup(c, button);
@@ -317,10 +333,16 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
     
     public void mousemove(Coord c) {
 	if (dm) {
-	    this.c = this.c.add(c.add(doff.inv()));
+	    Coord to = Window.inside(this.c.add(c.add(doff.inv())), Coord.z, box());
+	    if (!to.equals(this.c)) {
+		this.c = to;
+		moved = true;
+	    }
 	} else if (rsm){
 	    Coord d = c.sub(doff);
+	    Coord was = sz;
 	    deltasz(d);
+	    moved |= !sz.equals(was);
 	    doff = c.add(0, d.y);
 	} else {
 	    super.mousemove(c);
@@ -329,13 +351,14 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
     
     private void deltasz(Coord d) {
 	d.y = -d.y;
-	sz = sz.add(d);
+	int up = Math.min(d.y, c.y);	// the top does not leave the game window
+	sz = sz.add(d.x, up);
 	if(sz.x < minsz.x)
 	    sz.x = minsz.x;
 	if(sz.y < minsz.y)
 	    sz.y = minsz.y;
 	else
-	    this.c.y -= d.y;
+	    this.c.y -= up;
 	btnc = sz.sub(sz.x, btnh);
 	Coord s = sz.sub(0, btnh + gzsz.y);
 	for (int i = 0; i < wnds.size(); i++) {
