@@ -116,6 +116,7 @@ public class Config {
 	public static boolean sshot_nonames;
 	public static boolean newclaim;
 	public static boolean showq;
+	public static boolean studyHistory;
 	public static boolean showpath;
 	public static boolean showpathAll;
 	public static boolean showFlavors = false;
@@ -457,6 +458,7 @@ public class Config {
 		sshot_nonames = options.getProperty("sshot_nonames", "false").equals("true");
 		newclaim = options.getProperty("newclaim", "true").equals("true");
 		showq = options.getProperty("showq", "true").equals("true");
+		studyHistory = options.getProperty("studyHistory", "true").equals("true");
 		showpath = options.getProperty("showpath", "true").equals("true");
 		showFlavors = options.getProperty("showFlavors", "false").equals("true");
 		showpathAll = options.getProperty("showpathAll", "false").equals("true");
@@ -604,6 +606,7 @@ public class Config {
 		options.setProperty("sshot_nonames", sshot_nonames ? "true" : "false");
 		options.setProperty("newclaim", newclaim ? "true" : "false");
 		options.setProperty("showq", showq ? "true" : "false");
+		options.setProperty("studyHistory", studyHistory ? "true" : "false");
 		options.setProperty("showpath", showpath ? "true" : "false");
 		options.setProperty("showFlavors", showFlavors ? "true" : "false");
 		options.setProperty("showpathAll", showpathAll ? "true" : "false");

@@ -55,6 +55,7 @@ public class Inventory extends Widget implements DTarget {
 			public Widget create(Coord c, Widget parent, Object[] args) {
 				Inventory inv = new Inventory(c, (Coord) args[0], parent);
 				StudyDeskInfo.attach(inv);
+				StudyHistory.attach(inv);
 				return (inv);
 			}
 		});

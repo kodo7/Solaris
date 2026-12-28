@@ -36,6 +36,7 @@ public final class SettingsFile {
 		{ "clickAuras", "true", "Right-click in the circle around a critter or a highlighted herb to use it." },
 		{ "flaskMeters", "false", "Show how full waterskins, flasks and buckets are." },
 		{ "showq", "true", "Always show item quality." },
+		{ "studyHistory", "true", "In the study, show a faded picture of the curio that was last in each empty slot." },
 		{ "show_direction", "true", "Show the direction when dowsing." },
 		{ "showpath", "true", "Show where your character is walking to." },
 		{ "showpathAll", "false", "Show where every creature and character is walking to." },

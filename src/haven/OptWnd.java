@@ -126,11 +126,11 @@ public class OptWnd extends Window {
 	{
 	    tab = body.new Tab(new Coord(0, 0), 56, "General");
 
-	    new Button(new Coord(250, 505), 125, tab, "Quit") {
+	    new Button(new Coord(250, 510), 125, tab, "Quit") {
 		public void click() {
 		    HackThread.tg().interrupt();
 		}};
-	    new Button(new Coord(50, 505), 125, tab, "Log out") {
+	    new Button(new Coord(50, 510), 125, tab, "Log out") {
 		public void click() {
 		    ui.sess.close();
 		}};
@@ -304,6 +304,12 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.showDamage;
+	    (new CheckBox(new Coord(220, 475), tab, "Show Study History") {
+		public void changed(boolean val) {
+		    Config.studyHistory = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.studyHistory;
 
 	    heading(new Coord(10, 425), tab, "Pathfinder");
 	    (new CheckBox(new Coord(10, 435), tab, "Draw Pathfinder Path") {
