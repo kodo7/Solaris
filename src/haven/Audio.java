@@ -229,7 +229,7 @@ public class Audio {
 	    if(--s < 0)
 		break;
 	}
-	play(clip.clip);
+	play(clip.clip, Config.getSFXVolume(res.name), 1.0);
     }
 
     public static void play(final Resource clip) {

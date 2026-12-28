@@ -442,9 +442,12 @@ public class OptWnd extends Window {
 			new Frame(new Coord(150, 65), new Coord(20, 206), tab);
 			new Label(new Coord(290, 40), tab, "Alerts");
 			new Frame(new Coord(290, 65), new Coord(20, 206), tab);
+			new Label(new Coord(430, 40), tab, "Water Splash");
+			new Frame(new Coord(430, 65), new Coord(20, 206), tab);
 			final Label sfxvol = new Label(new Coord(175, 69 + (int)((100 - Config.sfxVol) * 1.86)),  tab, Config.sfxVol + " %");
 			final Label musicvol = new Label(new Coord(35, 69 + (int)((100 - Config.musicVol) * 1.86)),  tab, Config.musicVol + " %");
 			final Label alertvol = new Label(new Coord(315, 69 + (int)((100 - Config.alertVol) * 1.86)),  tab, Config.alertVol + " %");
+			final Label splashvol = new Label(new Coord(455, 69 + (int)((100 - Config.splashVol) * 1.86)),  tab, Config.splashVol + " %");
 			(new Scrollbar(new Coord(165, 70), 196, tab, 0, 100) {{ val = 100 - Config.sfxVol; }
 				public void changed() {
 					Config.sfxVol = 100 - val;
@@ -477,6 +480,19 @@ public class OptWnd extends Window {
 					Config.alertVol = 100 - val;
 					alertvol.c.y = 69 + (int) (val * 1.86);
 					alertvol.settext(String.valueOf(100 - val) + " %");
+					Config.saveOptions();
+				}
+				public boolean mousewheel(Coord c, int amount) {
+					val = Utils.clip(val + amount, min, max);
+					changed();
+					return (true);
+				}
+			}).changed();
+			(new Scrollbar(new Coord(445, 70), 196, tab, 0, 100) {{ val = 100 - Config.splashVol; }
+				public void changed() {
+					Config.splashVol = 100 - val;
+					splashvol.c.y = 69 + (int) (val * 1.86);
+					splashvol.settext(String.valueOf(100 - val) + " %");
 					Config.saveOptions();
 				}
 				public boolean mousewheel(Coord c, int amount) {

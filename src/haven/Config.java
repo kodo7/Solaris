@@ -76,6 +76,7 @@ public class Config {
 	public static boolean nightvision;
 	public static Properties options, window_props;
 	public static int sfxVol;
+	public static int splashVol = 100;	// something thrown into water, in % of sfxVol
 	public static int musicVol;
 	public static boolean isMusicOn = false;
 	public static boolean isSoundOn = true;
@@ -365,6 +366,11 @@ public class Config {
 		return (double) sfxVol / 100;
 	}
 
+	/** The volume of the sound effect with this name. */
+	static double getSFXVolume(String resnm) {
+		return resnm.equals("sfx/plums") ? getSFXVolume() * splashVol / 100 : getSFXVolume();
+	}
+
 	public static double getAlertVolume() {
 		return isAlertOn ? (double) alertVol / 100 : 0;
 	}
@@ -517,6 +523,8 @@ public class Config {
 		try { alertVol = Integer.parseInt(options.getProperty("alert_vol", String.valueOf(sfxVol)).trim()); }
 		catch (NumberFormatException e) { alertVol = sfxVol; }
 		alertVol = Math.max(0, Math.min(100, alertVol));
+		try { splashVol = Utils.clip(Integer.parseInt(options.getProperty("splash_vol", "100").trim()), 0, 100); }
+		catch (NumberFormatException e) { splashVol = 100; }
 		showCropStages = options.getProperty("crop_stages", "false").equals("true");
 		Resource.checkhide();
 		timestamp = options.getProperty("timestamp", "false").equals("true");
@@ -594,6 +602,7 @@ public class Config {
 		options.setProperty("new_chat", new_chat ? "true" : "false");
 		options.setProperty("use_smileys", use_smileys ? "true" : "false");
 		options.setProperty("sfx_vol", String.valueOf(sfxVol));
+		options.setProperty("splash_vol", String.valueOf(splashVol));
 		options.setProperty("music_vol", String.valueOf(musicVol));
 		options.setProperty("music_on", isMusicOn ? "true" : "false");
 		options.setProperty("sound_on", isSoundOn ? "true" : "false");

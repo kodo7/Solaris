@@ -86,6 +86,7 @@ public final class SettingsFile {
 		{ "[Sound]", "Sound and music." },
 		{ "sound_on", "true", "Sound effects on." },
 		{ "sfx_vol", "75", "Sound effects volume, 0 to 100." },
+		{ "splash_vol", "100", "The splash of an item dropped in water, 0 to 100 percent of the sound effects volume." },
 		{ "music_on", "true", "Music on." },
 		{ "music_vol", "35", "Music volume, 0 to 100." },
 		{ "house_music", "true", "Play the music inside houses." },
