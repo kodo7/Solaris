@@ -81,16 +81,12 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
 	    sz = new Coord(Config.window_props.getProperty("chat_size", sz.toString()));
 	    c = new Coord(Config.window_props.getProperty("chat_pos", c.toString()));
 	}	
+	c = Window.inside(c, Coord.z, box());	// the saved position may be outside by now
     }
     
     /** The size of what is drawn: folded, that is only the picture under its title. */
     private Coord box() {
 	return folded ? isz.add(cl.sz()) : sz;
-    }
-
-    public void update(long dt) {
-	c = Window.inside(c, Coord.z, box());
-	super.update(dt);
     }
 
     private void sup() {
@@ -188,10 +184,10 @@ public class ChatHWPanel extends Widget implements IHWindowParent {
 	    if(sc == null) 
 		sc = c;
 	    Coord tc = c;
-	    c = sc;
+	    folded = value;
+	    c = Window.inside(sc, Coord.z, box());	// that position may be outside by now
 	    sc = tc;
 	}
-	folded = value;
 	fbtn.visible = !folded;
 	if (awnd != null)
 	    awnd.visible = !folded;

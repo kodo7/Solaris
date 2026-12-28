@@ -188,6 +188,7 @@ public class MinimapPanel extends Window {
 			Coord def = new Coord(MainFrame.getInnerSize().x - sz.x, 7);
 			c = new Coord(Config.window_props.getProperty(prop("minimap_pos"), def.toString()));
 		}
+		c = inside(c);		// the saved position may be outside by now
 		if (large)
 			fit();
 		BufferedImage[] face = large ? restore : enlarge;

@@ -371,9 +371,13 @@ public class Window extends Widget implements DTarget {
 		return inside(c, tlo, wsz);
 	}
 
-	/* For a position that was just loaded and a game window that has shrunk. Nothing is saved. */
+	private boolean wasVisible = false;		// at the last update
+
+	/* A window that opens is brought within reach. An open one stays where it is when the game window shrinks. */
 	public void update(long dt) {
-		c = inside(c);
+		if (visible && !wasVisible)
+			c = inside(c);
+		wasVisible = visible;
 		super.update(dt);
 	}
 
