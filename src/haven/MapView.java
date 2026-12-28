@@ -928,6 +928,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			Errand.cancel();
 			ui.firstOption.forget();
 		}
+		if (button == 3)
+			ui.autoStore.rightClick();
 		Coord c0 = c;
 		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
 		Gob hit = gobatpos(c);

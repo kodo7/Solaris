@@ -823,6 +823,14 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.mapWalk;
+	    (new CheckBox(new Coord(260, 345), tab, "Auto-Store Carried Objects") {
+		{ tooltip = "Left-clicks the first empty slot of a cart or the like that opens while you carry something."; }
+
+		public void changed(boolean val) {
+		    Config.autoStore = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.autoStore;
 	    (new CheckBox(new Coord(10, 370), tab, "Drink By Itself When Stamina Is Low") {
 		public void changed(boolean val) {
 		    Config.autoDrink = val;

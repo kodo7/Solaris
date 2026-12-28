@@ -52,6 +52,7 @@ public final class SettingsFile {
 		{ "repeatOption", "true", "Ctrl+Shift+Right-click an item and pick from its menu: the same is done to all of that kind in that window." },
 		{ "autoDrink", "false", "Drink water by itself when stamina is below 40% and your character stands still." },
 		{ "autoDropLeeches", "true", "Drop leeches on your character on the ground (the checkbox in the Equipment window)." },
+		{ "autoStore", "true", "Put a carried object into the first empty slot of a window that opens, such as a Cart's. After a click on a slot, not again until you right-click in the world." },
 		{ "objMouseHLight", "false", "Highlight the object under the mouse." },
 		{ "objectBlink", "false", "Highlight objects while holding Alt." },
 		{ "window_animations", "true", "Windows grow and fade in as they open, and shrink away as they close." },

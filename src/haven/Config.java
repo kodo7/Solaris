@@ -93,6 +93,7 @@ public class Config {
 	public static boolean mapWalk = true;
 	public static boolean autoDrink = false;
 	public static boolean autoDropLeeches = true;
+	public static boolean autoStore = true;	// a carried object goes into a window that opens (see AutoStore)
 	public static boolean autoMenu = false;
 	public static boolean showDamage = true;
 	public static boolean critterAuras = true;
@@ -482,6 +483,7 @@ public class Config {
 		hiddenMapIcons = hiddenIcons;
 		autoDrink = options.getProperty("autoDrink", "false").equals("true");
 		autoDropLeeches = options.getProperty("autoDropLeeches", "true").equals("true");
+		autoStore = options.getProperty("autoStore", "true").equals("true");
 		autoMenu = options.getProperty("autoMenu", "false").equals("true");
 		autoOptions = options.getProperty("autoOptions", "");
 		showDamage = options.getProperty("showDamage", "true").equals("true");
@@ -635,6 +637,7 @@ public class Config {
 		options.setProperty("hiddenMapIcons", hiddenIcons.toString());
 		options.setProperty("autoDrink", autoDrink ? "true" : "false");
 		options.setProperty("autoDropLeeches", autoDropLeeches ? "true" : "false");
+		options.setProperty("autoStore", autoStore ? "true" : "false");
 		options.setProperty("autoMenu", autoMenu ? "true" : "false");
 		options.setProperty("autoOptions", autoOptions);
 		options.setProperty("showDamage", showDamage ? "true" : "false");
