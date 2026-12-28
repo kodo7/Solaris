@@ -391,6 +391,8 @@ public class UI {
 				return (true);
 		}
 		for (Widget wdg = w.lchild; wdg != null; wdg = wdg.prev) {
+			if (!wdg.visible)
+				continue;
 			Coord cc = w.xlate(wdg.c, true);
 			if (c.isect(cc, wdg.sz)) {
 				if (dropthing(wdg, c.add(cc.inv()), thing))
