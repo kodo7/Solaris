@@ -42,8 +42,9 @@ public class Img extends Widget {
 		    } else {
 			tex = Resource.loadtex((String)args[0]);
 		    }
-		    Img ret = new Img(c, tex, parent);
-		    ret.textureName = (String)args[0];
+		    String name = (String)args[0];
+		    Img ret = name.contains("gfx/hud/prog/") ? new HourGlass(c, tex, parent) : new Img(c, tex, parent);
+		    ret.textureName = name;
 		    if(args.length > 2)
 			ret.hit = (Integer)args[2] != 0;
 		    return(ret);
