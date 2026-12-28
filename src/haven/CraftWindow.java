@@ -12,7 +12,9 @@ import java.util.List;
  * per UI, so each account has its own; its place and its tabs last until logout.
  */
 public class CraftWindow extends Window {
-	static final int MAXTABS = 12;
+	static final int MAXTABS = 14;
+	/** Wide enough for all the tabs. */
+	static final int TABS_W = MAXTABS * Inventory.invSqSizeSubOne.x + 1;
 	/** How long the window waits for the next recipe, or for its ingredients, before it gives up on them. */
 	static final long SWAP_MS = 500;
 	static final int TABS_H = 36;
@@ -29,7 +31,7 @@ public class CraftWindow extends Window {
 	private long since;
 
 	private CraftWindow(Widget parent) {
-		super(Coord.z, CONTENT.add(0, TABS_H), parent, "Crafting");
+		super(Coord.z, new Coord(Math.max(CONTENT.x, TABS_W), CONTENT.y + TABS_H), parent, "Crafting");
 		visible = false;
 		if (!restored())
 			c = parent.sz.sub(sz).div(new Coord(2, 3));
@@ -196,7 +198,7 @@ public class CraftWindow extends Window {
 		private final Coord cell = Inventory.invsq.sz();
 
 		Tabs() {
-			super(Coord.z, new Coord(CONTENT.x, TABS_H), CraftWindow.this);
+			super(Coord.z, new Coord(TABS_W, TABS_H), CraftWindow.this);
 		}
 
 		private Resource at(Coord c) {
