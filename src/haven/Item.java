@@ -330,7 +330,7 @@ public class Item extends Widget implements DTarget {
 		return(new TexI(sh));
 	}
 
-	private String lookupName() {
+	String lookupName() {
 		if (this.tooltip != null) {
 			int nl = this.tooltip.indexOf('\n');
 			return nl < 0 ? this.tooltip : this.tooltip.substring(0, nl);
