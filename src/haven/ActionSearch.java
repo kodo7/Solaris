@@ -80,8 +80,24 @@ public class ActionSearch {
             if (starts) return 2;
             if (inName) return 3;
             if (inAll) return 4;
-            return nname.replace(" ", "").contains(q.replace(" ", "")) ? 5 : -1;
+            String letters = q.replace(" ", "");
+            if (nname.replace(" ", "").contains(letters)) return 5;
+            // fuzzy: the letters in this order, best as the first letters of words ("ddd")
+            StringBuilder initials = new StringBuilder();
+            for (String w : nname.split(" ")) if (!w.isEmpty()) initials.append(w.charAt(0));
+            if (inOrder(letters, initials.toString())) return 6;
+            return inOrder(letters, nname) ? 7 : -1;
         }
+    }
+
+    /** Are all these letters in there, in this order? */
+    private static boolean inOrder(String letters, String s) {
+        int at = 0;
+        for (int i = 0; i < letters.length(); i++) {
+            at = s.indexOf(letters.charAt(i), at) + 1;
+            if (at == 0) return false;
+        }
+        return true;
     }
 
     /** Lower case, words separated by one space, "Ranger's" = "rangers". */
