@@ -28,7 +28,6 @@ package haven;
 
 import java.awt.Color;
 import java.awt.Font;
-import static java.lang.Math.PI;
 
 import addons.PathWalker;
 
@@ -36,10 +35,13 @@ public class FlowerMenu extends Widget {
 	public static Color pink = new Color(255, 0, 128);
 	public static IBox pbox;
 	public static Tex pbg = Resource.loadtex("gfx/hud/default/bgtex");
-	static Color ptc = Color.YELLOW;
+	static Color ptc = Color.WHITE;			// the text of all options but these three
+	static final Color ptcSteal = new Color(255, 50, 50), ptcInvite = new Color(0, 200, 50),
+			ptcMemorize = new Color(252, 186, 3);
 	static Text.Foundry ptf = new Text.Foundry(new Font("SansSerif",
 			Font.PLAIN, 12));
-	static int ph = 30, ppl = 8;
+	static int ph = 30;
+	private static final int off = 3;		// from the click to the top left corner of the options
 	Petal[] menuOptions;
 	Gob target;
 	Anim anim;
@@ -63,46 +65,36 @@ public class FlowerMenu extends Widget {
 
 	public class Petal extends Widget {
 		public String name;
-		public double ta, tr;
 		public int num;
-		Text text;
+		Tex text;
 		double a = 1;
 
-		public Petal(String name) {
+		public Petal(String name, int num) {
 			super(Coord.z, Coord.z, FlowerMenu.this);
 			this.name = name;
-			text = ptf.render(name, ptc);
+			this.num = num;
+			Color col = ptc;
+			if (name.equals("Steal")) col = ptcSteal;
+			else if (name.equals("Invite")) col = ptcInvite;
+			else if (name.equals("Memorize")) col = ptcMemorize;
+			// only what is drawn has the number: bots and auto-select go by the name
+			text = new TexI(Utils.outline2(ptf.render((num + 1) + ". " + name, col).img, Color.BLACK));
 			sz = new Coord(text.sz().x + 25, ph);
 		}
 
-		public void move(Coord c) {
-			this.c = c.add(sz.div(2).inv());
-		}
-
-		public void move(double a, double r) {
-			move(Coord.sc(a, r));
-		}
-
 		public void draw(GOut g) {
+			int alpha = (int) (255 * a);
 			if (Config.customTheme) {
-				// Set background color from Config
-				g.chcolor(Config.uiColor);  // Use the background color from Config
-				g.frect(Coord.z, sz);  // Draw filled rectangle with background color
-
-				g.chcolor();
-
-				// Optionally draw the box with custom color
-				pbox.draw(g, Coord.z, sz);
-
-				// Draw the text with transparency
-				g.chcolor(new Color(255, 255, 255, (int) (255 * a)));
-				g.image(text.tex(), sz.div(2).add(text.sz().div(2).inv()));
+				Color bg = Config.uiColor;
+				g.chcolor(bg.getRed(), bg.getGreen(), bg.getBlue(), (int) (bg.getAlpha() * a));
+				g.frect(Coord.z, sz);
+				g.chcolor(255, 255, 255, alpha);
 			} else {
-				g.chcolor(new Color(255, 255, 255, (int) (255 * a)));
+				g.chcolor(255, 255, 255, alpha);
 				g.image(pbg, new Coord(3, 3), new Coord(3, 3), sz.add(new Coord(-6, -6)));
-				pbox.draw(g, Coord.z, sz);
-				g.image(text.tex(), sz.div(2).add(text.sz().div(2).inv()));
 			}
+			pbox.draw(g, Coord.z, sz);
+			g.image(text, sz.div(2).add(text.sz().div(2).inv()));
 		}
 
 		public boolean mousedown(Coord c, int button) {
@@ -138,10 +130,8 @@ public class FlowerMenu extends Widget {
 
 	public class Opening extends Anim {
 		public void tick2() {
-			for (Petal p : menuOptions) {
-				p.move(p.ta + ((1 - s) * PI), p.tr * s);
+			for (Petal p : menuOptions)
 				p.a = s;
-			}
 		}
 	}
 
@@ -156,11 +146,8 @@ public class FlowerMenu extends Widget {
 		public void tick2() {
 			for (Petal p : menuOptions) {
 				if (p == chosen) {
-					if (s > 0.6) {
+					if (s > 0.6)
 						p.a = 1 - ((s - 0.6) / 0.4);
-					} else if (s < 0.3) {
-						p.move(p.ta, p.tr * (1 - (s / 0.3)));
-					}
 				} else {
 					if (s > 0.3)
 						p.a = 0;
@@ -177,10 +164,8 @@ public class FlowerMenu extends Widget {
 
 	public class Cancel extends Anim {
 		public void tick2() {
-			for (Petal p : menuOptions) {
-				p.move(p.ta + ((s) * PI), p.tr * (1 - s));
+			for (Petal p : menuOptions)
 				p.a = 1 - s;
-			}
 		}
 
 		public void end() {
@@ -188,31 +173,25 @@ public class FlowerMenu extends Widget {
 		}
 	}
 
-	private static void organize(Petal[] opts) {
-		int l = 1, p = 0, i = 0;
-		int lr = -1;
-		for (i = 0; i < opts.length; i++) {
-			if (lr == -1) {
-				lr = 75 + (50 * (l - 1));
-			}
-			opts[i].ta = (PI / 2) - (p * (2 * PI / (l * ppl)));
-			opts[i].tr = lr;
-			if (++p >= (ppl * l)) {
-				l++;
-				p = 0;
-				lr = -1;
-			}
+	/** One under the other, as wide as the widest, opening at the click but kept inside the game window. */
+	private void organize() {
+		int w = 0;
+		for (Petal p : menuOptions)
+			w = Math.max(w, p.sz.x);
+		for (Petal p : menuOptions) {
+			p.sz.x = w;
+			p.c = new Coord(off, off + p.num * ph);
 		}
+		Coord max = MainFrame.getInnerSize().sub(off + w, off + menuOptions.length * ph);
+		c = new Coord(Math.max(0, Math.min(c.x, max.x)), Math.max(0, Math.min(c.y, max.y)));	// not in place: c is ui.lcc
 	}
 
 	public FlowerMenu(Coord c, Widget parent, String... options) {
 		super(c, Coord.z, parent);
 		menuOptions = new Petal[options.length];
-		for (int i = 0; i < options.length; i++) {
-			menuOptions[i] = new Petal(options[i]);
-			menuOptions[i].num = i;
-		}
-		organize(menuOptions);
+		for (int i = 0; i < options.length; i++)
+			menuOptions[i] = new Petal(options[i], i);
+		organize();
 		quiet = Drink.choice(options);
 		if (quiet == -2) quiet = RepeatOption.choice(options);
 		if (quiet == -2) quiet = automatic(options);
@@ -334,7 +313,7 @@ public class FlowerMenu extends Widget {
 
 	public boolean type(char key, java.awt.event.KeyEvent ev) {
 		if ((key >= '0') && (key <= '9')) {
-			int opt = (key == '0') ? 10 : (key - '1');
+			int opt = (key == '0') ? 9 : (key - '1');
 			if (opt >= menuOptions.length)
 				return true;
 			wdgmsg("cl", opt);
