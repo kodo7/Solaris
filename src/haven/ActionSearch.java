@@ -229,7 +229,9 @@ public class ActionSearch {
         List<Action> all = new ArrayList<Action>(), shown = new ArrayList<Action>();
         String query = null;
         long read = 0;
-        int sel = 0, top = 0, pressed = -1;
+        int sel = 0, top = 0;
+        Action pressed = null;                  // the left button went down on it
+        boolean dragging = false;               // and has left its row since: it is on its way to a toolbar
         Tex none;
 
         Results(Coord c, Coord sz, SearchWindow wnd) {
@@ -291,8 +293,21 @@ public class ActionSearch {
             }
         }
 
+        /** The icon at the cursor, over everything else, as in the menu grid. */
+        private void drawDragged() {
+            Resource.Image img = pressed.res.layer(Resource.imgc);
+            if (img == null) return;
+            final Tex icon = img.tex();
+            ui.drawafter(new UI.AfterDraw() {
+                public void draw(GOut g) {
+                    g.image(icon, ui.mc.sub(icon.sz().div(2)));
+                }
+            });
+        }
+
         public void draw(GOut g) {
             refresh();
+            if (dragging && ui.grabbingmouse(this)) drawDragged();   // not while the closed window fades out
             g.chcolor(0, 0, 0, 140);
             g.frect(Coord.z, sz);
             g.chcolor();
@@ -334,26 +349,41 @@ public class ActionSearch {
             return i < shown.size() ? i : -1;
         }
 
+        /** Does the row at c show this action? */
+        private boolean on(Coord c, Action a) {
+            int i = row(c);
+            return i >= 0 && shown.get(i).res == a.res;
+        }
+
         public boolean mousedown(Coord c, int button) {
             wnd.raise();
             wnd.grab();
             if (button == 1) {
-                pressed = row(c);
-                if (pressed >= 0) sel = pressed;
+                int i = row(c);
+                pressed = (i < 0) ? null : shown.get(i);
+                dragging = false;
+                if (i >= 0) sel = i;
                 ui.grabmouse(this);
             }
             return true;
         }
 
+        public void mousemove(Coord c) {
+            if (pressed != null && !on(c, pressed)) dragging = true;
+        }
+
         public boolean mouseup(Coord c, int button) {
-            if (button != 1 || pressed == -1) {
-                ui.grabmouse(null);
-                return true;
-            }
-            int was = pressed;
-            pressed = -1;
+            if (button != 1) return true;       // another button does not end a drag
+            Action a = pressed;
+            boolean dragged = dragging;
+            pressed = null;
+            dragging = false;
             ui.grabmouse(null);
-            if (row(c) == was) run(was);
+            if (a == null) return true;
+            if (!dragged && on(c, a))
+                run(row(c));
+            else if (!ui.mc.isect(wnd.c, wnd.sz))       // a toolbar under this window is out of sight
+                ui.dropthing(ui.root, ui.mc, a.res);
             return true;
         }
 
