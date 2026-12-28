@@ -127,6 +127,7 @@ public class Charlist extends Widget {
     public static boolean choose_player(String name) {
     	Charlist instance = getInstance();
     	if (instance != null) {
+    		Account.here().charName = name;
     		Account.here().title(name);
     		instance.wdgmsg("play", name);
     		return true;
