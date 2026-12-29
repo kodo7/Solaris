@@ -445,7 +445,7 @@ public class Config {
 		uiColor = new Color(Integer.valueOf(rlist[0]), Integer.valueOf(rlist[1]), Integer.valueOf(rlist[2]), Integer.valueOf(rlist[3]));
 
 		zoom = options.getProperty("zoom", "true").equals("true");
-		smoothZoom = options.getProperty("smoothZoom", "true").equals("true");
+		smoothZoom = options.getProperty("smoothZoom", "false").equals("true");
 		noborders = options.getProperty("noborders", "false").equals("true");
 		new_chat = options.getProperty("new_chat", "false").equals("true");
 		use_smileys = options.getProperty("use_smileys", "true").equals("true");
