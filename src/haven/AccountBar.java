@@ -13,7 +13,7 @@ import java.util.Map;
 class AccountBar {
 	static final Coord FACE = new Coord(44, 44);
 	private static final int GAP = 6, DRAG_PX = 4;
-	private static final Coord HOME = new Coord(180, 10);		// beside the meters
+	static final Coord HOME = new Coord(180, 10);		// until it is dragged; the meters keep clear of it
 	private static final Color SELECTED = new Color(64, 255, 64);
 	private static final Text.Foundry FONT = new Text.Foundry(new Font("SansSerif", Font.PLAIN, 10));
 	private static final Map<String, Tex> names = new HashMap<String, Tex>();
@@ -29,7 +29,7 @@ class AccountBar {
 		return FACE.add(Window.wbox.bisz()).add(Avaview.unborder.mul(2).inv());
 	}
 
-	private static Coord size() {
+	static Coord size() {
 		int n = Account.list().size() + 1;
 		return new Coord(n * (box().x + GAP) - GAP, box().y);
 	}
