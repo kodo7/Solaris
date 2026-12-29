@@ -186,24 +186,36 @@ public class FlowerMenu extends Widget {
 		c = new Coord(Math.max(0, Math.min(c.x, max.x)), Math.max(0, Math.min(c.y, max.y)));	// not in place: c is ui.lcc
 	}
 
+	/**
+	 * False: a menu of the client's own, which only the player answers. Nothing is taken from it automatically, and
+	 * it is not ui.popupMenu, so scripts and errands do not take it for a menu of the game.
+	 */
+	protected boolean gameMenu() {
+		return true;
+	}
+
 	public FlowerMenu(Coord c, Widget parent, String... options) {
 		super(c, Coord.z, parent);
 		menuOptions = new Petal[options.length];
 		for (int i = 0; i < options.length; i++)
 			menuOptions[i] = new Petal(options[i], i);
 		organize();
-		quiet = Drink.choice(options);
-		if (quiet == -2) quiet = RepeatOption.choice(options);
-		if (quiet == -2) quiet = automatic(options);
-		if (quiet != -2) {
-			visible = false;
-			return;
+		if (gameMenu()) {
+			quiet = Drink.choice(options);
+			if (quiet == -2) quiet = RepeatOption.choice(options);
+			if (quiet == -2) quiet = automatic(options);
+			if (quiet != -2) {
+				visible = false;
+				return;
+			}
 		}
 		ui.grabmouse(this);
 		ui.grabkeys(this);
 		anim = new Opening();
-		gobpos(c);
-		ui.popupMenu = this; // sets after it ready
+		if (gameMenu()) {
+			gobpos(c);
+			ui.popupMenu = this; // sets after it ready
+		}
 	}
 
 	/** The option the player always wants (see Options, Controls), or -2. Bots choose for themselves. */

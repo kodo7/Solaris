@@ -123,6 +123,11 @@ public class Avaview extends Widget {
 		super.uimsg(msg, args);
 	}
 
+	/** False: our own portrait is not shown here, and moves out of the way. */
+	protected boolean showsOwn() {
+		return Config.showMyAvatar;
+	}
+
 	public void draw(GOut g) {
 		Tex at = null;
 		if (none) {
@@ -131,7 +136,7 @@ public class Avaview extends Widget {
 		} else {
 			Gob gob = ui.sess.glob.oc.getgob(avagob);
 			Avatar ava = null;
-			if (Config.showMyAvatar) {
+			if (showsOwn()) {
 				if (gob != null)
 					ava = gob.getattr(Avatar.class);
 				if (ava != null)
@@ -149,7 +154,7 @@ public class Avaview extends Widget {
 		int yo;
 		if (at == null) {
 			Gob gob = ui.sess.glob.oc.getgob(avagob);
-			if (!Config.showMyAvatar) {
+			if (!showsOwn()) {
 				if (UI.getInstance().mapview != null)
 					if (gob != null)
 						if (UI.getInstance().mapview.playergob == gob.id) {
@@ -166,7 +171,7 @@ public class Avaview extends Widget {
 			yo = 0;
 		} else {
 			Gob gob = ui.sess.glob.oc.getgob(avagob);
-			if (Config.showMyAvatar) {
+			if (showsOwn()) {
 				if (UI.getInstance().mapview != null)
 					if (gob != null)
 						if (UI.getInstance().mapview.playergob == gob.id) {
