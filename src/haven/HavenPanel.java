@@ -163,6 +163,9 @@ public class HavenPanel extends GLCanvas implements Runnable {
 			}
 
 			public void keyReleased(KeyEvent e) {
+				// or Windows goes to the window's menu, which takes the keyboard from the game
+				if ((e.getKeyCode() == KeyEvent.VK_ALT) || (e.getKeyCode() == KeyEvent.VK_F10))
+					e.consume();
 				checkfs();
 				synchronized (events) {
 					events.add(e);
