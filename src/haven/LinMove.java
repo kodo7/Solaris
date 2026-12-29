@@ -34,7 +34,7 @@ package haven;
  * the walk glides the last bit to the end (ending) instead of jumping there.
  */
 public class LinMove extends Moving {
-	private static volatile double rate = 1.0;		// how much longer than 60 ms the server takes for a step, learned
+	private static volatile double rate = 1.1;		// how much longer than 60 ms the server takes for a step, learned
 	private final long began = System.currentTimeMillis();
 	private long toldAt = began;
 	private double told = 0;
@@ -101,55 +101,37 @@ public class LinMove extends Moving {
 			toldAt = now;
 			told = at;
 		}
-		double r = l < 6 ? 0 : (now - began) / (at * 60);
-		if (r > 0.8 && r < 1.4) rate += (r - rate) * 0.3;	// else it was stopped halfway, or the network stalled
+		double r = l < 15 ? 0 : (now - began) / (at * 60);
+		if (r > 0.85 && r < 1.4) rate += (r - rate) * 0.4;	// else it was stopped halfway
 	}
 
 	public Coord getr() { // pathfinder: where it is heading
 		return gob.rc;
 	}
     
+	/*
+	 * The walk itself is back to how it was before the smooth walking (the user, 2026-12-29): that let
+	 * the client run ahead of the server, so a new click pulled them back a little each time. Again it
+	 * walks a little slow (0.9) and catches up at each report, never ahead of the server.
+	 */
 	public void ctick(int dt) {
-		if (c <= 0) { a = 1; done = ending; return; }
-		double da = dt / (c * 60.0 * (ending ? 0.5 : rate));	// (ending: the last bit at twice the pace)
-		a += da;
-		if (catchup > 0) {
-			double add = catchup * Math.min(1, dt / CATCH_MS);
-			a += add;
-			catchup -= add;
-			if (catchup < 1e-6) catchup = 0;
-		}
-		if (!ending)
-			a = Math.min(a, (toldStep + 0.5 + AHEAD) / c);	// no further ahead of the server than that
-		if (a >= 1) {
+		if (c <= 0) { a = 1; return; }
+		double da = ((double)dt / 1000) / (((double)c) * 0.06);
+		a += da * 0.9;
+		if (a > 1)
 			a = 1;
-			if (ending) done = true;
-		}
 	}
 	
 	public void setl(int l) {
 		tell(l);
 		toldStep = l;
-		double a = ((double)l + 0.5) / ((double)c);		// (it is somewhere in that step: the middle)
-		if (a > 1) a = 1;
-		if (a > this.a) {
-			if ((a - this.a) * c > JUMP_STEPS) {
-				this.a = a;					// far behind (a stall): there at once
-				catchup = 0;
-			} else {
-				catchup = a - this.a;				// a little behind: made up over CATCH_MS
-			}
-		} else {
-			catchup = 0;
-		}
+		double a = ((double)l) / ((double)c);
+		if (a > this.a)
+			this.a = a;
 	}
 
 	/** The server says the walk is done, at its end: walk the rest quickly rather than jump (OCache drops it then). */
 	void end(boolean atEnd) {
-		catchup = 0;
-		if (atEnd && (1 - a) * c <= JUMP_STEPS)
-			ending = true;
-		else
-			done = true;
+		done = true;		// (there at once, as before the smooth walking)
 	}
 }
