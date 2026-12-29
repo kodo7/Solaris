@@ -35,12 +35,14 @@ import addons.PathWalker;
 public class FlowerMenu extends Widget {
 	public static Color pink = new Color(255, 0, 128);
 	public static IBox pbox;
+	/** The original game's petal background (Custom Theme off), as in Ender. */
 	public static Tex pbg = Resource.loadtex("gfx/hud/default/bgtex");
 	static Color ptc = Color.YELLOW;
 	static Text.Foundry ptf = new Text.Foundry(new Font("SansSerif",
 			Font.PLAIN, 12));
 	static int ph = 30, ppl = 8;
 	Petal[] menuOptions;
+	/** The object this menu was opened on (for the pathfinder's Ctrl+pick). */
 	Gob target;
 	Anim anim;
 
@@ -81,7 +83,28 @@ public class FlowerMenu extends Widget {
 			move(Coord.sc(a, r));
 		}
 
+		Text ptext, pgold;
+		boolean hover;
+
+		public void mousemove(Coord c) {
+			hover = c.isect(Coord.z, sz);
+			super.mousemove(c);
+		}
+
 		public void draw(GOut g) {
+			if (Config.panelTheme) {		// flat and dark with a gold edge, light words (the user, 2026-12-29)
+				if (ptext == null) { ptext = ptf.render(name, ChatPanel.TEXT); pgold = ptf.render(name, ChatPanel.GOLD); }
+				int al = (int) (255 * a);
+				Window.themeBg(g, Coord.z, sz, a);			// (the theme's colour or texture, as every panel)
+				if (hover) { g.chcolor(255, 255, 255, (int) (30 * a)); g.frect(Coord.z, sz); }
+				if (hover) g.chcolor(225, 200, 100, al); else g.chcolor(150, 125, 70, (int) (220 * a));
+				g.rect(Coord.z, sz.add(1, 1));
+				g.chcolor(255, 255, 255, al);
+				Text t = hover ? pgold : ptext;
+				g.image(t.tex(), sz.div(2).add(t.sz().div(2).inv()));
+				g.chcolor();
+				return;
+			}
 			if (Config.customTheme) {
 				// Set background color from Config
 				g.chcolor(Config.uiColor);  // Use the background color from Config
@@ -96,6 +119,7 @@ public class FlowerMenu extends Widget {
 				g.chcolor(new Color(255, 255, 255, (int) (255 * a)));
 				g.image(text.tex(), sz.div(2).add(text.sz().div(2).inv()));
 			} else {
+				// The original game's look (as in Ender): the texture, fading in with the petal
 				g.chcolor(new Color(255, 255, 255, (int) (255 * a)));
 				g.image(pbg, new Coord(3, 3), new Coord(3, 3), sz.add(new Coord(-6, -6)));
 				pbox.draw(g, Coord.z, sz);
@@ -218,12 +242,17 @@ public class FlowerMenu extends Widget {
 		ui.popupMenu = this; // sets after it ready
 	}
 
+	/** Finds the object under the menu's spot (the pathfinder's Ctrl+pick walks to it). */
 	void gobpos(Coord c) {
 		if (ui.mainview == null) return;
 		c = new Coord((int) (c.x / ui.mainview.getScale()), (int) (c.y / ui.mainview.getScale()));
 		target = ui.mainview.gobatpos(c);
 	}
 
+	/**
+	 * Loontick's pathfinder: holding Ctrl while picking an option (with the Pathfinder
+	 * button OFF) walks to the object around obstacles, then picks it.
+	 */
 	boolean pathfind(int opt) {
 		if (ui.modflags() != 2 || Config.pathfinder || target == null || ui.mainview == null) return false;
 
@@ -289,7 +318,7 @@ public class FlowerMenu extends Widget {
 	@Override
 	public void unlink() {
 		super.unlink();
-		if (UI.instance.popupMenu == this) UI.instance.popupMenu = null;
+		if (UI.instance.popupMenu == this) UI.instance.popupMenu = null;   // an old menu fading out must not forget a newer one (the user, 2026-12-07)
 	}
 
 	public boolean type(char key, java.awt.event.KeyEvent ev) {

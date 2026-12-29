@@ -48,6 +48,11 @@ public class Resource implements Comparable<Resource>, Prioritized,
 	private static CacheSource prscache;
 	public static ThreadGroup loadergroup = null;
 	private static Map<String, Class<? extends Layer>> ltypes = new TreeMap<String, Class<? extends Layer>>();
+
+	/** A layer type of the client's own (Ambience's "ogg"). */
+	public static void addltype(String name, Class<? extends Layer> cl) {
+		ltypes.put(name, cl);
+	}
 	static Set<Resource> loadwaited = new HashSet<Resource>();
 	public static Class<Image> imgc = Image.class;
 	public static Class<Tile> tile = Tile.class;
@@ -395,6 +400,8 @@ public class Resource implements Comparable<Resource>, Prioritized,
 		}
 	}
 
+	// (No HTTP picture sources: Solaris downloads nothing, it talks only to our own server.)
+
 	private static class Loader implements Runnable {
 		private ResSource src;
 		private Loader next = null;
@@ -650,6 +657,8 @@ public class Resource implements Comparable<Resource>, Prioritized,
 		ltypes.put("tile", Tile.class);
 	}
 
+	/* The pictures whose box is stored in map units, as the server's copies keep it, rather than
+	 * as the official files do (read once from data/mapneg.conf inside game-res.jar). */
 	private static java.util.Set<String> mapNeg = null;
 	static synchronized java.util.Set<String> mapNeg() {
 		if (mapNeg == null) {
@@ -687,6 +696,8 @@ public class Resource implements Comparable<Resource>, Prioritized,
 			bs = cdec(buf, 8);
 			sz = cdec(buf, 12);
 			if (mapNeg().contains(Resource.this.name)) {
+				/* a picture copied from the server's res folder: its box is already in map
+				 * units (left, top, width, height), so it is used as it is (data/mapneg.conf) */
 			} else {
 				bc = MapView.s2m(bc);
 				bs = MapView.s2m(bs).add(bc.inv());

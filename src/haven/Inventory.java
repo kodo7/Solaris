@@ -63,6 +63,7 @@ public class Inventory extends Widget implements DTarget {
 		Coord sz = invSqSizeSubOne;
 		for (c.y = 0; c.y < isz.y; c.y++) {
 			for (c.x = 0; c.x < isz.x; c.x++) {
+				if (Config.panelTheme) Window.drawSlot(g, c.mul(sz), invSqSize); else
 				g.image(invsq, c.mul(sz));
 			}
 		}

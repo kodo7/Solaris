@@ -57,67 +57,17 @@ public class RootWidget extends ConsoleHost {
 			boolean ctrl = ev.isControlDown();
 			boolean alt = ev.isAltDown();
 			boolean shift = ev.isShiftDown();
+			String bind;
 			if (Config.profile && (key == '`')) {
 				new Profwnd(ui.slenhud, ui.mapview.prof, "MV prof");
-			} else if (code == KeyEvent.VK_ENTER) {
-				JSBotUtils.doClick(JSBotUtils.findNearestMapObject(110), 3, 0);
 			} else if (Config.profile && (key == '~')) {
 				new Profwnd(ui.slenhud, gprof, "Glob prof");
 			} else if (Config.profile && (key == '!')) {
 				new Profwnd(ui.slenhud, ui.mapview.mask.prof, "ILM prof");
-			} else if ((code == KeyEvent.VK_Y) && ctrl) {
-				Config.render_enable = !Config.render_enable;
-			} else if ((code == KeyEvent.VK_Z) && ctrl) {
-				Config.assign_to_tile = !Config.assign_to_tile;
-			} else if ((code == KeyEvent.VK_N) && ctrl) {
-				Config.nightvision = !Config.nightvision;
-			} else if ((code == KeyEvent.VK_X) && ctrl) {
-				Config.xray = !Config.xray;
-			} else if ((code == KeyEvent.VK_D) && ctrl) {
-				Config.showDebug = !Config.showDebug;
-			} else if ((code == KeyEvent.VK_H) && ctrl) {
-				Config.hide = !Config.hide;
-			} else if ((code == KeyEvent.VK_F) && ctrl) {
-				UI.instance.mapview.resetcam();
-			} else if ((code == KeyEvent.VK_Q) && alt) {
-				ui.speedget.setspeed(0, true);
-			} else if ((code == KeyEvent.VK_W) && alt) {
-				ui.speedget.setspeed(1, true);
-			} else if ((code == KeyEvent.VK_E) && alt) {
-				ui.speedget.setspeed(2, true);
-			} else if ((code == KeyEvent.VK_F12) && shift) {
-				Config.mgridDebug = !Config.mgridDebug;
-				System.out.println("Action debugging: "+Boolean.toString(Config.mgridDebug));
-			} else if ((code == KeyEvent.VK_F11) && ui.modshift) {
-				JSBotUtils.showDebugToConsole = !JSBotUtils.showDebugToConsole;
-				System.out.println("Debugging: "+Boolean.toString(JSBotUtils.showDebugToConsole));
-			} else if ((code == KeyEvent.VK_R) && alt) {
-				ui.speedget.setspeed(3, true);
-			} else if ((code == KeyEvent.VK_F9) && ui.modshift) {
-					KerriUtils.clearOL();
-			} else if ((code == KeyEvent.VK_M) && ctrl) {
-				ui.minimappanel.fbtn.click();
-			} else if ((code == KeyEvent.VK_L) && alt) {
-				JSBotUtils.logoutChar();
-			} else if ((code == KeyEvent.VK_A) && ctrl) {
-				Config.showMyAvatar = !Config.showMyAvatar;
-			} else if ((code == KeyEvent.VK_G) && ctrl) {
-				Config.grid = !Config.grid;
-			} else if ((code == KeyEvent.VK_G) && shift) {
-				Config.serverGrid = !Config.serverGrid;
-			} else if ((code == KeyEvent.VK_TAB) && ctrl) {
-				if (ui.fight != null)
-					ui.fight.cycleTarget();
-			} else if (((int) key == 2) & ctrl) {// CTRL-B have code of 02
-				BuddyWnd.instance.toggleShown();
-			} else if (((int) key == 20) & ctrl) {// CTRL-T have code of 20
-				if (UI.instance.wnd_char != null) {
-					UI.instance.wnd_char.toggle();
-				}
+			} else if ((bind = KeyBinds.match(ev)) != null) {	// the shortcuts the player may change: Options > Controls (KeyBinds; the user, 2026-12-29)
+				shortcut(bind);
 			} else if (code == KeyEvent.VK_HOME) {
 				ui.mapview.resetcam();
-			} else if (code == KeyEvent.VK_END) {
-				screenshot = true;
 			} else if (key == ':') {
 				entercmd();
 			} else if (key != 0) {
@@ -125,6 +75,50 @@ public class RootWidget extends ConsoleHost {
 			}
 		}
 		return (true);
+	}
+
+	/** The server's messages to the whole screen: "rain", 1 raining or 0 not (the server's weather: Rain; the user, 2026-12-29). */
+	public void uimsg(String msg, Object... args) {
+		if (msg == "rain" || "rain".equals(msg)) {
+			Rain.server = (args.length > 0) && (args[0] instanceof Integer) && ((Integer) args[0]) != 0;
+		} else {
+			super.uimsg(msg, args);
+		}
+	}
+
+	/** What one of the changeable shortcuts does (KeyBinds; their keys are the player's to choose). */
+	private void shortcut(String name) {
+		if (name.equals("nearest")) JSBotUtils.doClick(JSBotUtils.findNearestMapObject(110), 3, 0);
+		else if (name.equals("render")) Config.render_enable = !Config.render_enable;
+		else if (name.equals("tilecenter")) Config.assign_to_tile = !Config.assign_to_tile;
+		else if (name.equals("nightvision")) Config.nightvision = !Config.nightvision;
+		else if (name.equals("xray")) Config.xray = !Config.xray;
+		else if (name.equals("debug")) Config.showDebug = !Config.showDebug;
+		else if (name.equals("hide")) {
+			Config.hide = !Config.hide;
+			Config.saveOptions();		// (remembered for next time: off by default, the user 2026-12-28)
+		} else if (name.equals("search")) ActionSearch.toggle(ui);	// Search: craft and build by name (the user, 2026-12-28)
+		else if (name.equals("recenter")) UI.instance.mapview.resetcam();
+		else if (name.equals("crawl")) ui.speedget.setspeed(0, true);
+		else if (name.equals("walk")) ui.speedget.setspeed(1, true);
+		else if (name.equals("run")) ui.speedget.setspeed(2, true);
+		else if (name.equals("sprint")) ui.speedget.setspeed(3, true);
+		else if (name.equals("menudebug")) {
+			Config.mgridDebug = !Config.mgridDebug;
+			System.out.println("Action debugging: "+Boolean.toString(Config.mgridDebug));
+		} else if (name.equals("botdebug")) {
+			JSBotUtils.showDebugToConsole = !JSBotUtils.showDebugToConsole;
+			System.out.println("Debugging: "+Boolean.toString(JSBotUtils.showDebugToConsole));
+		} else if (name.equals("botignore")) KerriUtils.clearOL();
+		else if (name.equals("minimap")) ui.minimappanel.fbtn.click();
+		else if (name.equals("logout")) JSBotUtils.logoutChar();
+		else if (name.equals("avatar")) Config.showMyAvatar = !Config.showMyAvatar;
+		else if (name.equals("grid")) Config.grid = !Config.grid;
+		else if (name.equals("servergrid")) Config.serverGrid = !Config.serverGrid;
+		else if (name.equals("nextenemy")) { if (ui.fight != null) ui.fight.cycleTarget(); }	// (the next enemy in a fight, the user 2026-12-26; never the inventory)
+		else if (name.equals("kin")) BuddyWnd.instance.toggleShown();	// (through show/hide: it animates)
+		else if (name.equals("charsheet")) { if (UI.instance.wnd_char != null) UI.instance.wnd_char.toggle(); }
+		else if (name.equals("screenshot")) screenshot = true;
 	}
 
 	public void draw(GOut g) {

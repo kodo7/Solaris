@@ -266,6 +266,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		synchronized (ui) {
 			ui.update(dt);
 		}
+		Ambience.tick(ui);			// (outdoor ambience and songs: the user, 2026-12-28)
 		gl.glMatrixMode(GL.GL_PROJECTION);
 		gl.glLoadIdentity();
 		gl.glOrtho(0, getWidth(), 0, getHeight(), -1, 1);
@@ -286,7 +287,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		if (curf != null)
 			curf.tick("draw");
 
-		if (Config.showDebug) {
+		if (Config.showDebug) {	// Ctrl+D (Loontick)
 			g.atext("FPS: " + fps, new Coord(10, 545), 0, 1);
 		}
 
@@ -309,11 +310,22 @@ public class HavenPanel extends GLCanvas implements Runnable {
 				pos.x = 0;
 			if (pos.y < 0)
 				pos.y = 0;
+			if (Config.panelTheme) {		// a dark panel box with a gold border (the user, 2026-12-29)
+				if (pos.x < 6) pos.x = 6;
+				if (pos.y < 6) pos.y = 6;
+				g.chcolor(0, 0, 0, 90);
+				g.frect(pos.add(-3, -2), sz.add(12, 12));
+				Window.themeBg(g, pos.add(-6, -6), sz.add(12, 12));	// (the theme's colour or texture)
+				g.chcolor(ChatPanel.BORDER);
+				g.rect(pos.add(-6, -6), sz.add(13, 13));
+				g.chcolor();
+			} else {
 			g.chcolor(244, 247, 21, 192);
 			g.rect(pos.add(-3, -3), sz.add(6, 6));
 			g.chcolor(35, 35, 35, 192);
 			g.frect(pos.add(-2, -2), sz.add(4, 4));
 			g.chcolor();
+			}
 			g.image(tt, pos);
 		}
 		Resource curs = ui.root.getcurs(mousepos);
@@ -386,14 +398,29 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		}
 	}
 
+	/** Windows only times waits to about 16 ms, unless a thread is in a sleep of an odd length (nightdawg: steady frames). */
+	private static void finetimer() {
+		Thread t = new Thread("Timer resolution") {
+			public void run() {
+				try {
+					Thread.sleep(Integer.MAX_VALUE);
+				} catch (InterruptedException e) {
+				}
+			}
+		};
+		t.setDaemon(true);
+		t.start();
+	}
+
 	public void run() {
 		try {
-			long now, fthen, then;
+			long now, fthen;
+			long due = System.nanoTime();	// when the next frame should start (nightdawg's pacing)
 			int frames = 0;
 			fthen = System.currentTimeMillis();
+			finetimer();
 			while (true) {
-				then = System.currentTimeMillis();
-				fd = 1000 / (background() ? Config.BG_FPS : Config.FPS);
+				fd = 1000 / (background() ? Config.BG_FPS : Config.FPS);	// (the default frame rate; slower in the background)
 				if (Config.profile)
 					curf = prof.new Frame();
 				synchronized (ui) {
@@ -407,16 +434,24 @@ public class HavenPanel extends GLCanvas implements Runnable {
 				if (curf != null)
 					curf.tick("aux");
 				frames++;
-				now = System.currentTimeMillis();
-				if (now - then < fd) {
-					synchronized (events) {
-						events.wait(fd - (now - then));
+				{
+					long period = 1000000000L / (background() ? Config.BG_FPS : Config.FPS), time = System.nanoTime();
+					// Counted from when this frame was due, so that late wake-ups even out. After a slow
+					// frame, or one that input brought forward, it starts over. (nightdawg)
+					long left = Math.max(0, Math.min(due + period - time, period));
+					due = time + left;
+					long ms = (left + 500000) / 1000000;
+					if (ms > 0) {
+						synchronized (events) {
+							events.wait(ms);
+						}
 					}
 				}
+				now = System.currentTimeMillis();
 				if (curf != null)
 					curf.tick("wait");
 				if (now - fthen > 1000) {
-					fps = frames;
+					fps = Math.round(frames * 1000.0 / (now - fthen));
 					frames = 0;
 					dth = texhit;
 					dtm = texmiss;
@@ -432,6 +467,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 		}
 	}
 
+	/** True if the game's window is not the one in use (minimized, or another window focused): it draws slower then. */
 	private boolean background() {
 		java.awt.Window w = javax.swing.SwingUtilities.getWindowAncestor(this);
 		if (w == null) return false;

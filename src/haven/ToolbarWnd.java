@@ -14,6 +14,8 @@ import java.util.Properties;
 
 public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	public final static Tex bg = Resource.loadtex("gfx/hud/invsq");
+	/* Each toolbar has its own PAGES pages, shared with no other toolbar, one after another with + and -
+	 * (the user, 2026-12-05: 14 each): BeltPages has the numbering, the keys, and the moving of old files. */
 	public static final int PAGES = BeltPages.PAGES;
 	private static final int BELTS_NUM = BeltPages.TOTAL;
 	private static final BufferedImage ilockc = Resource
@@ -30,11 +32,13 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	private static final Properties beltsConfig = new Properties();
 	private Coord gsz, off, beltNumC;
 	Slot pressed, dragging, layout[];
+	/** Where a slot was pressed, and how far the mouse must move from there to drag it. */
 	private Coord pressc;
 	private static final int DRAG_PX = 4;
 	private IButton lockbtn, flipbtn, minus, plus;
 	public boolean flipped = false, locked = false;
 	public int belt, key;
+	/** This toolbar's first page (its pages are base to base + PAGES - 1). */
 	private int base;
 	private Tex[] nums;
 	private static Tex[] beltNums;
@@ -45,7 +49,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 	static {
 		/* Text rendering is slow, so pre-cache the belt numbers. */
-		beltNums = new Tex[PAGES];
+		beltNums = new Tex[PAGES];	// (each toolbar shows its own page number, 1 to PAGES)
 		for (int i = 0; i < PAGES; i++) {
 			beltNums[i] = new TexI(Utils.outline2(
 					Text.render(Integer.toString(i + 1)).img, Color.BLACK, true));
@@ -159,7 +163,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			} else if (key == KeyEvent.VK_NUMPAD0) {
 				slot = "N" + numpadIcons(i);
 			} else {
-				slot = keypadString(i);
+				slot = keypadString(i);	// (Loontick's 4th toolbar: Q W E R T Y U I O P)
 			}
 			nums[i] = new TexI(Utils.outline2(Text.render(slot).img,
 					Color.BLACK, true));
@@ -176,7 +180,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 	public static void loadBelts() {
 		beltsConfig.clear();
-		java.io.File configFileName = ClientFiles.belts(Config.currentCharName);
+		java.io.File configFileName = ClientFiles.belts(Config.currentCharName);   // data/belts/<character>.conf
 		try {
 			synchronized (beltsConfig) {
 				beltsConfig.load(new FileInputStream(configFileName));
@@ -187,6 +191,8 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		movePages();
 	}
 
+	/* A file from an older client (13 pages a toolbar, or toolbars sharing pages) is moved to this
+	 * numbering once, and saved. */
 	private static void movePages() {
 		boolean changed;
 		synchronized (beltsConfig) {
@@ -205,7 +211,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 				String icon = beltsConfig.getProperty("belt_" + belt + "_"
 						+ slot, "");
 				if (icon.length() > 0) {
-					layout[slot] = new Slot(icon, belt, slot);
+					layout[slot] = new Slot(icon, belt, slot);	// (Resource.load never gave null; it only made a dud resource for "@n" and menu buttons)
 				} else {
 					layout[slot] = null;
 				}
@@ -215,7 +221,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 	public static void saveBelts() {
 		synchronized (beltsConfig) {
-			java.io.File configFileName = ClientFiles.belts(Config.currentCharName);
+			java.io.File configFileName = ClientFiles.belts(Config.currentCharName);   // data/belts/<character>.conf
 			try {
 				beltsConfig.store(new FileOutputStream(configFileName),
 						"Belts actions for " + Config.currentCharName);
@@ -243,6 +249,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		for (int y = 0; y < gsz.y; y++) {
 			for (int x = 0; x < gsz.x; x++) {
 				Coord p = getcoord(x, y);
+				if (Config.panelTheme) Window.drawSlot(g, p, bg.sz()); else
 				g.image(bg, p);
 				int slot = x + y;
 				if (key == KeyEvent.VK_0)
@@ -404,6 +411,8 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		Slot h = bhit(c);
 		if (button == 1) {
 			if (dragging != null) {
+				/* An item (a flask) is moved as itself, so it still drinks from the new slot; dropped on
+				 * no toolbar, it is taken off and the server forgets it. */
 				boolean placed = ui.dropthing(ui.root, ui.mc, dragging.isitem ? (Object) dragging : dragging.getres());
 				if (!placed && dragging.isitem)
 					ui.slenhud.wdgmsg("belt", dragging.slot, 3, ui.modflags());
@@ -435,11 +444,14 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	public void mousemove(Coord c) {
 		if(locked)
 			return;
+		/* A drag only once the mouse has really moved: a click that wobbled a pixel used to take a
+		 * flask's slot off the server and leave only its picture behind, which did nothing when
+		 * pressed (the user, 2026-12-04). */
 		if ((!locked) && (dragging == null) && (pressed != null) && (pressc != null) && (c.dist(pressc) > DRAG_PX)) {
 			dragging = pressed;
 			int slot = index(pressc);
 			if (slot >= 0) {
-				layout[slot] = null;
+				layout[slot] = null;			// off this toolbar; an item's server slot is only freed if it is dropped nowhere (mouseup)
 				setBeltSlot(slot, "");
 			}
 			pressed = null;
@@ -555,17 +567,17 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			if (alt && key == KeyEvent.VK_F1) {
 				slot = code - KeyEvent.VK_0;
 				if ((slot > 0) && (slot <= 5)) {
-					loadBelt(BeltPages.pick(base, slot));
+					loadBelt(BeltPages.pick(base, slot));	// Alt+1-5: the F-key bar's page 1-5
 					return true;
 				}
 			} else if (ctrl && key == KeyEvent.VK_0) {
 				slot = code - KeyEvent.VK_0;
 				if ((slot > 0) && (slot <= 5)) {
-					loadBelt(BeltPages.pick(base, slot));
+					loadBelt(BeltPages.pick(base, slot));	// Ctrl+1-5: the 1-0 bar's page 1-5
 					return true;
 				}
-			} else if (!alt && !ctrl && !(shft && key == KeyEvent.VK_F1)
-					&& (slot = BeltPages.slotForKey(key, code, layout.length)) >= 0) {
+			} else if (!alt && !ctrl && !(shft && key == KeyEvent.VK_F1)	// (the F-key bar leaves Shift+F9/F11/F12 to their own jobs: the user)
+					&& (slot = BeltPages.slotForKey(key, code, layout.length)) >= 0) {	// (Q W E R T Y U I O P as labelled: the user)
 				Slot h = layout[slot];
 				if (h != null)
 					h.use();
@@ -666,6 +678,10 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			}
 		}
 
+		/* A button of the client's own menu (the script menu's scripts, Kin, Inventory ...): it is no
+		 * file, only an entry in CustomMenu.pagina_cache, made once the menu is built (the scripts
+		 * after login). Looked up there each time, so it comes back after a restart or a page change
+		 * (the user, 2026-12-05). */
 		private boolean custom() {
 			return action.startsWith(union.CustomMenu.menu_prefix);
 		}

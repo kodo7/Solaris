@@ -64,9 +64,11 @@ public class MenuGrid extends Window {
 	static final BufferedImage grip = Resource.loadimg("gfx/hud/gripbr");
 	static final Coord gzsz = new Coord(16, 17);
 	boolean rsm = false;
+	/** Loontick's pathfinder: the action tool just picked (Dig, Mine, Carry...), so the next click walks there first. */
 	public String[] pathfindAction = null;
 	static final Set<String> originalMenuOptions = new HashSet<String>(Arrays.asList("paginae/act", "paginae/atk", "paginae/blk", "paginae/build", "paginae/craft", "paginae/gov", "paginae/pray"));
 
+	/** Whether a menu entry is one of the game's own (not Solaris's extra buttons): Loontick's jGetMenuOptions etc. */
 	public static boolean isMenuOptionOriginal(String name) {
 		if (name == null) {
 			return false;
@@ -147,10 +149,12 @@ public class MenuGrid extends Window {
 		oldSize = this.sz;
 		recalcSize(this.sz);
 		fbtn.c.x = this.sz.x - 38;
+		// the size you last left it at (windows.conf), or 183 x 152 the first time
 		setSize(Config.window_props.containsKey("menugrid_sz") ? this.sz : new Coord(183, 152));
 		if(Config.toggleCA)
 			JSBotUtils.sendAction("crime");
-			digitbar = new ToolbarWnd(new Coord(0, 300), ui.root, "toolbar1");
+		/* Load Toolbars: Loontick's four, fixed (digits, F-keys, numpad, Q to P) */
+			digitbar = new ToolbarWnd(new Coord(0, 300), ui.root, "toolbar1");	// (pages: BeltPages.base(0 to 3), 14 each, none shared)
 			functionbar = new ToolbarWnd(new Coord(50, 300), ui.root, "toolbar2", BeltPages.base(1), KeyEvent.VK_F1, 12, new Coord(4, 10));
 			numpadbar = new ToolbarWnd(new Coord(100, 300), ui.root, "toolbar3", BeltPages.base(2), KeyEvent.VK_NUMPAD0, 10, new Coord(5, 10));
 			qwertypadbar = new ToolbarWnd(new Coord(150,300), ui.root, "toolbar4", BeltPages.base(3), KeyEvent.VK_Q);
@@ -219,11 +223,12 @@ public class MenuGrid extends Window {
 			for (int x = 0; x < gsz.x; x++) {
 				Coord p = bgsz.mul(new Coord(x, y));
 				p = p.add(15, 15);
+				if (Config.panelTheme) Window.drawSlot(g, p, bg.sz()); else
 				g.image(bg, p);
 				Resource btn = layout[x][y];
 				if (btn != null) {
 					Resource.Image bimg = btn.layer(Resource.imgc);
-					if (bimg == null) continue;
+					if (bimg == null) continue;   // its picture not there (yet): skip it rather than crash
 					Tex btex = bimg.tex();
 					g.image(btex, p.add(1, 1));
 					if (btn == pressed) {
@@ -386,6 +391,7 @@ public class MenuGrid extends Window {
 						}
 					}
 				}
+				// Shift+F12 (Loontick): print each menu action to the console
 				if(Config.mgridDebug) {
 					String[] ss = r.layer(Resource.action).ad;
 					String st = "";
@@ -399,6 +405,7 @@ public class MenuGrid extends Window {
 		}
 	}
 
+	/** Remembers an action tool the pathfinder walks to (see pfActList). */
 	void pathfinderActionList(String[] ad) {
 		if (ad.length > 0 && pfActList.contains(ad[0]))
 			pathfindAction = ad;

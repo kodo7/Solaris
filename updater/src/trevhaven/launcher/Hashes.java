@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 
+/** SHA-256 fingerprints, and small file helpers. */
 public final class Hashes {
     private Hashes() { }
 
@@ -22,6 +23,7 @@ public final class Hashes {
     public static String sha256(String text) { return hex(digest().digest(text.getBytes(StandardCharsets.UTF_8))); }
     public static String sha256Bytes(byte[] b) { return hex(digest().digest(b)); }
 
+    /** A file's fingerprint (lower-case hex). */
     public static String sha256(File f) throws IOException {
         MessageDigest d = digest();
         InputStream in = new FileInputStream(f);
@@ -38,6 +40,7 @@ public final class Hashes {
         try { return readAll(in, Integer.MAX_VALUE); } finally { in.close(); }
     }
 
+    /** Everything from a stream, refusing more than 'most' bytes. */
     public static byte[] readAll(InputStream in, int most) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] buf = new byte[1 << 14];
@@ -49,6 +52,7 @@ public final class Hashes {
         return out.toByteArray();
     }
 
+    /** Writes a file whole: into a side file first, then put in its place, so it is never left half written. */
     public static void writeWhole(File f, byte[] data) throws IOException {
         File dir = f.getAbsoluteFile().getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("could not make the folder " + dir);

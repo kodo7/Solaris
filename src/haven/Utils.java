@@ -157,6 +157,12 @@ public class Utils {
 				RenderingHints.VALUE_ANTIALIAS_ON);
 	}
 
+	/*
+	 * Small settings the client remembers (the camera, the kin list's order, music on/off ...). They
+	 * used to be kept in the Windows registry; now they are in settings.ini (SettingsFile), and the
+	 * last login (user name, saved password, login token) in data/login.conf (ClientFiles). Old
+	 * registry values are merged in on the first start.
+	 */
 	static synchronized String getpref(String prefname, String def) {
 		if (ClientFiles.isLoginKey(prefname))
 			return (ClientFiles.login().getProperty(prefname, def));

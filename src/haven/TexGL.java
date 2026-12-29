@@ -38,6 +38,16 @@ public abstract class TexGL extends Tex {
 	protected Coord tdim;
 	protected static Map<GL, Collection<Integer>> disposed = new HashMap<GL, Collection<Integer>>();
 	public static boolean disableall = false;
+	/*
+	 * A tree in the wind (MapView.bend): drawn in bands BAND pixels tall, each moved sideways by
+	 * bendPx times the square of how far up it is (BEND_H: a big tree's height), its foot (bendFoot,
+	 * in the same pixels as the drawing) still, smoothly (linear filtering while it is drawn: the
+	 * picture moves by fractions of a pixel). Only on the drawing thread.
+	 */
+	static boolean bendOn = false;
+	static double bendPx = 0, bendFoot = 0, bendH = 150, bendJit = 0.25, bendRef = 150;
+	static final int BAND = 3;
+	static final double BEND_H = 150;
 
 	public TexGL(Coord sz) {
 		super(sz);
@@ -87,7 +97,9 @@ public abstract class TexGL extends Tex {
 			g.texsel(id);
 		}
 		Color amb = blend(g, setenv(gl));
-		if (!disableall) {
+		if (!disableall && bendOn) {
+			renderBent(gl, amb, c, ul, br, sz);
+		} else if (!disableall) {
 			gl.glBegin(GL.GL_QUADS);
 			float l = ((float) ul.x) / ((float) tdim.x);
 			float t = ((float) ul.y) / ((float) tdim.y);
@@ -108,6 +120,43 @@ public abstract class TexGL extends Tex {
 			gl.glEnd();
 			checkerr(gl);
 		}
+	}
+
+	/** The texture drawn in bands, bent (bendOn): see bendPx. */
+	private void renderBent(GL gl, Color amb, Coord c, Coord ul, Coord br, Coord sz) {
+		gl.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_LINEAR);
+		gl.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_LINEAR);
+		float l = ((float) ul.x) / ((float) tdim.x);
+		float t = ((float) ul.y) / ((float) tdim.y);
+		float r = ((float) br.x) / ((float) tdim.x);
+		float b = ((float) br.y) / ((float) tdim.y);
+		gl.glColor4f(amb.getRed() / 255.0f, amb.getGreen() / 255.0f, amb.getBlue() / 255.0f, amb.getAlpha() / 255.0f);
+		/*
+		 * How tall it is: from its foot to the top of this picture, so the top of any tree moves
+		 * bendPx, a tall pine no more than a small birch (it was 4.5 px at the top of a pine). And
+		 * each band a quarter pixel to one side or the other in turn (bendJit): at a zoom of 1 the
+		 * whole picture otherwise went sharp and soft together as it moved by fractions of a pixel,
+		 * and tall pines flashed (the user, 2026-12-28); in turn, the bands even it out.
+		 */
+		double h = Math.max(bendFoot - c.y, bendH);
+		double amp = bendPx * Math.sqrt(Math.min(1, h / bendRef));	// (a short tree a little less than a tall one)
+		gl.glBegin(GL.GL_QUADS);
+		for (int y = 0, i = 0; y < sz.y; y += BAND, i++) {
+			int y2 = Math.min(sz.y, y + BAND);
+			double jit = ((i & 1) == 0) ? -bendJit : bendJit;
+			double sy1 = c.y + y, sy2 = c.y + y2;
+			double k1 = Math.min(1, Math.max(0, bendFoot - sy1) / h), k2 = Math.min(1, Math.max(0, bendFoot - sy2) / h);
+			double dx1 = amp * k1 * k1 + jit, dx2 = amp * k2 * k2 + jit;
+			float v1 = t + (b - t) * y / (float) sz.y, v2 = t + (b - t) * y2 / (float) sz.y;
+			gl.glTexCoord2f(l, v1); gl.glVertex2d(c.x + dx1, sy1);
+			gl.glTexCoord2f(r, v1); gl.glVertex2d(c.x + sz.x + dx1, sy1);
+			gl.glTexCoord2f(r, v2); gl.glVertex2d(c.x + sz.x + dx2, sy2);
+			gl.glTexCoord2f(l, v2); gl.glVertex2d(c.x + dx2, sy2);
+		}
+		gl.glEnd();
+		gl.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MIN_FILTER, GL.GL_NEAREST);
+		gl.glTexParameteri(GL.GL_TEXTURE_2D, GL.GL_TEXTURE_MAG_FILTER, GL.GL_NEAREST);
+		checkerr(gl);
 	}
 
 	private static void dispose(GL gl, int id) {

@@ -31,8 +31,12 @@ import java.util.*;
 import java.io.*;
 
 public class Session {
+	/** The tune from the server playing now (null: none), so unticking its box in Options > Audio stops it at once. */
 	public static volatile String nowPlaying;
+	/** The tune the server last asked for (null: none), wanted in Options or not: where the player is, for Ambience (indoors, below ground). */
+	public static volatile String serverMusic;
 
+	/** A music box was unticked: the tune playing now stops if it is that one. */
 	public static void stopUnwantedMusic() {
 		String now = nowPlaying;
 		if (now != null && !Config.musicWanted(now)) {
@@ -160,6 +164,7 @@ public class Session {
 		}
 	}
 
+
 	private class RWorker extends HackThread {
 		boolean alive;
 
@@ -173,7 +178,7 @@ public class Session {
 				for (ListIterator<Message> i = pending.listIterator(); i
 						.hasNext();) {
 					Message msg = i.next();
-					if (((seq - msg.seq) & 0xffff) < 0x8000)
+					if (((seq - msg.seq) & 0xffff) < 0x8000)   /* (acked: at or before seq, the numbers starting again at 0 after 65535) */
 						i.remove();
 				}
 			}
@@ -357,11 +362,12 @@ public class Session {
 				String resnm = msg.string();
 				int resver = msg.uint16();
 				boolean loop = !msg.eom() && (msg.uint8() != 0);
+				serverMusic = resnm.equals("") ? null : resnm;
 				if (Music.enabled) {
 					if (resnm.equals("")) {
 						Music.play(null, false);
 						nowPlaying = null;
-					} else if (Config.musicWanted(resnm)) {
+					} else if (Config.musicWanted(resnm)) {    // (Options > Audio: House, Fishing, Cave Music)
 						Music.play(Resource.load(resnm, resver), loop);
 						nowPlaying = resnm;
 					}
@@ -393,6 +399,10 @@ public class Session {
 					Session.this.notifyAll();
 				}
 			} else if (((seq - rseq) & 0xffff) < 0x8000) {
+				/* A little ahead: kept until its turn. The numbers count to 65535 and start again at 0,
+				 * so "ahead" and "old" are worked out with that in mind; an old copy (a resend of one
+				 * already handled) is thrown away, never kept to be played in place of a later message
+				 * with the same number (Hain91, 2026-12-12: items left on screen that were gone). */
 				waiting.put(seq, msg);
 			}
 		}
@@ -517,7 +527,7 @@ public class Session {
 							msg.adduint16(PVER);
 							msg.addstring(username);
 							msg.addbytes(cookie);
-							msg.adduint16(Config.CLIENT_VERSION);
+							msg.adduint16(Config.CLIENT_VERSION);   // (hnhserver: turns away clients older than its min_client_version)
 							sendmsg(msg);
 							last = now;
 						}

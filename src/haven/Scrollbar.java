@@ -41,6 +41,21 @@ public class Scrollbar extends Widget {
     }
     
     public void draw(GOut g) {
+	if(Window.panel(this)) {			// a thin track and a flat knob, as the chat panel's parts (the user, 2026-12-29)
+	    if(max > min) {
+		int cx = sz.x / 2;
+		g.chcolor(ChatPanel.BORDER);
+		g.frect(new Coord(cx - 1, 0), new Coord(2, sz.y));
+		double a = (double)val / (double)(max - min);
+		int kh = sflarp.sz().y, fy = (int)((sz.y - kh) * a);
+		g.chcolor(70, 66, 56, 230);
+		g.frect(new Coord(1, fy), new Coord(sz.x - 2, kh));
+		g.chcolor(ChatPanel.GOLD);
+		g.rect(new Coord(1, fy), new Coord(sz.x - 1, kh + 1));
+		g.chcolor();
+	    }
+	    return;
+	}
 	if(max > min) {
 	    int cx = (sflarp.sz().x / 2) - (schain.sz().x / 2);
 	    for(int y = 0; y < sz.y; y += schain.sz().y - 1)

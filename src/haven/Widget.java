@@ -30,6 +30,7 @@ import java.util.*;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 
+
 public class Widget {
 	public UI ui;
 	public Coord c, sz, hsz;
@@ -309,10 +310,16 @@ public class Widget {
 		}
 	}
 
+	/* How far it has appeared, 0 to 1 (1: fully there; a window opening is less: Window). */
 	protected double appear() {
 		return (1);
 	}
 
+	/*
+	 * Draws a widget part way through appearing: faded and shrunk towards its middle, 'a' of the
+	 * way to full (0: nothing, 1: as usual). Window animations, as in the Hurricane client (the
+	 * user, 2026-11-27).
+	 */
 	public static void drawGrowing(Widget w, GOut g, double a) {
 		if (a <= 0)
 			return;

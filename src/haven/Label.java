@@ -85,5 +85,9 @@ public class Label extends Widget {
     public void uimsg(String msg, Object... args) {
 	if(msg == "set")
 	    settext((String)args[0]);
+	else if(msg == "head")		// a heading (the server's Developer Tools: gold, as the chat panel's)
+	    setcolor(ChatPanel.GOLD);
+	else if(msg == "dim")		// a hint
+	    setcolor(new Color(175, 170, 155));
     }
 }

@@ -8,10 +8,20 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
+/**
+ * The TrevHaven launcher (the user, 2026-12-13): players start it (Launcher.bat) instead of
+ * run.bat. It brings the client up to date from the VPS (Updater), then starts it.
+ *
+ * Always updates before play. If the update cannot be done, the client is left exactly as it
+ * was and the player is told why: Try again, Play without updating, or Quit.
+ *
+ * Options (for testing): --console (no window), --no-launch, --dir <folder>, --source <url>.
+ */
 public final class Launcher {
     public static final String VERSION = "1";
     public static final String DEFAULT_SOURCE = "https://trevhaven.com/client/";
 
+    /** Launcher.bat, written next to launcher.jar if it is missing. It puts a new launcher in place before starting it. */
     static final String BAT = "@echo off\r\n"
             + "rem TrevHaven launcher: updates the client, then starts it.\r\n"
             + "cd /d \"%~dp0\"\r\n"
@@ -30,7 +40,7 @@ public final class Launcher {
             else if (args[i].equals("--source") && i + 1 < args.length) source = args[++i];
         }
         dir = dir.getAbsoluteFile();
-        if (System.getProperty("http.maxConnections") == null) System.setProperty("http.maxConnections", "8");
+        if (System.getProperty("http.maxConnections") == null) System.setProperty("http.maxConnections", "8");   // (kept open for re-use: one per download at once)
         writeBatIfMissing(dir);
         if (console) System.exit(runConsole(dir, source, launch));
         else runWindow(dir, source, launch);
@@ -41,6 +51,8 @@ public final class Launcher {
         if (bat.exists()) return;
         try { Hashes.writeWhole(bat, BAT.getBytes(StandardCharsets.US_ASCII)); } catch (IOException ignored) { }
     }
+
+    // ---------------------------------------------------------------- without a window
 
     static int runConsole(File dir, String source, boolean launch) {
         Updater u = new Updater(dir, new HttpSource(source), new Updater.Listener() {
@@ -56,6 +68,8 @@ public final class Launcher {
             return 2;
         }
     }
+
+    // ---------------------------------------------------------------- the window
 
     static void runWindow(final File dir, final String source, final boolean launch) {
         final JFrame frame = new JFrame("TrevHaven");
@@ -131,16 +145,20 @@ public final class Launcher {
         start[0].run();
     }
 
+    /** Starts the game on its own thread (the window is gone) and ends the launcher when it ends. */
     static void startGame(final File dir, final List<String> launch) {
         new Thread(new Runnable() { public void run() { System.exit(play(dir, launch)); } }, "game").start();
     }
 
+    /** True if the client as it is can be started (it was installed before). */
     static boolean canPlayAsIs(File dir) { return new File(dir, "haven.jar").isFile() && lastLaunch(dir) != null; }
 
+    /** The launch command of the version last installed, or null. */
     static List<String> lastLaunch(File dir) {
         try { return Manifest.read(new File(new File(dir, Updater.STATE), "installed.txt")).launch; } catch (IOException e) { return null; }
     }
 
+    /** Runs the game with this Java (as run.bat did), its output in this window; returns its exit code. */
     static int play(File dir, List<String> launch) {
         if (launch == null || launch.isEmpty()) { System.out.println("[launcher] No launch command: the client was never installed."); return 3; }
         List<String> cmd = new ArrayList<String>();

@@ -35,8 +35,11 @@ public class TextEntry extends Widget {
 	boolean pw = false;
 	static Text.Foundry fnd = new Text.Foundry(new Font("SansSerif", Font.PLAIN, 12), Color.BLACK);
 	Text.Line tcache = null;
+	private boolean tpanel = false;
 	public String text;
 	public Color bgcolor;
+	boolean live = false;
+	static Text.Foundry pfnd = new Text.Foundry(new Font("SansSerif", Font.PLAIN, 12), ChatPanel.TEXT);
 
 	static {
 		Widget.addtype("text", new WidgetFactory() {
@@ -55,6 +58,8 @@ public class TextEntry extends Widget {
 			settext((String)args[0]);
 		} else if(name == "get") {
 			wdgmsg("text", buf.line);
+		} else if(name == "live") {		// tell the server each change ("typed": the Developer Tools' find box)
+			live = ((Integer)args[0]) == 1;
 		} else if(name == "pw") {
 			pw = ((Integer)args[0]) == 1;
 		} else {
@@ -73,15 +78,26 @@ public class TextEntry extends Widget {
 		} else {
 			dtext = buf.line;
 		}
-		g.frect(Coord.z, sz);
-		if((tcache == null) || !tcache.text.equals(dtext))
-			tcache = fnd.render(dtext);
+		boolean panel = Window.panel(this);
+		if(panel) {				// as the chat panel's typing line: dark, light text, a frame
+			g.chcolor(0, 0, 0, 150);
+			g.frect(Coord.z, sz);
+			g.chcolor(hasfocus ? ChatPanel.GOLD : ChatPanel.BORDER);
+			g.rect(new Coord(-1, -1), sz.add(2, 2));
+			g.chcolor();
+		} else {
+			g.frect(Coord.z, sz);
+		}
+		if((tcache == null) || !tcache.text.equals(dtext) || (panel != tpanel)) {
+			tcache = (panel ? pfnd : fnd).render(dtext);
+			tpanel = panel;
+		}
 		int cx = tcache.advance(buf.point);
 		if(cx < sx) sx = cx;
 		if(cx > sx + (sz.x - 1)) sx = cx - (sz.x - 1);
 		g.image(tcache.tex(), new Coord(-sx, 0));
 		if(hasfocus && ((System.currentTimeMillis() % 1000) > 500)) {
-			g.chcolor(0, 0, 0, 255);
+			if(panel) g.chcolor(ChatPanel.TEXT); else g.chcolor(0, 0, 0, 255);
 			int lx = cx - sx + 1;
 			g.line(new Coord(lx, 1), new Coord(lx, sz.y - 1), 1);
 		}
@@ -101,6 +117,8 @@ public class TextEntry extends Widget {
 
 			protected void changed() {
 				TextEntry.this.text = line;
+				if(live)
+					wdgmsg("typed", line);
 			}
 		};
 		setcanfocus(true);

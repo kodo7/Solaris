@@ -4,11 +4,22 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+/**
+ * The settings a published version forces on every player's settings.ini (the user, 2026-12-13):
+ * each one is applied ONCE (remembered by its fingerprint in launcher/settings-applied.txt), so a
+ * player may change it again afterwards; a new value for it is applied once more. Nothing else in
+ * the file changes: every other line, comment and setting stays as the player has it.
+ *
+ * Settings the client added since (with their defaults) need nothing here: the client fills in
+ * any setting missing from the file with its default.
+ */
 final class SettingsForce {
     private SettingsForce() { }
 
+    /** The sections of settings.ini whose lines are lists of their own (not options): a key is only looked for in its own one there. */
     static final Set<String> LISTS = new HashSet<String>(Arrays.asList("highlights", "hidden objects", "alerts"));
 
+    /** Applies the settings not applied yet. Returns how many were. */
     static int apply(File clientDir, List<Manifest.Setting> settings, File appliedFile) throws IOException {
         Set<String> applied = new LinkedHashSet<String>();
         if (appliedFile.isFile())
@@ -22,7 +33,7 @@ final class SettingsForce {
         if (bom) text = text.substring(1);
         String nl = text.contains("\r\n") || text.isEmpty() ? "\r\n" : "\n";
         List<String> lines = new ArrayList<String>(Arrays.asList(text.replace("\r\n", "\n").split("\n", -1)));
-        if (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) lines.remove(lines.size() - 1);
+        if (!lines.isEmpty() && lines.get(lines.size() - 1).isEmpty()) lines.remove(lines.size() - 1);   // (the last line break)
         for (Manifest.Setting s : todo) set(lines, s.section, s.key, s.value);
         StringBuilder b = new StringBuilder(bom ? "﻿" : "");
         for (String l : lines) b.append(l).append(nl);
@@ -34,6 +45,7 @@ final class SettingsForce {
         return todo.size();
     }
 
+    /** Sets one key in the lines: where it already is, else at the end of its section (made if missing). */
     static void set(List<String> lines, String section, String key, String value) {
         String want = section.trim().toLowerCase(Locale.ROOT);
         boolean list = LISTS.contains(want);
@@ -46,7 +58,7 @@ final class SettingsForce {
             if (t.isEmpty() || t.startsWith(";") || t.startsWith("#")) continue;
             int eq = t.indexOf('=');
             if (eq <= 0 || !t.substring(0, eq).trim().equals(key)) continue;
-            boolean here = list ? current.equals(want) : !LISTS.contains(current);
+            boolean here = list ? current.equals(want) : !LISTS.contains(current);   // (an option is read from whichever options section it is in)
             if (here) found = i;
         }
         String line = key + " = " + value;

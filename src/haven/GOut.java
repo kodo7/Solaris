@@ -34,6 +34,7 @@ public class GOut {
 	GL gl;
 	public Coord ul, sz;
 	private Color color = Color.WHITE;
+	/* How opaque everything drawn through this is (1: as drawn): a window fading in or out (Widget.drawGrowing). */
 	private float fade = 1f;
 	final GLContext ctx;
 	private Shared sh;
@@ -43,6 +44,8 @@ public class GOut {
 		GOut root;
 	}
 
+	private int bleed = 0;		// how far outside the rectangle images are still drawn (nightdawg: for what is drawn shifted)
+
 	protected GOut(GOut o) {
 		this.gl = o.gl;
 		this.ul = o.ul;
@@ -51,6 +54,7 @@ public class GOut {
 		this.fade = o.fade;
 		this.ctx = o.ctx;
 		this.sh = o.sh;
+		this.bleed = o.bleed;
 	}
 
 	public GOut(GL gl, GLContext ctx, Coord sz) {
@@ -115,7 +119,7 @@ public class GOut {
 	public void image(Tex tex, Coord c) {
 		if (tex == null)
 			return;
-		tex.crender(this, c.add(ul), ul, sz);
+		tex.crender(this, c.add(ul), ul.sub(bleed), sz.add(bleed * 2));
 		checkerr();
 	}
 
@@ -128,7 +132,7 @@ public class GOut {
 	public void image(Tex tex, Coord c, Coord sz) {
 		if (tex == null)
 			return;
-		tex.crender(this, c.add(ul), ul, this.sz, sz);
+		tex.crender(this, c.add(ul), ul.sub(bleed), this.sz.add(bleed * 2), sz);
 		checkerr();
 	}
 
@@ -191,6 +195,19 @@ public class GOut {
 		vertex(ul.add(new Coord(sz.x, 0)));
 		vertex(ul.add(sz));
 		vertex(ul.add(new Coord(0, sz.y)));
+		gl.glEnd();
+		checkerr();
+	}
+
+	/** A filled box at a fraction of a pixel (Leaves: a falling leaf moves smoothly). */
+	public void frectd(double x, double y, double w, double h) {
+		glcolor();
+		texsel(-1);
+		gl.glBegin(GL.GL_QUADS);
+		gl.glVertex2d(x + ul.x, y + ul.y);
+		gl.glVertex2d(x + w + ul.x, y + ul.y);
+		gl.glVertex2d(x + w + ul.x, y + h + ul.y);
+		gl.glVertex2d(x + ul.x, y + h + ul.y);
 		gl.glEnd();
 		checkerr();
 	}
@@ -275,6 +292,7 @@ public class GOut {
 		return (new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(color.getAlpha() * fade)));
 	}
 
+	/* A copy drawing everything this much more see-through (0: invisible, 1: as before). */
 	public GOut faded(double a) {
 		GOut g = new GOut(this);
 		g.fade = (float) (this.fade * Math.max(0, Math.min(1, a)));
@@ -285,6 +303,14 @@ public class GOut {
 		GOut g = new GOut(this);
 		g.ul = this.ul.add(ul);
 		g.sz = sz;
+		g.bleed = 0;
+		return (g);
+	}
+
+	/** The same, but with images drawn this far outside the rectangle too: for what is drawn shifted. */
+	public GOut bleed(int n) {
+		GOut g = new GOut(this);
+		g.bleed = n;
 		return (g);
 	}
 

@@ -54,6 +54,7 @@ public class Music {
 	private Synthesizer synth;
 	private boolean done;
 	private boolean loop = false;
+	/** A recorded song playing (an "audio" layer, Ogg Vorbis), or null. */
 	private volatile Song song;
 	
 	private Player(Resource res, Thread waitfor) {
@@ -64,7 +65,7 @@ public class Music {
 	}
 	
 	public void setVolume(int vol) {
-	    if(song != null) {
+	    if(song != null) {                      // (a recorded song: the slider sets its loudness as it plays)
 		song.vol = (double)vol / 100;
 		return;
 	    }
@@ -81,6 +82,7 @@ public class Music {
 	    }
 	}
 	
+	/** Plays a recorded song (PCM) to its end, or until this player is stopped; again and again if it loops. */
 	private void playSong(byte[] pcm) throws InterruptedException {
 	    do {
 		Song sg = new Song(pcm, (double)Config.getMusicVolume() / 100);
@@ -104,7 +106,7 @@ public class Music {
 		    waitfor.join();
 		res.loadwaitint();
 		if(res.layer(Resource.Music.class) == null && res.layer(Resource.audio) != null) {
-		    playSong(res.layer(Resource.audio).clip);
+		    playSong(res.layer(Resource.audio).clip);   // (a recorded song, not MIDI: the Sandstone House's, TrevHaven 2026-12-14)
 		    return;
 		}
 		try {
@@ -181,6 +183,10 @@ public class Music {
 	}
     }
     
+    /**
+     * A recorded song played through the sound mixer (haven.Audio) at the music volume. It stops at
+     * its end, or at once when stopped (another tune, or none).
+     */
     private static class Song implements Audio.CS {
 	private final byte[] pcm;
 	private int at = 0;
@@ -195,7 +201,7 @@ public class Music {
 		return(false);
 	    }
 	    for(int i = 0; i < 2; i++) {
-		int v = (pcm[at] & 0xff) | (pcm[at + 1] << 8);
+		int v = (pcm[at] & 0xff) | (pcm[at + 1] << 8);   // (16-bit little-endian, signed: 44100 Hz stereo, as haven.Audio)
 		at += 2;
 		sm[i] = ((double)v / 32768.0) * vol;
 	    }

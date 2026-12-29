@@ -59,7 +59,7 @@ public class Bootstrap implements UI.Receiver {
     }
 	
     public void setaddr(String addr) {
-	address = Config.SERVER;
+	address = Config.SERVER;                     // (only ever our server: the address in run.bat)
     }
     
     public void _dc_log(String msg) {

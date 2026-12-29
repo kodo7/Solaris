@@ -41,12 +41,18 @@ public class CheckBox extends Widget {
 		mark = Resource.loadtex("gfx/hud/chkmark");
 	}
 
+	/**
+	 * The box picture is 32 high, but the box itself only fills its lower part (rows 18-31); the top
+	 * is room for the tick to stick up into. A click above CLICK_TOP is not this box's: it goes on to
+	 * whatever lies underneath (the box above, set 25 apart in the options window). (The user,
+	 * 2026-11-29: boxes ticked the one below what was clicked.)
+	 */
 	static final int CLICK_TOP = 16;
 
 	public CheckBox(Coord c, Widget parent, String lbl) {
 		super(c, box.sz(), parent);
 		this.lbl = Text.std.render(lbl, java.awt.Color.WHITE);
-		sz = new Coord(box.sz().x + this.lbl.sz().x, box.sz().y);
+		sz = new Coord(box.sz().x + this.lbl.sz().x, box.sz().y);	// (the label sits beside the box, in the same height: not below it)
 	}
 	
 	public void setText(String t) {
@@ -63,10 +69,31 @@ public class CheckBox extends Widget {
 	}
 
 	public void draw(GOut g) {
+		if (Window.panel(this)) { drawpanel(g); return; }
 		g.image(lbl.tex(), new Coord(box.sz().x, box.sz().y - lbl.sz().y));
 		g.image(box, Coord.z);
 		if (a)
 			g.image(mark, Coord.z);
+		super.draw(g);
+	}
+
+	/** In a panel window (Window.panel): a small dark box with a gold frame, as the chat panel's parts (the user, 2026-12-29). */
+	private void drawpanel(GOut g) {
+		int bx = 6, by = 18;
+		g.chcolor(0, 0, 0, 150);
+		g.frect(new Coord(bx, by), new Coord(12, 12));
+		g.chcolor(ChatPanel.GOLD);
+		g.rect(new Coord(bx, by), new Coord(13, 13));
+		if (a) {
+			if (this instanceof RadioGroup.RadioButton) {
+				g.frect(new Coord(bx + 3, by + 3), new Coord(6, 6));
+			} else {
+				g.line(new Coord(bx + 2, by + 6), new Coord(bx + 5, by + 9), 2);
+				g.line(new Coord(bx + 5, by + 9), new Coord(bx + 10, by + 2), 2);
+			}
+		}
+		g.chcolor();
+		g.image(lbl.tex(), new Coord(box.sz().x, box.sz().y - lbl.sz().y));
 		super.draw(g);
 	}
 

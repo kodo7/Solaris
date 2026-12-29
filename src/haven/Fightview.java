@@ -38,6 +38,7 @@ public class Fightview extends Widget {
 	static Coord cgivec = new Coord(MainFrame.innerSize.width - 135, 10);
 	static Coord meterc = new Coord(MainFrame.centerPoint.x - 85, 10);
 	LinkedList<Relation> lsrel = new LinkedList<Relation>();
+	/** The enemies by the order they joined the fight (lsrel moves the current one to the front): Ctrl+Tab goes through them in this order (the user, 2026-12-26). */
 	private final List<Integer> joined = new ArrayList<Integer>();
 	public Relation current = null;
 	public Indir<Resource> maneuver, current_attack, next_attack;
@@ -135,11 +136,11 @@ public class Fightview extends Widget {
 			}
 		};
 		comwdg = new ComMeter(meterc, ui.root, this);
-		comwin = new ComWin(s, this);
+		comwin = new ComWin((UI.instance.chat instanceof Widget) ? (Widget) UI.instance.chat : s, this);	// (a channel in the chat panel, as it was a tab in the old chat: ChatPanel, the user 2026-12-28)
 	}
 
 	public void destroy() {
-		if (ui.fight == this) ui.fight = null;
+		if (ui.fight == this) ui.fight = null;	// the fight is over: scripts must not see it any more (jYouAggroedId etc.)
 		ui.destroy(curgive);
 		ui.destroy(curava);
 		ui.destroy(comwdg);
@@ -200,10 +201,12 @@ public class Fightview extends Widget {
 		throw (new Notfound(gobid));
 	}
 
+	/** The enemy after the current one, in the order they joined (back to the first after the last), or -1 with fewer than two (Ctrl+Tab). */
 	public int nextTarget() {
 		return nextIn(joined, current == null ? -1 : current.gob_id);
 	}
 
+	/** The one after 'cur' in 'order', wrapping round (the first if 'cur' is not in it), or -1 with fewer than two. */
 	static int nextIn(List<Integer> order, int cur) {
 		if (order.size() < 2)
 			return -1;
@@ -211,6 +214,7 @@ public class Fightview extends Widget {
 		return order.get((i + 1) % order.size());
 	}
 
+	/** Ctrl+Tab (RootWidget): makes the next enemy the target, as clicking their portrait does. True if there was one to switch to. */
 	public boolean cycleTarget() {
 		int next = nextTarget();
 		if (next < 0)

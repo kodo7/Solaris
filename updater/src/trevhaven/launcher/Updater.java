@@ -8,26 +8,52 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 
+/**
+ * Brings a client folder to the published version (the user, 2026-12-13: "a rock solid updater").
+ *
+ *   1. Asks the VPS which version is published (client/latest.txt) and reads its manifest.
+ *   2. Checks every file of it in the folder by its fingerprint (so a damaged or edited client
+ *      file is put right too, not only changed ones).
+ *   3. Downloads what is missing or different into launcher/staging, checking each one's size
+ *      and fingerprint. Nothing in the client is touched while downloading.
+ *   4. Only when EVERY file is here and right: swaps them in. The file each one replaces is set
+ *      aside first; if any step of the swap fails, everything set aside goes back, so the client
+ *      is either the old version or the new one, never a mix.
+ *   5. Removes files the last version had and this one does not (only if still exactly as
+ *      published: a player's own file of the same name is kept).
+ *   6. Applies the forced settings (SettingsForce), each once.
+ *
+ * The player's own files (Manifest.PLAYER_OWN) are never written, replaced or deleted.
+ * The launcher itself (launcher.jar) cannot be replaced while it runs: a new one waits as
+ * launcher/launcher-new.jar and Launcher.bat puts it in place at the next start.
+ */
 public final class Updater {
+    /** Progress for the window. */
     public interface Listener {
         void status(String text);
         void progress(long done, long total);
     }
 
+    /** Where the files come from (the VPS; a stand-in in tests). */
     public interface Source {
+        /** A small text or manifest, at most 'most' bytes. */
         byte[] get(String path, int most) throws IOException;
+        /** A file into 'to', telling 'counter' each piece of it that arrives. May be called from several threads at once. */
         void download(String path, File to, Counter counter) throws IOException;
     }
 
+    /** Bytes arriving, for the progress bar. */
     public interface Counter {
         void add(long bytes);
     }
 
+    /** The update could not be finished; the client was left as it was. */
     public static final class Failed extends Exception {
         private static final long serialVersionUID = 1L;
         public Failed(String message, Throwable cause) { super(message, cause); }
     }
 
+    /** What an update did. */
     public static final class Result {
         public final Manifest manifest;
         public final int downloaded, removed, settings;
@@ -38,9 +64,12 @@ public final class Updater {
     }
 
     public static final String STATE = "launcher", SELF = "launcher.jar", SELF_NEW = "launcher-new.jar";
+    /** Free disk space kept on top of what the download needs. */
     static final long SPARE_BYTES = 64L << 20;
     static int DOWNLOAD_TRIES = 3;
+    /** How many files are downloaded at once (the user, 2026-12-13: "the download takes quite some time"). */
     static int PARALLEL = 4;
+    /** Tests only: the swap fails after this many files are moved (-1: never). */
     static int failAfterMoves = -1;
 
     private final File dir, state, staging, old;
@@ -58,6 +87,7 @@ public final class Updater {
 
     public File installedFile() { return new File(state, "installed.txt"); }
 
+    /** Brings the folder up to date. Holds launcher/lock throughout, so two launchers never update at once. */
     public Result update() throws Failed {
         if (!state.isDirectory() && !state.mkdirs()) throw new Failed("Could not make the folder " + state + ". Is the client folder read-only?", null);
         RandomAccessFile lockFile = null;
@@ -79,6 +109,7 @@ public final class Updater {
     }
 
     private Result updateLocked() throws Failed {
+        // ---- what is published
         listener.status("Checking for updates...");
         String version;
         Manifest m;
@@ -91,8 +122,9 @@ public final class Updater {
             throw new Failed("Could not reach the update server: " + e.getMessage(), e);
         }
         Manifest before = null;
-        try { if (installedFile().isFile()) before = Manifest.read(installedFile()); } catch (IOException e) { before = null; }
+        try { if (installedFile().isFile()) before = Manifest.read(installedFile()); } catch (IOException e) { before = null; }   // (unreadable: treated as a first install)
 
+        // ---- what this folder needs
         listener.status("Checking your client files...");
         List<Manifest.Entry> need = new ArrayList<Manifest.Entry>();
         boolean launcherWaiting = false;
@@ -118,11 +150,12 @@ public final class Updater {
             for (Manifest.Entry e : before.files) {
                 if (now.containsKey(e.path.toLowerCase(Locale.ROOT)) || Manifest.badPath(e.path) != null || e.path.equalsIgnoreCase(SELF)) continue;
                 File t = target(e.path);
-                try { if (t.isFile() && matches(t, e)) remove.add(e.path); }
+                try { if (t.isFile() && matches(t, e)) remove.add(e.path); }   // (only if still exactly as published: a player's own file is kept)
                 catch (IOException ignored) { }
             }
         }
 
+        // ---- downloads, into launcher/staging (the client is not touched)
         long total = 0;
         Map<String, Manifest.Entry> objects = new LinkedHashMap<String, Manifest.Entry>();
         for (Manifest.Entry e : need) if (!objects.containsKey(e.sha256)) { objects.put(e.sha256, e); total += e.size; }
@@ -135,6 +168,7 @@ public final class Updater {
             downloadAll(new ArrayList<Manifest.Entry>(objects.values()), total);
         }
 
+        // ---- the swap: all or nothing
         if (!need.isEmpty() || !remove.isEmpty()) {
             listener.status("Installing the update...");
             swap(need, remove);
@@ -145,12 +179,17 @@ public final class Updater {
         Files2.deleteAll(staging);
         Files2.deleteAll(old);
 
+        // ---- forced settings (each once)
         int settings = 0;
         try { settings = SettingsForce.apply(dir, m.settings, new File(state, "settings-applied.txt")); }
         catch (IOException e) { listener.status("Note: the new settings could not be written to settings.ini (" + e.getMessage() + ")."); }
         return new Result(m, need.size(), remove.size(), settings, launcherWaiting);
     }
 
+    /**
+     * Every file into launcher/staging, PARALLEL at once. The first one that cannot be had stops
+     * the rest from starting (those already on their way finish, and are kept for the next try).
+     */
     private void downloadAll(List<Manifest.Entry> files, final long total) throws Failed {
         final java.util.concurrent.atomic.AtomicLong done = new java.util.concurrent.atomic.AtomicLong();
         final java.util.concurrent.atomic.AtomicBoolean stop = new java.util.concurrent.atomic.AtomicBoolean();
@@ -167,7 +206,7 @@ public final class Updater {
                         if (stop.get()) return null;
                         File got = new File(staging, e.sha256);
                         try {
-                            if (got.isFile() && got.length() == e.size && Hashes.sha256(got).equals(e.sha256)) { counter.add(e.size); return null; }
+                            if (got.isFile() && got.length() == e.size && Hashes.sha256(got).equals(e.sha256)) { counter.add(e.size); return null; }   // (from a try before)
                         } catch (IOException ignored) { }
                         Failed f = fetch(e, got, counter, stop);
                         if (f != null) stop.set(true);
@@ -188,6 +227,7 @@ public final class Updater {
         }
     }
 
+    /** One file downloaded and checked, a few tries. Returns null when it is in staging, else why not. */
     private Failed fetch(Manifest.Entry e, File got, final Counter counter, java.util.concurrent.atomic.AtomicBoolean stop) {
         File part = new File(staging, e.sha256 + ".part");
         IOException last = null;
@@ -203,7 +243,7 @@ public final class Updater {
                 return null;
             } catch (IOException x) {
                 last = x;
-                counter.add(-mine[0]);
+                counter.add(-mine[0]);                                  // (this try's bytes off the bar again)
                 if (i + 1 < DOWNLOAD_TRIES) try { Thread.sleep(500L * (i + 1)); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); break; }
             }
         }
@@ -211,9 +251,13 @@ public final class Updater {
         return new Failed("Could not download " + e.path + ": " + (last == null ? "stopped" : last.getMessage()), last);
     }
 
+    /**
+     * Puts every new file in place and takes away the removed ones. Each file replaced or
+     * removed is first moved to launcher/old; if anything fails, all of it is put back.
+     */
     private void swap(List<Manifest.Entry> need, List<String> remove) throws Failed {
         Files2.deleteAll(old);
-        List<File[]> setAside = new ArrayList<File[]>();
+        List<File[]> setAside = new ArrayList<File[]>();   // { original place, where it was set aside }
         List<File> placed = new ArrayList<File>(), temps = new ArrayList<File>();
         try {
             for (Manifest.Entry e : need) {
@@ -223,7 +267,7 @@ public final class Updater {
                 File dirOf = t.getParentFile();
                 if (dirOf != null && !dirOf.isDirectory() && !dirOf.mkdirs()) throw new IOException("could not make the folder " + dirOf);
                 temps.add(tmp);
-                Files.copy(src.toPath(), tmp.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                Files.copy(src.toPath(), tmp.toPath(), StandardCopyOption.REPLACE_EXISTING);   // (a copy: two paths may share one file)
                 if (failAfterMoves >= 0 && placed.size() + setAside.size() >= failAfterMoves) throw new IOException("(test) a file could not be moved");
                 if (t.exists()) {
                     File aside = new File(old, String.valueOf(setAside.size()));
@@ -245,6 +289,7 @@ public final class Updater {
         }
     }
 
+    /** Puts back everything set aside. Returns null if all of it went back, else what could not. */
     private String undo(List<File> placed, List<File[]> setAside, List<File> temps) {
         StringBuilder problems = new StringBuilder();
         for (int i = placed.size() - 1; i >= 0; i--) Files2.deleteAll(placed.get(i));
@@ -257,6 +302,7 @@ public final class Updater {
         return problems.length() == 0 ? null : "Some files could not be put back (" + problems.toString().trim() + "): start the launcher again and it will repair them.";
     }
 
+    /** A client file's place in the folder (refusing anything that would land outside it). */
     File target(String path) {
         File f = new File(dir, path.replace('/', File.separatorChar));
         try {
@@ -266,6 +312,7 @@ public final class Updater {
         return f;
     }
 
+    /** True if the file is there and is exactly this one. */
     static boolean matches(File f, Manifest.Entry e) throws IOException {
         return f.isFile() && f.length() == e.size && Hashes.sha256(f).equals(e.sha256);
     }

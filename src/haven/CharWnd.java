@@ -41,6 +41,7 @@ public class CharWnd extends Window {
 	Label explbl;
 	int exp;
 	int btime = 0;
+	/** Loontick's belief auto-sliders: Shift/Ctrl/Alt-click a belief arrow to set a target; each time the belief timer runs out, one step is pushed. */
 	Label sliders, slidersShift, slidersCtrl, slidersShiftCtrl, slidersAlt;
 	ArrayList<sliderClass> autoSlide = new ArrayList<sliderClass>();
 	SkillList psk, nsk;
@@ -150,7 +151,7 @@ public class CharWnd extends Window {
 		public void buy(int ch) {
 			if (inv)
 				ch = -ch;
-			if (ui.modflags() != 0) {
+			if (ui.modflags() != 0) {	// (Loontick) Shift/Ctrl/Alt-click: an auto-slider target
 				addSlider(ui.modflags(), nm, ch);
 				return;
 			}
@@ -187,6 +188,8 @@ public class CharWnd extends Window {
 			update();
 		}
 
+		/* One number, as the Ender client shows it: what it is now, green when raised, red
+		 * when lowered, and the base with the change when hovered over. */
 		public void update() {
 			lbl.settext(Integer.toString(attr.comp));
 			if (attr.comp < attr.base) {
@@ -342,6 +345,10 @@ public class CharWnd extends Window {
 		}
 	}
 
+	/* A formula row under the food bar (as Loontick's client): "Perc \u00d7 Expl: 252". The
+	 * stats multiplied, and the square root of two or the cube root of three when 'root' is
+	 * set, rounded down. One number, green or red when buffs change it, the value without
+	 * them when hovered over. */
 	class SCapVal {
 		String[] as;
 		boolean root;
@@ -565,6 +572,8 @@ public class CharWnd extends Window {
 			wishes[i] = new Inventory(new Coord(i * 31, 119), new Coord(1, 1),
 					this);
 			new Item(Coord.z, res, -1, wishes[i], null, amount) {
+				/* A wish sits in one box: a bigger item's picture (Plate Armor, a sledgehammer)
+				 * is drawn shrunk to fit it, as small items look, not spilling over the tab. */
 				public void draw(GOut g) {
 					Resource r = this.res.get();
 					Tex tex = (r == null || r.layer(Resource.imgc) == null) ? null : r.layer(Resource.imgc).tex();
@@ -702,7 +711,7 @@ public class CharWnd extends Window {
 		private Coord detc = new Coord(-145, -75);
 		int attlimit, attused = 0;
 		long studylp;
-		double studylph, studylpwh;
+		double studylph, studylpwh;   // LP per hour of everything studied, and that per point of attention
 
 		public Study(Widget parent) {
 			super(Coord.z, new Coord(400, 295), parent);
@@ -864,7 +873,7 @@ public class CharWnd extends Window {
 		baseval(y += 15, "csm", "Charisma");
 		baseval(y += 15, "dxt", "Dexterity");
 		baseval(y += 15, "psy", "Psyche");
-		foodm = new FoodMeter(new Coord(10, 169), cattr);
+		foodm = new FoodMeter(new Coord(10, 169), cattr);   // right under the attributes (as Loontick's client)
 
 		int expbase = 220;
 		new Label(new Coord(210, expbase), cattr, "Cost:");
@@ -882,7 +891,7 @@ public class CharWnd extends Window {
 				else
 					lbl.setcolor(Color.WHITE);
 				if ((study != null) && (UI.instance != null) && (UI.instance.wnd_char != null))
-					study.updateStudyLp();
+					study.updateStudyLp();   /* (the Study LP totals follow Learning Ability: a Pearl Necklace put on or off; not while the window is still being made) */
 			}
 		};
 		new Button(new Coord(210, expbase + 45), 75, cattr, "Buy") {
@@ -915,15 +924,15 @@ public class CharWnd extends Window {
 		skillval(y += 15, "farming", "Farming");
 		skillval(y += 15, "survive", "Survival");
 
-		y = 210;
+		y = 210;   // the formula rows, under the food bar (as Loontick's client)
 		sCaps = new ArrayList<SCapVal>();
 		sCaps.add(softcapval(y, new String[]{"perc", "explore"}, "Perc \u00d7 Expl", false));
 		sCaps.add(softcapval(y += 15, new String[]{"intel", "stealth"}, "Int \u00d7 Stealth", false));
 		sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt"}, "\u221a(Sew \u00d7 Dex)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"str", "smithing"}, "\u221a(Str \u00d7 Smith)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt", "psy"}, "\u221a(Sew \u00d7 Dex \u00d7 Psy)", true));
+		sCaps.add(softcapval(y += 15, new String[]{"str", "smithing"}, "\u221a(Str \u00d7 Smith)", true));   // metalwork (our server; Perc x Farm caps nothing there)
+		sCaps.add(softcapval(y += 15, new String[]{"sewing", "dxt", "psy"}, "\u221a(Sew \u00d7 Dex \u00d7 Psy)", true));   // (a cube root, three stats)
 		sCaps.add(softcapval(y += 15, new String[]{"perc", "cooking"}, "\u221a(Perc \u00d7 Cook)", true));
-		sCaps.add(softcapval(y += 15, new String[]{"psy", "smithing"}, "\u221a(Psy \u00d7 Smith)", true));
+		sCaps.add(softcapval(y += 15, new String[]{"psy", "smithing"}, "\u221a(Psy \u00d7 Smith)", true));   // jewelry
 
 		skill = new Widget(Coord.z, new Coord(400, 275), this);
 		ski = new SkillInfo(new Coord(10, 10), new Coord(180, 260), skill);
@@ -952,7 +961,7 @@ public class CharWnd extends Window {
 
 		skill.visible = false;
 
-		belief = new Widget(Coord.z, new Coord(400, 300), this);
+		belief = new Widget(Coord.z, new Coord(400, 300), this);	// (taller for the auto-slider lines)
 		new BTimer(new Coord(10, 10), belief);
 
 		beliefs = new HashMap<String, CharWnd.Belief>();
@@ -982,7 +991,7 @@ public class CharWnd extends Window {
 			ui.bind(study, studyid);
 
 		int bx = 10;
-		int by = 325;
+		int by = 325;   // the tab buttons: one row along the bottom (as Loontick's client)
 		new IButton(new Coord(bx, by), this,
 				Resource.loadimg("gfx/hud/charsh/attribup"),
 				Resource.loadimg("gfx/hud/charsh/attribdown")) {
@@ -1038,8 +1047,6 @@ public class CharWnd extends Window {
 				Resource r = Resource.load("paginae/act/tracking");
 				UI.instance.menugrid.use(r);
 			}
-		if(Config.new_chat)
-			ChatHWPanel.fbtn.click();
 		if(Config.toggleCL){
 			if(UI.instance.minimappanel != null) {
 				UI.instance.minimappanel.vcl.click();
@@ -1194,6 +1201,7 @@ public class CharWnd extends Window {
 		super.destroy();
 	}
 
+	///////// Loontick's belief auto-sliders ////////
 	
 	void slideUpdate(){
 		sliderClass smallestSlide;

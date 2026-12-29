@@ -48,7 +48,7 @@ public class RadioGroup {
 	}
 
 	public boolean mousedown(Coord c, int button) {
-	    if(a || button != 1 || c.y < CLICK_TOP)
+	    if(a || button != 1 || c.y < CLICK_TOP)	// (the box part only: CheckBox's height is the picture's now)
 		return(false);
 	    check(this);
 	    return(true);

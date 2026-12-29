@@ -163,12 +163,8 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		super(new Coord((MainFrame.innerSize.width - sz.x) / 2,
 				MainFrame.innerSize.height - sz.y), sz, parent);
 		ui.slenhud = this;
-		if (Config.new_chat)
-			new ChatHWPanel(new Coord(0, MainFrame.getInnerSize().y - 300),
-					new Coord(350, 300), ui.root);
-		else
-			ui.chat = this;
-		dy = -sz.y;
+		new ChatPanel(ui.root);		// the chat: a panel of its own now (the user, 2026-12-28); this bar is no longer drawn
+		dy = 0;
 		new MinimapPanel(Coord.z, Coord.z, ui.root);
 		vc = new VC(this, fb = new FoldButton(new Coord(
 				(MainFrame.innerSize.width - 40) / 2,
@@ -190,6 +186,7 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 			}
 		};
 		sub.visible = sdb.visible = false;
+		fb.visible = false;			// (its fold button: there is no bar to fold; the chat panel has its own hide button)
 		TimerController.getInstance().load();
 	}
 
@@ -202,17 +199,19 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		return (c.add(bgc.inv()));
 	}
 
+	/** How far above the bottom of the screen the red message line shows. */
+	static final int ERR_UP = 200;
+
 	public void error(String err) {
 		lasterr = errfoundry.render(err);
 		errtime = System.currentTimeMillis();
 	}
 
 	public void draw(GOut g) {
-		vc.tick();
+		// The bar itself is no longer drawn: it held only the chat, now in its own panel (ChatPanel).
+		// It stays, out of sight at the bottom of the screen, for the error line and the command line above it.
 		c.x = (MainFrame.innerSize.width - sz.x) / 2;
-		c.y = MainFrame.innerSize.height + dy;
-		Coord bgc = sz.add(bg.sz().inv());
-		g.image(bg, bgc);
+		c.y = MainFrame.innerSize.height;
 		super.draw(g);
 
 		if (cmdline != null) {
@@ -225,11 +224,15 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 			if ((System.currentTimeMillis() - errtime) > 3000) {
 				lasterr = null;
 			} else {
-				GOut eg = g.reclip(new Coord(0, -20), new Coord(sz.x, 20));
-				eg.chcolor(20, 20, 20, 160);
-				eg.frect(new Coord(0,0), new Coord(sz.x, 20));
+				// Higher up the screen, in the middle, where it is easy to see (the user, 2026-12-28): the
+				// bottom line it had was hidden behind the chat and the toolbars once the bar was gone.
+				int w = lasterr.sz().x + 30, h = lasterr.sz().y + 6;
+				GOut eg = g.reclip(new Coord((sz.x - w) / 2, -ERR_UP), new Coord(w, h));
+				eg.chcolor(20, 20, 20, 170);
+				eg.frect(new Coord(0,0), new Coord(w, h));
 				eg.chcolor(255, 200, 200, 255);
-				eg.image(lasterr.tex(), new Coord(15, 0));
+				eg.image(lasterr.tex(), new Coord(15, 3));
+				eg.chcolor();
 			}
 		}
 	}
@@ -392,6 +395,7 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		updbtns();
 	}
 
+
 	public void activate_bind(int slot, int button) {
 		wdgmsg("belt", slot, button, ui.modflags());
 	}
@@ -429,6 +433,8 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 
 	public boolean globtype(char ch, KeyEvent ev) {
 		if (ch == ' ') {
+			// (Loontick) Ctrl+Space: travel to your Village; Shift+Space: to your Hearth Fire
+			// ("Enable Space Hearthing": plain Space to the Hearth Fire, Shift+Space folds the panel).
 			if(ui.modflags() == 2){
 				ui.menugrid.wdgmsg("act", "theTrav", "village");
 			}else{
@@ -436,8 +442,8 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 				if(Config.enableSpaceHearth) state = 0;
 				if(ui.modflags() == state)
 					ui.menugrid.wdgmsg("act", "theTrav", "hearth");
-				else
-					vc.toggle();
+				else if(ChatPanel.instance != null)
+					ChatPanel.instance.toggle();	// (hides or shows the chat, as it folded the old bar)
 			}
 			return (true);
 		} else if (ch == ':') {

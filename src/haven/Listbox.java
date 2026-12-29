@@ -55,14 +55,60 @@ public class Listbox extends Widget {
 	}
     }
 	
+    /** The row under the mouse (panel windows only). */
+    private int hover = -1;
+
+    public void mousemove(Coord c) {
+	hover = -1;
+	if(c.isect(Coord.z, sz)) {
+	    int i = 0;
+	    for(Option o : opts) { if((c.y >= o.y1) && (c.y < o.y2)) { hover = i; break; } i++; }
+	}
+	super.mousemove(c);
+    }
+
+    public void uimsg(String msg, Object... args) {
+	if(msg == "pick") {			// the server picked this one (the Developer Tools: kept, not the first)
+	    int i = 0;
+	    for(Option o : opts) { if(o.name.equals(args[0])) { chosen = i; break; } i++; }
+	} else {
+	    super.uimsg(msg, args);
+	}
+    }
+
+    /** As the chat panel's list: a see-through dark ground, the picked row darker, the text light (Window.panel). */
+    private void drawpanel(GOut g) {
+	g.chcolor(ChatPanel.LISTBG);
+	g.frect(Coord.z, sz);
+	g.chcolor();
+	int y = 0, i = 0;
+	for(Option o : opts) {
+	    Text t = Text.render(o.disp, (i == chosen) ? ChatPanel.GOLD : ChatPanel.TEXT);
+	    o.y1 = y;
+	    o.y2 = y + t.sz().y;
+	    if(i == chosen || i == hover) {
+		g.chcolor(i == chosen ? ChatPanel.SELBG : new Color(255, 255, 255, 18));
+		g.frect(new Coord(0, y), new Coord(sz.x, t.sz().y));
+		g.chcolor();
+	    }
+	    g.image(t.tex(), new Coord(3, y));
+	    y = o.y2;
+	    i++;
+	}
+	g.chcolor(ChatPanel.BORDER);
+	g.rect(Coord.z, sz.add(1, 1));
+	g.chcolor();
+    }
+
     public void draw(GOut g) {
+	if(Window.panel(this)) { drawpanel(g); return; }
 	int y = 0, i = 0;
 	for(Option o : opts) {
 	    Color c;
 	    if(i++ == chosen)
-		c = new Color(255, 64, 64);
+		c = new Color(255, 64, 64);	// the picked one: red
 	    else
-		c = Color.WHITE;
+		c = Color.WHITE;		// the rest: white, like the other text
 	    Text t = Text.render(o.disp, c);
 	    o.y1 = y;
 	    g.image(t.tex(), new Coord(0, y));

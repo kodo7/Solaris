@@ -51,9 +51,12 @@ public class Item extends Widget implements DTarget {
 	public int num = -1;
 	Indir<Resource> res;
 	String curioStr = null;
+	/* The Learning Ability the curiosity tooltip was worked out with: hovered with another, it is worked out again. */
 	int curioExp = -1;
 	Tex sh;
 	Color olcol = null;
+	// The liquid meters' colours: each liquid as it looks in its bucket picture (rennet, batter and ink:
+	// their jar pictures), so the meter matches what is inside (our server: the user, 2026-12-14).
 	static Color clrWater = new Color(0x31, 0x50, 0x96, 210);
 	static Color clrWine = new Color(0x9c, 0x22, 0x31, 210);
 	static Color clrHoney = new Color(0xde, 0x8f, 0x32, 210);
@@ -74,6 +77,7 @@ public class Item extends Widget implements DTarget {
 		liquidColours.put("Ink", new Color(0x6b, 0x44, 0x99, 210));
 	}
 
+	/** The colour for what the tooltip says is inside ("Waterskin (1.5/3 l of Milk), quality 10"), or 'otherwise'. */
 	Color liquidColour(Color otherwise) {
 		try {
 			int i = tooltip.indexOf(" l of ");
@@ -329,6 +333,9 @@ public class Item extends Widget implements DTarget {
 		return(new TexI(sh));
 	}
 
+	/* The item's plain name for looking it up in fep.conf and curio.conf: the first line of
+	 * the name the server sends (armour sends "Plate Armor" and then its armour class under
+	 * it), or the picture's own name if the server sent none. */
 	private String lookupName() {
 		if (this.tooltip != null) {
 			int nl = this.tooltip.indexOf('\n');
@@ -340,6 +347,7 @@ public class Item extends Widget implements DTarget {
 		return null;
 	}
 
+	/* The character's Learning Ability now (100 if not known yet). */
 	private int currentExp() {
 		try {
 			return ui.sess.glob.cattr.get("expmod").comp;
@@ -348,6 +356,8 @@ public class Item extends Widget implements DTarget {
 		}
 	}
 
+	/* Curiosity info for the tooltip (as the Ender client): its LP at this quality and the
+	 * character's learning ability, its attention, and the study time left. */
 	private void calcCurio() {
 		String name = lookupName();
 		if (name == null)
@@ -366,9 +376,10 @@ public class Item extends Widget implements DTarget {
 		curioExp = expmod;
 		int lp = (int) (cs.baseLP * qmult * expmod / 100);
 		int time = cs.studyTime * (100 - Math.max(0, meter)) / 100;
-		if (cs.baseLP <= 0) {
+		if (cs.baseLP <= 0) {   // not a curio: how long it takes to make (Loontick's file)
 			curioStr = String.format("\nTakes: %dh %2dm", cs.studyTime / 60, cs.studyTime % 60);
 		} else {
+			/* LP per hour of study, and that per point of attention (both over the whole study time) */
 			double lph = cs.studyTime > 0 ? lp * 60.0 / cs.studyTime : 0;
 			double lpwh = cs.attention > 0 ? lph / cs.attention : 0;
 			curioStr = String.format("\nLP: %d, Weight: %d\nStudy time: %dh %2dm\nLP/Hr: %.1f, LP/Wt/Hr: %.1f", lp, cs.attention, time / 60, time % 60, lph, lpwh);
@@ -416,12 +427,14 @@ public class Item extends Widget implements DTarget {
 				}
 				if(key.equals("isItem")){continue;}
 
-				if(name.contains("sword") || name.contains("axe")){
+				// (weapons only: the "@" lines of fep.conf. A food's name may hold "sword" or "bow" too:
+				// Roasted Swordfish showed its FEPs at the sword's damage formula; the user, 2026-12-28)
+				if(isItem && (name.contains("sword") || name.contains("axe"))){
 					int str = ui.sess.glob.cattr.get("str").comp;
 					double marsh = 1 + (((double)ui.sess.glob.cattr.get("martial").comp * 4) / 100);
 					weapon = Math.sqrt(Math.sqrt((double)quality * (double)str)/10) * marsh;
 					val = (float)(weapon * k);
-				}else if(name.contains("bow") || name.contains("sling")){
+				}else if(isItem && (name.contains("bow") || name.contains("sling"))){
 					double marsh = 1 + (((double)ui.sess.glob.cattr.get("martial").comp * 4) / 100);
 					val = (float)(marsh * val);
 				}
@@ -458,6 +471,7 @@ public class Item extends Widget implements DTarget {
 	long hoverstart;
 	Text shorttip = null, longtip = null;
 
+	/** The server's tooltip text (Loontick: the script command item.tooltip()). */
 	public String tooltip() {
 		return (this.tooltip);
 	}
@@ -471,7 +485,7 @@ public class Item extends Widget implements DTarget {
 		if (FEP == null)
 			calcFEP();
 		if ((curioStr == null) || ((curio_stat != null) && (curioExp != currentExp())))
-			calcCurio();
+			calcCurio();   /* (Learning Ability changed, a Pearl Necklace put on or off: the LP shown follows it) */
 		if(((now - hoverstart) < 500)||(pg == null)) {
 			if(shorttip == null) {
 				String tt = shorttip();
@@ -570,6 +584,7 @@ public class Item extends Widget implements DTarget {
 	}
 
 	public Config.CuriosityStat curio_stat = null;
+	/** The same curio numbers in the shape Loontick's scripts read (item.iscurio(), basecurioLP()...). */
 	public ender.CurioInfo curios = null;
 
 	public Item(Coord c, Indir<Resource> res, int q, Widget parent, Coord drag,
@@ -672,6 +687,8 @@ public class Item extends Widget implements DTarget {
 
 	public boolean mousedown(Coord c, int button) {
 		if (!isDragging) {
+			// Loontick's item clicks: Shift = move, Ctrl = drop, Alt = move all of that kind best first,
+			// Alt+Right = all of that kind worst first, Ctrl+Alt+Right = drop all of that kind.
 			if(button == 1) {
 				if(ui.modflags() == 1){
 					wdgmsg("transfer", c);

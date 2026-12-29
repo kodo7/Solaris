@@ -60,6 +60,8 @@ public class CustomMenu {
 			action = act;
 			uniq_id = menu_prefix + uniq;
 			res = new Resource(uniq_id);
+			/* The icon's picture is copied in here, so it must have finished loading first: on a
+			 * slow first start it had not, the button got no picture and the menu crashed drawing it. */
 			if (icon != null) {
 				try { icon.loadwait(); } catch (RuntimeException e) { }
 				res.addLayer(icon);

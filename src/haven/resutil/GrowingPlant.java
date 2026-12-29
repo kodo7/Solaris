@@ -31,6 +31,7 @@ import haven.*;
 import java.util.*;
 
 public class GrowingPlant extends CSprite {
+    /** Its stage (0 first) and how many it has: Show Crop Stages (Options > General). */
     public int stage, stages;
     public static class Factory implements Sprite.Factory {
 	public Tex[][] strands;
@@ -62,7 +63,7 @@ public class GrowingPlant extends CSprite {
 	public Sprite create(Owner owner, Resource res, Message sdt) {
 	    int m = sdt.uint8();
 	    GrowingPlant spr = new GrowingPlant(owner, res);
-	    spr.stage = m; spr.stages = strands.length;
+	    spr.stage = m; spr.stages = strands.length;	// (Show Crop Stages: MapView writes them over it)
 	    spr.addnegative();
 	    Random rnd = owner.mkrandoom();
 	    int n = Config.simple_plants?1:num;

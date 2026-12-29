@@ -6,10 +6,20 @@ import java.util.*;
 
 import haven.INIFile.Pair;
 
+/**
+ * settings.ini: every setting a player might change, in one file, in sections, with a comment
+ * for each (hnhserver, 2026-11-13). It replaces haven.conf and haven.ini; on the first start
+ * those (if in the client folder) are merged into it and set aside in data/old. The Windows
+ * registry, where the default client keeps its settings, is never read (the user, 2026-12-04).
+ *
+ * The client rewrites this file whenever a setting changes in the game, so edit it while the
+ * client is closed. A line it does not know is kept, in [Other].
+ */
 public final class SettingsFile {
 	private SettingsFile() {
 	}
 
+	/** A section heading: { "[Name]", what it holds }. A setting: { key, default, what it does }. */
 	private static final String[][] LAYOUT = {
 		{ "[General]", "Everyday options." },
 		{ "toggleCA", "false", "Turn Criminal Acts on when you log in." },
@@ -19,6 +29,7 @@ public final class SettingsFile {
 		{ "showDayTime", "false", "Show the time of day on screen." },
 		{ "timestamp", "false", "Show the time in front of each chat line." },
 		{ "use_smileys", "true", "Show smileys like :) as pictures in chat." },
+		{ "chat_font_size", "12", "The chat's text size, 10 to 24 (Options > General, Chat Text Size)." },
 		{ "new_chat", "false", "Use the new-style chat window (restart the client after changing)." },
 		{ "editmode", "pc", "How text boxes treat keys: pc (normal) or emacs." },
 		{ "buddysort", "", "How the kin list is sorted (the kin window sets this)." },
@@ -45,11 +56,16 @@ public final class SettingsFile {
 		{ "newclaim", "true", "Faster claim highlighting." },
 		{ "showFlavors", "false", "Show small decorative ground objects (restart the client after changing)." },
 		{ "tileAA", "false", "Blend the edges between ground tiles." },
+		{ "light_mood", "true", "Lighting Mood: each time of day its own colour, a moonlit blue night, warm flickering firelight, the screen's edges a little darker (Options > Video)." },
+		{ "show_rain", "true", "Show the rain (and play its sound) when it rains (Options > Video)." },
+		{ "fullscreen", "false", "Start the client in full screen (Options > Video; restart the client after changing)." },
 		{ "simple_plants", "true", "Draw crops in a simpler way (the Simple Plants button)." },
 		{ "showRadius", "true", "Show radius rings (the Radius button)." },
 		{ "showHidden", "true", "Draw a box where hidden objects stand (the Hidden button)." },
-		{ "hcolor", "0,0,185,125", "Colour of those boxes: red,green,blue,opacity (each 0-255)." },
+		{ "hide_objects_on", "false", "Ctrl + H: hide the objects listed under Hidden Objects (off until you turn it on)." },
+		{ "hcolor", "0,0,0,128", "Colour of those boxes: red,green,blue,opacity (each 0-255; default black at 50%)." },
 		{ "uicolor", "0,0,0,220", "Background colour of windows and right-click menus: red,green,blue,opacity (each 0-255). Used with the Custom Theme." },
+		{ "panel_theme", "true", "Panel look: buttons and boxes inside windows, right-click menus, tooltips and inventory/toolbar slots flat, in the theme's colours (Options > Interface). false: the older look." },
 		{ "customtheme", "true", "Use Custom Theme: windows and right-click menus in the colour above, and your custom equipment picture. false: the original game look, as in Ender." },
 		{ "crop_stages", "false", "Show each crop's growth stage over it, e.g. 2/4 (green when fully grown)." },
 		{ "hideTressp", "false", "Hide trespass scents." },
@@ -91,11 +107,12 @@ public final class SettingsFile {
 
 	static final String HIGHLIGHTS = "Highlights", HIDDEN = "Hidden Objects", ALERTS = "Alerts", OTHER = "Other";
 
+	/** Settings from old clients that nothing reads any more: dropped when merging. */
 	private static final Set<String> OBSOLETE = new HashSet<String>(Arrays.asList(
 		"GoogleAPIKey", "autohearth", "dontScaleMMIcons", "fastFlowerAnim", "hearthred", "hearthunknown",
 		"highlightObjects", "highlightSkills", "radar", "showViewDistance", "showgobpath", "showothergobpath",
 		"version", "showDebug", "mgridDebug", "hideObjects",
-		"autoSaveMinimaps", "new_minimap"));
+		"autoSaveMinimaps", "new_minimap"));	// (the minimap is always kept now, by world: MiniMap.keepDir)
 
 	private static final Set<String> KNOWN = new HashSet<String>();
 	static {
@@ -104,15 +121,33 @@ public final class SettingsFile {
 				KNOWN.add(row[0]);
 	}
 
+	/**
+	 * Highlights added to the default list after players already had their own: each is given once
+	 * to a player's list (a line they delete afterwards stays deleted). The wolf, the user 2026-12-12.
+	 */
 	private static final String[][] ADDED_HIGHLIGHTS = {
 		{ "kritter/wolf", "0xDD0000" },
-		{ "herbs/amberinsect", "0x8E8E8E" },
-		{ "herbs/bottle-message", "0x8E8E8E" },
+		{ "herbs/amberinsect", "0x8E8E8E" },	// Insect in Amber, grey as Edelweiss (the user, 2026-12-14)
+		{ "herbs/bottle-message", "0x8E8E8E" },	// Message in a Bottle, grey as Insect in Amber (the user, 2026-12-15)
+		{ "herbs/seaoyster", "0x8E8E8E" },	// Sea Oyster, grey as the River Pearl Mussel (the user, 2026-12-27)
+		{ "terobjs/anthill", "0x8E8E8E" },	// Ant hills and the small creatures, with minimap icons (MapView.extraIcon; the user, 2026-12-28)
+		{ "kritter/ladybug", "0x8E8E8E" },
+		{ "kritter/dragonfly", "0x8E8E8E" },
+		{ "kritter/moth", "0x8E8E8E" },
+		{ "herbs/inkweed", "0x8E8E8E" },	// Inkweed, grey as the other herbs, its picture on the minimap (the user, 2026-12-28)
+		{ "herbs/bloodstern", "0x8E8E8E" },	// Blood Stern, the same (the user, 2026-12-28)
 	};
+	/** The setting that remembers which of ADDED_HIGHLIGHTS a player has been given (comma-separated). */
 	static final String HIGHLIGHTS_ADDED = "highlightsAdded";
 
+	/** The highlight colours as written (picture = colour), in order, for writing back. */
 	private static final LinkedHashMap<String, String> highlights = new LinkedHashMap<String, String>();
 
+	/**
+	 * Reads settings.ini into Config (its options, highlights and hidden objects). Without one (the
+	 * first start of this client), merges haven.conf and haven.ini from its own folder, writes
+	 * settings.ini, and sets the old files aside.
+	 */
 	public static synchronized void load() {
 		Properties opts = Config.options;
 		highlights.clear();
@@ -122,7 +157,7 @@ public final class SettingsFile {
 		}
 		if (ClientFiles.SETTINGS.isFile()) {
 			read(ClientFiles.SETTINGS, opts);
-			if (oldDefaults()) {
+			if (oldDefaults()) {	// (the untouched yellow list of the first releases: the new defaults instead, the user 2026-12-03)
 				highlights.clear();
 				readDefaultHighlights();
 				save();
@@ -133,7 +168,7 @@ public final class SettingsFile {
 			merge(opts);
 			addNewHighlights(opts);
 			save();
-			for (String n : new String[] { "haven.conf", "haven.ini" })
+			for (String n : new String[] { "haven.conf", "haven.ini" }) // (merged into settings.ini: set aside)
 				if (new File(n).isFile())
 					ClientFiles.move(new File(n), ClientFiles.old(n));
 		}
@@ -178,6 +213,7 @@ public final class SettingsFile {
 		}
 	}
 
+	/** Gives the player any of ADDED_HIGHLIGHTS not given before; true if the list of those given changed. */
 	private static boolean addNewHighlights(Properties opts) {
 		TreeSet<String> given = new TreeSet<String>();
 		for (String k : opts.getProperty(HIGHLIGHTS_ADDED, "").split(","))
@@ -205,6 +241,7 @@ public final class SettingsFile {
 		return v.equalsIgnoreCase("yes") || v.equalsIgnoreCase("true") || v.equals("1") || v.equalsIgnoreCase("on");
 	}
 
+	/** The first start: haven.conf and haven.ini in the client folder (or the default colours). */
 	private static void merge(Properties opts) {
 		File conf = new File("haven.conf");
 		if (conf.isFile()) {
@@ -230,8 +267,10 @@ public final class SettingsFile {
 			readHighlights(ini);
 		else
 			readDefaultHighlights();
+		// (no Windows registry: the default client keeps its settings there; Solaris keeps everything in its own folder, the user 2026-12-04)
 	}
 
+	/** The [HIGHLIGHT] section of an old haven.ini. */
 	private static void readHighlights(File ini) {
 		try {
 			readHighlights(new FileInputStream(ini));
@@ -240,6 +279,8 @@ public final class SettingsFile {
 		}
 	}
 
+	/** The default colours, from inside game-res.jar (a new install with no old files). */
+	/** True if the colours read are exactly the old default list (highlights-old.ini): never changed by the player. */
 	private static boolean oldDefaults() {
 		InputStream in = ClientFiles.gameData("highlights-old.ini");
 		if (in == null || highlights.isEmpty())
@@ -296,6 +337,7 @@ public final class SettingsFile {
 		}
 	}
 
+	/** Config.minimap_highlights from the colours read (a line that is not a colour is skipped). */
 	private static void applyHighlights() {
 		ArrayList<Pair<String, Color>> list = new ArrayList<Pair<String, Color>>();
 		for (Map.Entry<String, String> e : highlights.entrySet()) {
@@ -308,6 +350,7 @@ public final class SettingsFile {
 		Config.minimap_highlights = list;
 	}
 
+	/** Writes settings.ini from Config: every section, each setting with its comment. */
 	public static synchronized void save() {
 		Properties opts = Config.options;
 		StringBuilder b = new StringBuilder();

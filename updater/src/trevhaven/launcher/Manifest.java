@@ -4,18 +4,35 @@ import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 
+/**
+ * One published version of the client: every file it is made of (path, size, SHA-256), the
+ * command that starts it, and the settings forced on every player's settings.ini.
+ *
+ * As text, one line each:
+ *   trevhaven-client 1
+ *   version 2026-12-13_201500
+ *   launch -Xms1G -Xmx1G -jar haven.jar 187.4.209.18
+ *   file 9f86d0...  1048576  haven.jar          (hash, size in bytes, path: always last, may hold spaces)
+ *   setting [General] showq = true              ([section of settings.ini] key = value)
+ *   end
+ *
+ * The last line is "end", so a manifest cut short in the middle is never taken for a whole one.
+ */
 public final class Manifest {
     public static final String HEADER = "trevhaven-client 1";
 
+    /** One file: where it goes (relative, always with /), how big, its fingerprint (64 lower-case hex). */
     public static final class Entry {
         public final String path, sha256;
         public final long size;
         public Entry(String path, long size, String sha256) { this.path = path; this.size = size; this.sha256 = sha256; }
     }
 
+    /** One forced setting: the section of settings.ini it goes in, its key and its value. */
     public static final class Setting {
         public final String section, key, value;
         public Setting(String section, String key, String value) { this.section = section; this.key = key; this.value = value; }
+        /** Its fingerprint: a setting is applied to a player's file once (until its value changes). */
         public String id() { return Hashes.sha256(section.toLowerCase(Locale.ROOT) + "\n" + key + "\n" + value); }
     }
 
@@ -30,14 +47,23 @@ public final class Manifest {
         this.settings = Collections.unmodifiableList(new ArrayList<Setting>(settings));
     }
 
+    /** The files by path, lower-cased (Windows does not tell case apart). */
     public Map<String, Entry> byPath() {
         Map<String, Entry> m = new LinkedHashMap<String, Entry>();
         for (Entry e : files) m.put(e.path.toLowerCase(Locale.ROOT), e);
         return m;
     }
 
+    // ---------------------------------------------------------------- what may never be in it
+
+    /**
+     * Folders and files that are the player's own: the updater never writes, replaces or deletes
+     * them, and a manifest that lists one is refused whole. (settings.ini is only ever edited by
+     * the forced settings, one key at a time.)
+     */
     static final String[] PLAYER_OWN = { "settings.ini", "data/", "map/", "chats/", "screenshots/", "cave/", "logs/", "custom_res/", "launcher/" };
 
+    /** Why a path cannot be in a manifest, or null if it can. */
     public static String badPath(String p) {
         if (p == null || p.isEmpty()) return "an empty path";
         if (p.length() > 400) return "a path too long";
@@ -57,6 +83,8 @@ public final class Manifest {
         return null;
     }
 
+    // ---------------------------------------------------------------- reading and writing
+
     public String write() {
         StringBuilder b = new StringBuilder();
         b.append(HEADER).append('\n');
@@ -73,6 +101,7 @@ public final class Manifest {
     public static boolean goodVersion(String v) { return v != null && v.matches("[0-9A-Za-z_.-]{1,64}"); }
     static boolean goodHash(String h) { return h != null && h.matches("[0-9a-f]{64}"); }
 
+    /** Reads a manifest, checking every line. Throws IOException naming what is wrong. */
     public static Manifest read(byte[] data) throws IOException {
         String text = new String(data, StandardCharsets.UTF_8);
         if (text.startsWith("﻿")) text = text.substring(1);

@@ -57,18 +57,31 @@ public class OCache implements Iterable<Gob> {
 	    }
 	}
 	
+    /** What is left over of a millisecond from the last frame (ctick hands out whole ones). */
+    private double ctickcarry = 0;
+
+    /*
+     * Each frame: everything moving moves on by the time since the last (dt, in ms). Timed with
+     * nanoTime (the user, 2026-12-28, smoother play): currentTimeMillis steps by about 16 ms on
+     * Windows, so a frame got 0 ms one time and 31 the next, and walkers moved in fits and starts.
+     */
     public void ctick() {
-	long now;
+	long now = System.nanoTime();
 	int dt;
-		
-	now = System.currentTimeMillis();
-	if(lastctick == 0)
+	if(lastctick == 0) {
 	    dt = 0;
-	else
-	    dt = (int)(System.currentTimeMillis() - lastctick);
+	} else {
+	    double ms = (now - lastctick) / 1e6 + ctickcarry;
+	    dt = (int)ms;
+	    ctickcarry = ms - dt;
+	}
 	synchronized(this) {
-	    for(Gob g : objs.values())
+	    for(Gob g : objs.values()) {
 		g.ctick(dt);
+		Moving m = g.getattr(Moving.class);
+		if((m instanceof LinMove) && ((LinMove)m).done)
+		    g.delattr(Moving.class);		// (a walk that has glided to its end: LinMove.end)
+	    }
 	}
 	lastctick = now; 
     }
@@ -177,7 +190,10 @@ public class OCache implements Iterable<Gob> {
 	    return;
 	LinMove lm = (LinMove)m;
 	if((l < 0) || (l >= lm.c)) {
-	    g.delattr(Moving.class);
+	    lm.tell(l);
+	    lm.end(g.rc.equals(lm.t));			// (at its end: the last bit walked, not jumped; dropped in ctick when done)
+	    if(lm.done)
+		g.delattr(Moving.class);
 	    if(isplayer){
 		ismoving = false;
 		checkqueue();

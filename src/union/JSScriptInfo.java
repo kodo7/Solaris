@@ -104,12 +104,42 @@ public class JSScriptInfo {
 	}
 	
 	public static void LoadAllScriptsToMenu() {
+		/*
+		 * Folder menu elements have to be rebuilt here because addMenu() throws
+		 * the whole tree away and creates a fresh unionRoot/scriptRootNew, which
+		 * orphans everything currently held in scriptFolders.
+		 *
+		 * The previous version had three defects that together produced the
+		 * "two icons per folder, then the menu freezes on the second open" bug:
+		 *
+		 *  1. It re-keyed scriptFolders by folder.uniq_id. That id already
+		 *     carries CustomMenu.menu_prefix (MenuElement's constructor prepends
+		 *     it), so passing it back into addResource() prefixed it a second
+		 *     time. loadFolder() looks folders up by FILE PATH, so from then on
+		 *     its scriptFolders.get(folder.getPath()) always missed and it built
+		 *     a duplicate element - and MenuElement.addChild() appends with no
+		 *     dedup check. One extra folder icon per open.
+		 *  2. Nested folders were re-parented to folder.parent, a reference into
+		 *     the discarded tree, because the guard compared uniq_id against the
+		 *     bare literal "script_start" - which can never match a prefixed id.
+		 *     HashMap iteration order also meant a child could be rebuilt before
+		 *     its parent existed.
+		 *  3. Nothing detached the old elements, so parent.children grew without
+		 *     bound on every open until the menu hung.
+		 *
+		 * scriptFolders stays keyed by file path throughout, which is what both
+		 * loadFolder() and LoadAllScripts() expect.
+		 */
 
+		// 1. Tear down the folder elements from the previous pass. RemoveFromMenu
+		//    only drops the Resource from paginae, so detach from the parent too.
 		for (MenuElement folder : scriptFolders.values()) {
 			folder.RemoveFromMenu();
 			if (folder.parent != null) folder.parent.children.remove(folder);
 		}
 
+		// 2. Rebuild shallowest path first, so a parent always exists before any
+		//    of its children need it.
 		java.util.List<String> paths = new java.util.ArrayList<String>(scriptFolders.keySet());
 		java.util.Collections.sort(paths, new java.util.Comparator<String>() {
 			public int compare(String a, String b) {
@@ -129,6 +159,9 @@ public class JSScriptInfo {
 		}
 		scriptFolders = temp;
 
+		// 3. Rebind every script to the freshly created folder element. The old
+		//    reference points into the discarded tree, and AddStartMenuElement()
+		//    is a no-op while elementStart is set, so drop it first.
 		for (JSScriptInfo info : script_list.values()) {
 			if (!info.scrHide) {
 				String parentPath = (info.filename == null) ? null : new File(info.filename).getParent();
@@ -244,6 +277,8 @@ public class JSScriptInfo {
 						}
 					}
 				}
+				// an icon this client does not have (an old Union script's paginae/add/runflask): the default
+				// icon, not a blank button (the user, 2026-12-04)
 				if (zimg == null) scrIcon = defaultIcon;
 			} else
 				scrIcon = defaultIcon;
@@ -258,6 +293,9 @@ public class JSScriptInfo {
 				if (tokens.containsKey("uniq") && !hasUniq(tokens.get("uniq")))
 					scrUniq = tokens.get("uniq");
 				else {
+					/* No uniq line (or one another script already uses): an id from the script's own
+					 * file, the same on every start, so its button can stay on a toolbar. It was a new
+					 * random id each time, so the toolbar lost it (the user, 2026-12-05). */
 					String id = "file:" + script.getPath().replace('\\', '/');
 					scrUniq = id;
 					for (int n = 2; hasUniq(scrUniq); n++)

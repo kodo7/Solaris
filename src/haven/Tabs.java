@@ -69,6 +69,15 @@ public class Tabs {
 	public void click() {
 	    showtab(tab);
 	}
+
+	public void draw(GOut g) {
+	    super.draw(g);
+	    if((curtab == tab) && Window.panel(this)) {	// the open tab: a gold line under it (the user, 2026-12-29)
+		g.chcolor(ChatPanel.GOLD);
+		g.frect(new Coord(1, sz.y - 2), new Coord(sz.x - 1, 2));
+		g.chcolor();
+	    }
+	}
     }
 
     public void showtab(Tab tab) {

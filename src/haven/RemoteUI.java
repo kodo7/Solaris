@@ -61,10 +61,10 @@ public class RemoteUI implements UI.Receiver {
 					} else if (type.equals("img") && args.length >= 1) {
 						if (((String) args[0]).equals("gfx/ccscr"))
 							c = MainFrame.getCenterPoint().add(-400, -300);
-						if (((String) args[0]).equals("gfx/logo2"))
+						if (((String) args[0]).equals("gfx/logo2"))		// (top left, where the user likes it)
 							c = MainFrame.getCenterPoint().add(-415, -300);
-					} else if (type.equals("charlist") && args.length >= 1) {
-						c = MainFrame.getCenterPoint().add(-380, -50);
+					} else if (type.equals("charlist") && args.length >= 1) {	// (the top of the space under the logo: Charlist centres itself in it, the user, 2026-12-29)
+						c = MainFrame.getCenterPoint().add(-376, -300 + Charlist.LOGO_BOTTOM);
 					} else if (type.equals("ibtn") && args.length >= 2) {
 						if (((String) args[0]).equals("gfx/hud/buttons/ncu")
 								&& ((String) args[1])
@@ -75,6 +75,14 @@ public class RemoteUI implements UI.Receiver {
 						c = MainFrame.getCenterPoint().add(0, -100);
 					}
 					ui.newwidget(id, type, c, parent, args);
+					if (type.equals("lbl") && parent == 1 && args.length >= 1 && String.valueOf(args[0]).startsWith("Music:")) {
+						// the music's credit (the user, 2026-12-29): at the very bottom of the window, in the middle
+						Widget w = ui.widgets.get(id);
+						if (w != null) {
+							Coord in = MainFrame.getInnerSize();
+							w.c = new Coord(MainFrame.getCenterPoint().x - w.sz.x / 2, in.y - w.sz.y - 6);
+						}
+					}
 				} else if (msg.type == Message.RMSG_WDGMSG) {
 					int id = msg.uint16();
 					String name = msg.string();

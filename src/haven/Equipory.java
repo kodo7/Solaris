@@ -38,6 +38,7 @@ public class Equipory extends Window implements DTarget {
     public List<Inventory> epoints;
     public List<Item> equed;
     static final Tex bg = Resource.loadtex("gfx/hud/equip/bg");
+    /** The original game's equipment picture (Custom Theme off), as in Ender. */
     static final Tex defaultBg = Resource.loadtex("gfx/hud/default/equipbg");
     int avagob = -1;
     private Label aclbl;

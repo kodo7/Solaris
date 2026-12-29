@@ -45,11 +45,26 @@ import java.net.URL;
 import java.util.*;
 import java.util.regex.Pattern;
 
+
+
 public class Config {
 	public static byte[] authck;
 	public static String authuser;
+	/**
+	 * The server this client plays on, the game and its logins: the address after the options on the
+	 * command line (run.bat: java ... -jar haven.jar ADDRESS), or this computer if none is given.
+	 */
 	public static String SERVER = "127.0.0.1";
+	/**
+	 * This client's version, sent to the server when connecting. Raise it by one when a new client
+	 * is needed to play (then raise min_client_version in the server's settings.properties to match):
+	 * older clients are turned away with "This client is out of date".
+	 */
 	public static final int CLIENT_VERSION = 1;
+	/**
+	 * The port of the game server's map web server, where the minimap pictures come from
+	 * (map_port in the server's settings.properties). They are only ever fetched from SERVER.
+	 */
 	public static final int MAP_PORT = 1872;
 	public static String authserv = SERVER;
 	public static String defserv = SERVER;
@@ -67,6 +82,9 @@ public class Config {
 	public static boolean timestamp;
 	public static boolean new_chat;
 	public static boolean use_smileys;
+	/** The chat panel's text size, in points: every text in it scales with it (ChatPanel; the user, 2026-12-28). */
+	public static int chatFontSize = 12;
+	public static final int CHAT_FONT_MIN = 10, CHAT_FONT_MAX = 24;
 	public static boolean zoom;
 	public static boolean noborders;
 	public static boolean simple_plants = true;
@@ -80,11 +98,31 @@ public class Config {
 	public static int musicVol;
 	public static boolean isMusicOn = false;
 	public static boolean isSoundOn = true;
+	/** The Alerts tab's sounds: their own volume (0-100) and on/off, apart from the other sounds (the user, 2026-11-29). */
 	public static int alertVol;
 	public static boolean isAlertOn = true;
+	/** Which of the server's tunes are played (Options > Audio): the cabin, fishing and cave music. */
 	public static boolean houseMusic = true, fishingMusic = true, caveMusic = true;
+	/** Outdoors (Ambience): the wind and birds, and its songs; the ambience's volume (the songs go by the music's). */
+	public static boolean outdoorAmbience = true, outdoorMusic = true;
+	/** Trees lean a little in the wind (MapView.sway). */
+	public static boolean swayTrees = true;
+	/** Options > Video: start in full screen (settings.ini "fullscreen"; the -f switch works too). */
+	public static boolean fullscreenOpt = false;
+	/** Options > Interface: the panel look for windows' insides, right-click menus, tooltips and slots (settings.ini "panel_theme", on by default; the user, 2026-12-29). */
+	public static boolean panelTheme = true;
+	/** Water ripples and glints (Water). */
+	public static boolean waterShimmer = true;
+	/** Rain when the server's weather says so (Rain; Options > Video). */
+	public static boolean showRain = true;
+	/** The world's light: the time of day's colour, a blue night, warm flickering firelight, darker edges (LightMood; Options > Video). */
+	public static boolean lightMood = true;
+	public static int ambVol = 20;	// (the user's defaults, 2026-12-29: Music 10, Sound 10, Alerts 50, Ambience 20)
+	/** Loontick's pathfinder (from his Union client): on/off (the Pathfinder menu button), and whether to draw its path and the boxes it walks around (Options > General). */
 	public static boolean pathfinder = false, pathfinderLine = false, pathfinderRectangles = false;
+	/** Loontick's key options (Options > Controls): Space travels to the Hearth Fire, Ctrl+Right-click lifts, Ctrl+Right-click on land is a plain click. */
 	public static boolean enableSpaceHearth = false, enableLiftClick = false, landMemo = false;
+	/** Loontick's debug keys (not saved): Ctrl+D debug text, Shift+G server grid, Shift+F12 menu actions in the console. */
 	public static boolean showDebug = false, serverGrid = false, mgridDebug = false;
 	public static boolean showRadius = true;
 	public static boolean showHidden = true;
@@ -96,7 +134,7 @@ public class Config {
 	public static boolean onlineNotifier;
 	public static boolean fastFlowerAnim = true;
 	public static boolean objectBlink;
-	public static boolean windowAnims;
+	public static boolean windowAnims;	// windows grow in and shrink away (Window; the user, 2026-11-27)
 	public static boolean useSimpleMap;
 	public static boolean showMyAvatar = true;
 	public static boolean toggleCA;
@@ -113,9 +151,10 @@ public class Config {
 	public static boolean showpathAll;
 	public static boolean showFlavors = false;
 	public static boolean drawIcons;
-	public static final int FPS = 50;
+	/** Frames per second drawn: always FPS (the default, as in Ender); in the background (window not focused) BG_FPS. */
+	public static final int FPS = 60;	// (60, as most screens: 50 on a 60 Hz screen judders; the user, 2026-12-28, smoother play)
 	public static final int BG_FPS = 10;
-	public static Color hideColor = new Color(0, 0, 255, 150);
+	public static Color hideColor = new Color(0, 0, 0, 128);	// (default: black at 50%, the user 2026-12-28)
 	public static Color uiColor = new Color(0, 0, 0, 200);
 	public static int hideAlpha;
 	public static boolean hideTressp;
@@ -124,7 +163,10 @@ public class Config {
 	public static boolean hideBatt;
 	public static boolean hideVand;
 	public static boolean hideMurd;
+	/** Use Custom Theme (Options > Custom): windows and right-click menus in uiColor, and the custom
+	 *  equipment picture. Off: the original game's look, as in Ender (the dark green texture, gfx/hud/default/*). */
 	public static boolean customTheme = true;
+	/** Show Crop Stages (Options > General > World): each crop's stage over it, e.g. 2/4; green when fully grown. */
 	public static boolean showCropStages = false;
 	public static boolean flaskMeters = true;
 
@@ -161,6 +203,10 @@ public class Config {
 			if ((p = getprop("haven.authck", null)) != null)
 				authck = Utils.hex2byte(p);
 			authuser = getprop("haven.authuser", null);
+			/* Solaris talks only to our own server (SERVER): no other login server, and nothing is ever
+			 * fetched from anywhere else (pictures, error reports). Everything the game shows is bundled
+			 * with the client; a missing picture shows as missing. The one thing downloaded is the
+			 * minimap pictures, from our own server's map web server (MAP_PORT; MiniMap.Loader). */
 			fullscreen = getprop("haven.fullscreen", "off").equals("on");
 			loadwaited = getprop("haven.loadwaited", null);
 			allused = getprop("haven.allused", null);
@@ -171,7 +217,7 @@ public class Config {
 			resdir = getprop("haven.resdir", null);
 			nopreload = getprop("haven.nopreload", "no").equals("yes");
 			xray = false;
-			hide = true;
+			hide = false;			// (Ctrl + H: off until the player turns it on; then remembered: hide_objects_on, the user 2026-12-28)
 			grid = false;
 			timestamp = false;
 			nightvision = true;
@@ -180,7 +226,7 @@ public class Config {
 			options = new Properties();
 			window_props = new Properties();
 			hideObjectList = Collections.synchronizedSet(new HashSet<String>());
-			ClientFiles.moveOld();
+			ClientFiles.moveOld();                     // old loose files into data/ (first start of this client)
 			loadOptions();
 			loadWindowOptions();
 			loadSmileys();
@@ -203,7 +249,7 @@ public class Config {
 
 	private static void loadCurio() {
 		try {
-			InputStream fstream = ClientFiles.gameData("curio.conf");
+			InputStream fstream = ClientFiles.gameData("curio.conf");   // (inside game-res.jar)
 			if (fstream == null)
 				return;
 			InputStreamReader in = new InputStreamReader(fstream, "UTF-8");
@@ -216,6 +262,8 @@ public class Config {
 				if (strLine.isEmpty() || strLine.startsWith("#"))
 					continue;
 				try {
+					/* Loontick's lines: Name:LP:minutes:weight (an LP of 0 is not a curio,
+					 * just how long the thing takes to make, as cheese or tea). */
 					String[] p = strLine.split(":");
 					if (p.length >= 4 && !strLine.contains("=")) {
 						int n = p.length;
@@ -224,6 +272,7 @@ public class Config {
 								Float.parseFloat(p[n - 2].trim()) / 60.0f, Integer.parseInt(p[n - 1].trim())));
 						continue;
 					}
+					/* the old lines: Name=LP:n AT:n TIME:hours */
 					String[] info = strLine.split("=");
 					double blp = 0;
 					int att = 0;
@@ -239,6 +288,7 @@ public class Config {
 					}
 					CurioMap.put(info[0], new CuriosityStat(blp, stime, att));
 				} catch (RuntimeException e) {
+					/* a line it cannot read is skipped */
 				}
 			}
 			br.close();
@@ -252,7 +302,7 @@ public class Config {
 
 	private static void loadFEP() {
 		try {
-			InputStream fstream = ClientFiles.gameData("fep.conf");
+			InputStream fstream = ClientFiles.gameData("fep.conf");   // (inside game-res.jar)
 			if (fstream == null)
 				return;
 			DataInputStream in = new DataInputStream(fstream);
@@ -265,7 +315,7 @@ public class Config {
 				String[] tmp = strLine.split("=");
 				String name;
 				name = tmp[0].toLowerCase();
-				if (name.charAt(0) == '@') {
+				if (name.charAt(0) == '@') {	// "@Plate Armor=AGI:-10": what a worn item gives (as the Ender client reads it)
 					name = name.substring(1);
 					fep.put("isItem", (float) 1.0);
 				}
@@ -324,9 +374,9 @@ public class Config {
 				resdir = opt.arg;
 				break;
 			case 'A':
-				break;
+				break;                                  // (another login server: ignored, logins go to SERVER)
 			case 'U':
-				break;
+				break;                                  // (an address to download pictures from: ignored, nothing is downloaded)
 			case 'u':
 				authuser = opt.arg;
 				break;
@@ -335,7 +385,7 @@ public class Config {
 				break;
 			}
 		}
-		if (opt.rest.length > 0 && opt.rest[0].trim().length() > 0) {
+		if (opt.rest.length > 0 && opt.rest[0].trim().length() > 0) {   // the server's address (run.bat)
 			SERVER = opt.rest[0].trim();
 			authserv = SERVER;
 			defserv = SERVER;
@@ -350,9 +400,10 @@ public class Config {
 		return isAlertOn ? (double) alertVol / 100 : 0;
 	}
 
+	/** Whether this tune from the server is to be played (the House, Fishing and Cave Music boxes); any other: yes. */
 	public static boolean musicWanted(String resnm) {
 		if (resnm.equals("sfx/music/cabin")) return houseMusic;
-		if (resnm.equals("sfx/music/sandhouse")) return houseMusic;
+		if (resnm.equals("sfx/music/sandhouse")) return houseMusic;   // (the Sandstone House's own song: TrevHaven 2026-12-14)
 		if (resnm.equals("sfx/music/fishing")) return fishingMusic;
 		if (resnm.equals("sfx/music/cave")) return caveMusic;
 		return true;
@@ -365,7 +416,7 @@ public class Config {
 	private static void loadSmileys() {
 		smileys = new HashMap<Pattern, String>();
 		try {
-			InputStream fstream = ClientFiles.gameData("smileys.conf");
+			InputStream fstream = ClientFiles.gameData("smileys.conf");   // (inside game-res.jar)
 			if (fstream == null)
 				return;
 			DataInputStream in = new DataInputStream(fstream);
@@ -402,8 +453,8 @@ public class Config {
 	}
 
 	private static void loadOptions() {
-		SettingsFile.load();
-		String hideHighlight = options.getProperty("hcolor", "0,0,185,125");
+		SettingsFile.load();                           // settings.ini: options, highlight colours, hidden objects
+		String hideHighlight = options.getProperty("hcolor", "0,0,0,128");
 		String uiHighlight = options.getProperty("uicolor", "0,0,0,220");
 
 		String clist[] = hideHighlight.split(",");
@@ -418,22 +469,36 @@ public class Config {
 		hideColor = new Color(Integer.valueOf(clist[0]), Integer.valueOf(clist[1]), Integer.valueOf(clist[2]), Integer.valueOf(clist[3]));
 		uiColor = new Color(Integer.valueOf(rlist[0]), Integer.valueOf(rlist[1]), Integer.valueOf(rlist[2]), Integer.valueOf(rlist[3]));
 
+
 		zoom = options.getProperty("zoom", "true").equals("true");
 		noborders = options.getProperty("noborders", "false").equals("true");
 		new_chat = options.getProperty("new_chat", "false").equals("true");
 		use_smileys = options.getProperty("use_smileys", "true").equals("true");
+		try { chatFontSize = Math.max(CHAT_FONT_MIN, Math.min(CHAT_FONT_MAX, Integer.parseInt(options.getProperty("chat_font_size", "12").trim()))); } catch (NumberFormatException e) { chatFontSize = 12; }
 		isMusicOn = options.getProperty("music_on", "true").equals("true");
 		isSoundOn = options.getProperty("sound_on", "true").equals("true");
 		isAlertOn = options.getProperty("alert_on", "true").equals("true");
 		houseMusic = !options.getProperty("house_music", "true").equals("false");
 		fishingMusic = !options.getProperty("fishing_music", "true").equals("false");
 		caveMusic = !options.getProperty("cave_music", "true").equals("false");
+		outdoorAmbience = !options.getProperty("outdoor_ambience", "true").equals("false");
+		swayTrees = !options.getProperty("sway_trees", "true").equals("false");
+		fullscreenOpt = options.getProperty("fullscreen", "false").equals("true");
+		panelTheme = !options.getProperty("panel_theme", "true").equals("false");
+		if (fullscreenOpt) fullscreen = true;
+		waterShimmer = !options.getProperty("water_shimmer", "true").equals("false");
+		showRain = !options.getProperty("show_rain", "true").equals("false");
+		lightMood = !options.getProperty("light_mood", "true").equals("false");
+		outdoorMusic = !options.getProperty("outdoor_music", "true").equals("false");
+		try { ambVol = Math.max(0, Math.min(100, Integer.parseInt(options.getProperty("ambience_vol", "20").trim()))); }
+		catch (NumberFormatException e) { ambVol = 20; }
 		showDirection = options.getProperty("show_direction", "true").equals("true");
 		showNames = options.getProperty("showNames", "true").equals("true");
 		showOtherNames = options.getProperty("showOtherNames", "true").equals("true");
 		showBeast = options.getProperty("showBeast", "true").equals("true");
 		showRadius = options.getProperty("showRadius", "true").equals("true");
 		showHidden = options.getProperty("showHidden", "true").equals("true");
+		hide = options.getProperty("hide_objects_on", "false").equals("true");
 		simple_plants = options.getProperty("simple_plants", "true").equals("true");
 		objectHighlighting = options.getProperty("objMouseHLight", "false").equals("true");
 		onlineNotifier = options.getProperty("onlineNotifier", "true").equals("true");
@@ -463,7 +528,7 @@ public class Config {
 		hideBatt = options.getProperty("hideBatt", "false").equals("true");
 		hideVand = options.getProperty("hideVand", "false").equals("true");
 		hideMurd = options.getProperty("hideMurd", "false").equals("true");
-		customTheme = !options.getProperty("customtheme", options.getProperty("solaristheme", "true")).equals("false");
+		customTheme = !options.getProperty("customtheme", options.getProperty("solaristheme", "true")).equals("false");   // (solaristheme: its first name)
 		show_minimap_profits = options.getProperty("show_minimap_profits",
 				"true").equals("true");
 		toggleCA = options.getProperty("toggleCA", "false").equals("true");
@@ -475,10 +540,10 @@ public class Config {
 				"true").equals("true");
 		show_minimap_radius = options.getProperty("show_minimap_radius",
 				"false").equals("true");
-		sfxVol = Integer.parseInt(options.getProperty("sfx_vol", "75"));
-		musicVol = Integer.parseInt(options.getProperty("music_vol", "35"));
-		try { alertVol = Integer.parseInt(options.getProperty("alert_vol", String.valueOf(sfxVol)).trim()); }
-		catch (NumberFormatException e) { alertVol = sfxVol; }
+		sfxVol = Integer.parseInt(options.getProperty("sfx_vol", "10"));
+		musicVol = Integer.parseInt(options.getProperty("music_vol", "10"));
+		try { alertVol = Integer.parseInt(options.getProperty("alert_vol", "50").trim()); }   // (the user's default, 2026-12-29)
+		catch (NumberFormatException e) { alertVol = 50; }
 		alertVol = Math.max(0, Math.min(100, alertVol));
 		showCropStages = options.getProperty("crop_stages", "false").equals("true");
 		Resource.checkhide();
@@ -531,6 +596,7 @@ public class Config {
 		options.setProperty("noborders", noborders ? "true" : "false");
 		options.setProperty("new_chat", new_chat ? "true" : "false");
 		options.setProperty("use_smileys", use_smileys ? "true" : "false");
+		options.setProperty("chat_font_size", String.valueOf(chatFontSize));
 		options.setProperty("sfx_vol", String.valueOf(sfxVol));
 		options.setProperty("music_vol", String.valueOf(musicVol));
 		options.setProperty("music_on", isMusicOn ? "true" : "false");
@@ -540,12 +606,22 @@ public class Config {
 		options.setProperty("house_music", houseMusic ? "true" : "false");
 		options.setProperty("fishing_music", fishingMusic ? "true" : "false");
 		options.setProperty("cave_music", caveMusic ? "true" : "false");
+		options.setProperty("outdoor_ambience", outdoorAmbience ? "true" : "false");
+		options.setProperty("sway_trees", swayTrees ? "true" : "false");
+		options.setProperty("fullscreen", fullscreenOpt ? "true" : "false");
+		options.setProperty("panel_theme", panelTheme ? "true" : "false");
+		options.setProperty("water_shimmer", waterShimmer ? "true" : "false");
+		options.setProperty("show_rain", showRain ? "true" : "false");
+		options.setProperty("light_mood", lightMood ? "true" : "false");
+		options.setProperty("outdoor_music", outdoorMusic ? "true" : "false");
+		options.setProperty("ambience_vol", String.valueOf(ambVol));
 		options.setProperty("show_direction", showDirection ? "true" : "false");
 		options.setProperty("showNames", showNames ? "true" : "false");
 		options.setProperty("showOtherNames", showOtherNames ? "true" : "false");
 		options.setProperty("showBeast", showBeast ? "true" : "false");
 		options.setProperty("showRadius", showRadius ? "true" : "false");
 		options.setProperty("showHidden", showHidden ? "true" : "false");
+		options.setProperty("hide_objects_on", hide ? "true" : "false");
 		options.setProperty("simple_plants", simple_plants ? "true" : "false");
 		options.setProperty("objMouseHLight", objectHighlighting ? "true" : "false");
 		options.setProperty("onlineNotifier", onlineNotifier ? "true" : "false");
@@ -557,7 +633,7 @@ public class Config {
 		options.setProperty("toggleCL", toggleCL ? "true" : "false");
 		options.setProperty("tileAA", tileAA ? "true" : "false");
 		options.setProperty("drawIcons", drawIcons ? "true" : "false");
-		options.remove("fpsCap");
+		options.remove("fpsCap");   // (the old frame rate choice: gone, the user 2026-11-29)
 		options.setProperty("sshot_compress", sshot_compress ? "true" : "false");
 		options.setProperty("sshot_noui", sshot_noui ? "true" : "false");
 		options.setProperty("sshot_nonames", sshot_nonames ? "true" : "false");
@@ -587,6 +663,6 @@ public class Config {
 		options.setProperty("show_minimap_players", show_minimap_players ? "true" : "false");
 		options.setProperty("show_minimap_radius", show_minimap_radius ? "true" : "false");
 
-		SettingsFile.save();
+		SettingsFile.save();                           // settings.ini (with the hidden objects and highlight colours)
 	}
 }

@@ -8,6 +8,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.*;
+import java.net.*;
 import java.util.*;
 import union.CustomMenu.MenuElement;
 import union.CustomMenu.MenuElemetUseListener;
@@ -56,7 +57,7 @@ public class APXUtils {
 
 	public static void _sa_save_data() {
 		try {
-			File file = haven.ClientFiles.data("logins.bin");
+			File file = haven.ClientFiles.data("logins.bin");   // (saved logins: data/logins.bin)
 			if (!file.exists()) {
 				file.createNewFile();
 			}
@@ -100,6 +101,7 @@ public class APXUtils {
 	public static MenuElement scriptRootRem;
 	public static MenuElement scriptRoot;
 	public static MenuElement buddyElement;
+	public static MenuElement searchElement;
 	public static MenuElement equipElement;
 	public static MenuElement charElement;
 	public static MenuElement optElement;
@@ -116,7 +118,7 @@ public class APXUtils {
 	public static Resource resScript5 = Resource
 			.load("paginae/union/scripts/script5"); // remove
 	public static Resource resScript6 = Resource
-			.load("paginae/union/scripts/script6");
+			.load("paginae/union/scripts/script6"); // folder (Loontick's script engine)
 	public static Resource buddyRes = Resource
 			.load("paginae/union/buddy"); //friend
 	public static Resource equipRes = Resource
@@ -127,6 +129,8 @@ public class APXUtils {
 			.load("paginae/union/opt"); //options
 	public static Resource invRes = Resource
 			.load("paginae/union/inv"); //inventory
+	public static Resource searchRes = Resource
+			.load("paginae/union/search"); //search (haven.ActionSearch)
 
 	public static void addMenu() {
 		JSScriptInfo.RemoveAllScriptsFromMenu();
@@ -140,7 +144,7 @@ public class APXUtils {
 		buddyElement.SetListener(new MenuElemetUseListener(null) {
 					public void use(int button) {
 						if (button == 1) {
-							BuddyWnd.instance.toggleShown();
+							BuddyWnd.instance.toggleShown();	// (through show/hide: it animates)
 						}
 					}
 				});
@@ -173,6 +177,15 @@ public class APXUtils {
 						}
 					}
 				});
+		searchElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "search_listener"}, searchRes,
+				"Search", "Search for anything to craft or build (Ctrl + S)", 'F', "searchbtn");
+		searchElement.SetListener(new MenuElemetUseListener(null) {
+					public void use(int button) {
+						if (button == 1) {
+							ActionSearch.toggle(UI.instance);
+						}
+					}
+				});
 		invElement = new MenuElement(null, new String[] {CustomMenu.menu_prefix, "inv_listener"}, invRes,
 				"Inventory", "Open Inventory", 'I', "invbtn");
 		invElement.SetListener(new MenuElemetUseListener(null) {
@@ -182,6 +195,7 @@ public class APXUtils {
 						}
 					}
 				});
+
 
 		scriptRootNew = addResource("script_start", "Activate Scripts",
 				"Opens Available Scripts", 'A',
@@ -193,6 +207,7 @@ public class APXUtils {
 						}
 					}
 				});
+
 
 		scriptRootRem = addResource("script_stop", "Manage Running Scripts",
 				"Stop Scripts Individually", 'M', resScript1,
@@ -206,7 +221,8 @@ public class APXUtils {
 					}
 				});
 
-		JSScriptInfo.LoadAllScripts();
+		JSScriptInfo.LoadAllScripts();		// read the scripts folder at login too, as Activate Scripts does:
+										// script buttons on a toolbar show from the start (the user, 2026-12-10)
 		JSScriptInfo.LoadAllScriptsToMenu();
 	}
 
@@ -255,6 +271,30 @@ public class APXUtils {
 				tooltip, hotkey, icon, parent, listener);
 	}
 
+	/* Additional functios */
+
+	public static String getHTML(String urlToRead) {
+		URL url; // The URL to read
+		HttpURLConnection conn; // The actual connection to the web page
+		BufferedReader rd; // Used to read results from the web page
+		String line; // An individual line of the web page HTML
+		String result = ""; // A long string containing all the HTML
+		try {
+			url = new URL(urlToRead);
+			conn = (HttpURLConnection) url.openConnection();
+			conn.setRequestMethod("GET");
+			rd = new BufferedReader(
+					new InputStreamReader(conn.getInputStream()));
+			while ((line = rd.readLine()) != null) {
+				result += line;
+			}
+			rd.close();
+		} catch (Exception e) {
+			// e.printStackTrace();
+		}
+		return result;
+	}
+
 	/* WASD movement */
 	public static boolean wPressed = false;
 	public static boolean aPressed = false;
@@ -273,6 +313,25 @@ public class APXUtils {
 		if (dPressed)
 			x += 1000;
 		return new Coord(x, y);
+	}
+
+	/* MAC */
+	public static String getMACAdress() {
+		InetAddress ip;
+		try {
+			ip = InetAddress.getLocalHost();
+			NetworkInterface network = NetworkInterface.getByInetAddress(ip);
+			byte[] mac = network.getHardwareAddress();
+			StringBuilder sb = new StringBuilder();
+			for (int i = 0; i < mac.length; i++) {
+				sb.append(String.format("%02X%s", mac[i],
+						(i < mac.length - 1) ? "-" : ""));
+			}
+			return sb.toString();
+
+		} catch (Exception e) {
+			return null;
+		}
 	}
 
 	public static String readFile(File f) {
@@ -308,6 +367,8 @@ public class APXUtils {
 	/* Exception Handling */
 	public static void handleException(Thread th, final Throwable ex) {
 		if (th instanceof JSThread) return;
+		// Print the whole error where it can be read (the run.bat window), instead of sending it,
+		// with this computer's MAC address, to unionclient.ru as the Union client did.
 		System.err.println("Uncaught error in thread \"" + (th == null ? "?" : th.getName()) + "\":");
 		ex.printStackTrace();
 		System.err.flush();
@@ -472,6 +533,8 @@ public class APXUtils {
 		h_fnpre.add("Ishn");
 		h_fnpre.add("Kula");
 		h_fnpre.add("Yuni");
+
+
 
 		h_fnsuf.add("nn");
 		h_fnsuf.add("las");
@@ -779,6 +842,7 @@ public class APXUtils {
 		o_fnpre.add("Zulu");
 		o_fnpre.add("Bra");
 		o_fnpre.add("Net");
+
 
 		o_fnsuf.add("jora");
 		o_fnsuf.add("kora");

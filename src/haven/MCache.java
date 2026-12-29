@@ -62,10 +62,10 @@ public class MCache {
 	static {
 		colors.put(0, new Color(0x3152a2)); // deep water
 		colors.put(1, new Color(0x4480c8)); // shallow water
-		colors.put(30, new Color(0x49bad8));
-		colors.put(31, new Color(0x337eaa));
-		colors.put(32, new Color(0x1f4c75));
-		colors.put(33, new Color(0x000000));
+		colors.put(30, new Color(0x49bad8)); // shallow sea (our server: the lake's blues turned sea-green, as its pictures)
+		colors.put(31, new Color(0x337eaa)); // sea
+		colors.put(32, new Color(0x1f4c75)); // deep sea
+		colors.put(33, new Color(0x000000)); // starfield, past the world's edge (our server: the user, 2026-12-14)
 		// colors.put(5, new Color(125,125,125)); //mountain
 		colors.put(8, new Color(160, 160, 160)); // stone paving
 		colors.put(9, new Color(200, 200, 200)); // plowed
@@ -81,11 +81,11 @@ public class MCache {
 		colors.put(19, new Color(0xa67936)); // dirt
 		colors.put(20, new Color(212, 164, 81)); // sand
 		colors.put(21, new Color(212, 212, 212)); // house
-		colors.put(22, new Color(160, 160, 160));
+		colors.put(22, new Color(160, 160, 160)); // cellar (our server)
 		colors.put(24, new Color(80, 80, 80)); // mine
 		colors.put(25, new Color(112, 116, 112)); // cave
-		colors.put(26, new Color(125, 125, 125));
-		colors.put(254, new Color(0, 0, 0));
+		colors.put(26, new Color(125, 125, 125)); // mountain (our server)
+		colors.put(254, new Color(0, 0, 0)); // void round a house's rooms (our server)
 		colors.put(255, new Color(0, 0, 0)); // void
 	}
 
@@ -322,6 +322,8 @@ public class MCache {
 			int cx[] = { 0, 2, 2, 0 };
 			int cy[] = { 0, 0, 2, 2 };
 			ArrayList<Tile> buf = new ArrayList<Tile>();
+			// The neighbours drawn over this tile: those that come before it in drawing order,
+			// nearest first (as the game did by tile number; see rank).
 			int mine = gettilen(tc);
 			java.util.TreeSet<Integer> under = new java.util.TreeSet<Integer>(new java.util.Comparator<Integer>() {
 				public int compare(Integer a, Integer b) { int c = Double.compare(rank(b), rank(a)); return (c != 0) ? c : (b - a); }
@@ -351,11 +353,23 @@ public class MCache {
 		return (g.tcache[gtc.x][gtc.y]);
 	}
 
+	/** Sandstone Paving's tile number (the server's content/Tiles.SANDSTONE). */
 	public static final int SANDSTONE_PAVING = 28;
+	/** The sea's tile numbers (the server's content/Tiles.SEA_SHALLOW, SEA, SEA_DEEP: the user, 2026-12-14). */
 	public static final int SEA_SHALLOW = 30, SEA = 31, SEA_DEEP = 32;
+	/** True for any water: lake and river water (0 deep, 1 shallow) and the sea's three. */
 	public static boolean isWater(int tile) { return (tile == 0) || (tile == 1) || (tile == SEA_SHALLOW) || (tile == SEA) || (tile == SEA_DEEP); }
+	/** True for water too deep to walk in: deep water and the sea and deep sea (the shallow sea is waded). */
 	public static boolean isDeep(int tile) { return (tile == 0) || (tile == SEA) || (tile == SEA_DEEP); }
 
+	/**
+	 * Where a kind of ground comes in drawing order: a tile's edge is drawn over its neighbours that
+	 * come after it. That is its tile number, but for Sandstone Paving, which is drawn just after
+	 * Stone Paving (8), so that its edges look exactly like stone paving's (the user, 2026-12-14);
+	 * and for the sea's three, drawn among the lake's water (deep 0, shallow 1), deep sea first, so
+	 * their edges look like the lake water's against the shore and against each other (the user,
+	 * 2026-12-14).
+	 */
 	static double rank(int tile) {
 		if (tile == SEA_DEEP) return 0.25;
 		if (tile == SEA) return 0.5;
@@ -559,7 +573,35 @@ public class MCache {
 				resver = 6;
 			}
 			sets[id] = loadset(resnm, resver);
+			setnames[id] = resnm;
 		}
+	}
+
+	/** Each tile number's picture name, as the server named it (Ambience: which tiles are the sea). */
+	final String[] setnames = new String[256];
+
+	/** What water this tile is (Water): 1 a lake's or river's shallows, 2 its deep, 3 the shallow sea, 4 the sea or deep sea; 0 not water. */
+	public int waterAt(Coord tc) {
+		int tn = gettilen(tc);
+		if (tn < 0) return (0);
+		String n = setnames[tn];
+		if (n == null || !n.startsWith("gfx/tiles/water/")) return (0);
+		if (n.equals("gfx/tiles/water/water")) return (1);
+		if (n.equals("gfx/tiles/water/deep")) return (2);
+		if (n.equals("gfx/tiles/water/ssea")) return (3);
+		if (n.equals("gfx/tiles/water/sea") || n.equals("gfx/tiles/water/dsea")) return (4);
+		return (0);
+	}
+
+	/** Is this tile the sea (shallow, open or deep: gfx/tiles/water/ssea, sea, dsea)? 1 shallow, 2 open or deep, 0 not. */
+	public int seaAt(Coord tc) {
+		int tn = gettilen(tc);
+		if (tn < 0) return (0);
+		String n = setnames[tn];
+		if (n == null) return (0);
+		if (n.equals("gfx/tiles/water/ssea")) return (1);
+		if (n.equals("gfx/tiles/water/sea") || n.equals("gfx/tiles/water/dsea")) return (2);
+		return (0);
 	}
 
 	public void trimall() {
@@ -615,9 +657,15 @@ public class MCache {
 		}
 	}
 
-	private final Map<Coord, Long> unanswered = new TreeMap<Coord, Long>();
+	/** Grids asked for and never sent (the server only sends those near the player), and when they were given up on. */
+	private final Map<Coord, Long> unanswered = new TreeMap<Coord, Long>();	// (TreeMap: Coord has no hashCode, so a HashMap never matched and the same grid was asked for again and again)
+	/** How long a grid the server did not send is left alone before the minimap asks again. */
 	public static final long UNANSWERED_WAIT = 30000;
 
+	/**
+	 * As request, for the minimap: a grid the server did not send (out of its range) is not asked
+	 * for again until UNANSWERED_WAIT has passed, rather than over and over every frame.
+	 */
 	public void requestQuiet(Coord gc) {
 		synchronized (req) {
 			Long t = unanswered.get(gc);
@@ -640,7 +688,7 @@ public class MCache {
 					gr.lastreq = now;
 					if (++gr.reqs >= 5) {
 						i.remove();
-						unanswered.put(c, now);
+						unanswered.put(c, now);	// (not sent: the minimap leaves it alone a while)
 					} else {
 						Message msg = new Message(Session.MSG_MAPREQ);
 						msg.addcoord(c);

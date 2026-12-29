@@ -7,6 +7,16 @@ import java.nio.file.StandardCopyOption;
 import java.text.SimpleDateFormat;
 import java.util.*;
 
+/**
+ * The publishing half (deploy-client.bat runs it on the PC): makes the manifest of a client
+ * folder, and gathers the files the VPS does not have yet.
+ *
+ *   java -cp launcher.jar trevhaven.launcher.Publish <payload folder> <have list> <out folder> <launch file> <forced settings file>
+ *
+ * <have list>: the fingerprints the VPS already holds, one a line (from its objects folder).
+ * Writes <out>/manifest.txt, <out>/version.txt and <out>/objects/<fingerprint> for each new file.
+ * Refuses (exit 1, nothing written) a payload with a player's own file in it, or an empty one.
+ */
 public final class Publish {
     public static void main(String[] a) {
         if (a.length != 5) { System.out.println("Use: Publish <payload> <have list> <out> <launch file> <forced settings file>"); System.exit(1); }
@@ -18,6 +28,7 @@ public final class Publish {
         }
     }
 
+    /** Returns 0 when done; the version made is in out/version.txt. 'version': null for one made from the time now (UTC). */
     public static int run(File payload, File haveList, File out, File launchFile, File forceFile, String version) throws IOException {
         if (!payload.isDirectory()) throw new IOException("no payload folder " + payload);
         List<String> paths = new ArrayList<String>();
@@ -66,7 +77,7 @@ public final class Publish {
             total += f.length();
         }
         Manifest m = new Manifest(version, launch, files, settings);
-        Manifest.read(m.write().getBytes(StandardCharsets.UTF_8));
+        Manifest.read(m.write().getBytes(StandardCharsets.UTF_8));   // (checked the way players will read it)
 
         Files2.deleteAll(out);
         File objects = new File(out, "objects");

@@ -3,6 +3,10 @@ package haven;
 import java.awt.Color;
 import java.util.*;
 
+/**
+ * The Alerts tab's list (Alerts): a box to switch each thing on, its name, and its sound.
+ * Click the sound to pick the next .wav file (right-click: the one before); click Test to hear it.
+ */
 public class AlertList extends Widget {
 	static final int ROW = 22, SOUND_X = 190, SOUND_W = 140, TEST_X = 340;
 	private final Scrollbar sb;
@@ -16,6 +20,7 @@ public class AlertList extends Widget {
 		refresh();
 	}
 
+	/** Reads the things (the Highlights list may have changed) and the .wav files again. */
 	public void refresh() {
 		things = Alerts.things();
 		files = Alerts.files();
@@ -35,7 +40,7 @@ public class AlertList extends Widget {
 
 	public void draw(GOut g) {
 		long now = System.currentTimeMillis();
-		if (now - refreshed > 2000) {
+		if (now - refreshed > 2000) {	// (new .wav files, or a changed Highlights list, show up by themselves)
 			refreshed = now;
 			refresh();
 		}
@@ -49,7 +54,7 @@ public class AlertList extends Widget {
 				g.chcolor();
 			}
 			boolean on = Alerts.on(th[0]);
-			Coord bc = new Coord(0, y + ROW / 2 - 25);
+			Coord bc = new Coord(0, y + ROW / 2 - 25);	// (the box picture: 26x32, the box drawn at 4..18 x 18..32, the tick above it)
 			g.image(CheckBox.box, bc);
 			if (on)
 				g.image(CheckBox.mark, bc);
@@ -72,11 +77,11 @@ public class AlertList extends Widget {
 			return true;
 		String key = things.get(i)[0];
 		String s = Alerts.sound(key);
-		if (c.x < SOUND_X && button == 1) {
+		if (c.x < SOUND_X && button == 1) {	// the box or the name: on/off
 			if (s == null && files.length > 0)
 				s = files[0];
 			Alerts.set(key, !Alerts.on(key), s);
-		} else if (c.x < SOUND_X + SOUND_W && files.length > 0) {
+		} else if (c.x < SOUND_X + SOUND_W && files.length > 0) {	// the sound: next (left) or previous (right)
 			int at = Arrays.asList(files).indexOf(s);
 			int n = files.length;
 			at = (button == 3) ? (at <= 0 ? n - 1 : at - 1) : (at + 1) % n;
