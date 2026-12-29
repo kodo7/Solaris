@@ -18,29 +18,25 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * The look of a meter: a glass panel with an icon and a bar that carries the numbers. It is drawn anew for every
- * size, as scaled textures are jagged.
+ * The looks of the HUD bars: a glass panel, on it a meter's icon and bar with the numbers, or the figures of the
+ * speed bar. They are drawn anew for every size, as scaled textures are jagged.
  */
-final class MeterArt {
+final class HudArt {
 	private static final Font FONT = font();
+	private static final Color GOLD = new Color(228, 170, 36), CHOSEN = new Color(120, 230, 120);
+	private static final int SPACE = 2;		// between the cells of the speed bar
 
-	private MeterArt() {
+	private HudArt() {
 	}
 
 	/** kind is the last part of the meter's resource name; lit is for one that the mouse is over. */
-	static BufferedImage draw(Coord sz, String kind, List<IMeter.Meter> meters, String text, boolean lit) {
+	static BufferedImage meter(Coord sz, String kind, List<IMeter.Meter> meters, String text, boolean lit) {
 		BufferedImage img = TexI.mkbuf(sz);
-		Graphics2D g = img.createGraphics();
-		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		Graphics2D g = graphics(img);
 		int w = sz.x, h = sz.y, pad = Math.max(2, Math.round(h / 7f)), bh = h - (2 * pad);
 		Color main = meters.isEmpty() ? Color.GRAY : meters.get(meters.size() - 1).c;
 
-		g.setColor(new Color(14, 17, 22, 205));
-		g.fill(round(0, 0, w, h, pad + 7));
-		g.setColor(new Color(255, 255, 255, lit ? 130 : 36));
-		g.draw(round(0.5, 0.5, w - 1, h - 1, pad + 7));
-
+		panel(g, w, h, pad + 7, lit);
 		icon(g, kind, pad + 2, pad + (bh * 0.1), bh * 0.8, mix(main, Color.WHITE, 0.25));
 		int bx = pad + bh + 4, bw = w - bx - pad;
 		Shape track = round(bx, pad, bw, bh, bh / 2.5);
@@ -54,6 +50,118 @@ final class MeterArt {
 			grip(g, w, h);
 		g.dispose();
 		return img;
+	}
+
+	/**
+	 * Four cells, crawl to sprint, with the speed we move at lit. Those faster than max are dim. The chosen one is
+	 * underlined while it is not the one we move at.
+	 */
+	static BufferedImage speed(Coord sz, int cur, int max, int chosen, boolean lit) {
+		BufferedImage img = TexI.mkbuf(sz);
+		Graphics2D g = graphics(img);
+		int w = sz.x, h = sz.y, pad = speedPad(h), ch = h - (2 * pad);
+
+		panel(g, w, h, pad + 7, lit);
+		for (int i = 0; i < 4; i++) {
+			int x = cellStart(sz, i), cw = cellStart(sz, i + 1) - SPACE - x;
+			Shape cell = round(x, pad, cw, ch, ch / 2.5);
+			if (i == cur) {
+				g.setPaint(new GradientPaint(0, pad, mix(GOLD, Color.WHITE, 0.18), 0, pad + ch, mix(GOLD, Color.BLACK, 0.25)));
+				g.fill(cell);
+				Area top = new Area(cell);
+				top.intersect(new Area(new Rectangle2D.Double(x, pad, cw, ch * 0.45)));
+				g.setColor(new Color(255, 255, 255, 36));
+				g.fill(top);
+			} else {
+				g.setColor(new Color(0, 0, 0, (i > max) ? 70 : 150));
+				g.fill(cell);
+			}
+			Color ink = (i == cur) ? Color.WHITE : (i > max) ? new Color(255, 255, 255, 60) : new Color(225, 230, 238, 215);
+			double s = Math.min(ch * 0.92, cw);
+			figure(g, i, x + ((cw - s) / 2), pad + ((ch - s) / 2), s, ink);
+			if ((i == chosen) && (i != cur)) {
+				double th = Math.max(2.5, h / 10.0);
+				g.setColor(CHOSEN);
+				g.fill(round(x + (cw * 0.2), (pad + ch) - th, cw * 0.6, th, th));
+			}
+		}
+		if (lit)
+			grip(g, w, h);
+		g.dispose();
+		return img;
+	}
+
+	/** The speed whose cell this x of a speed bar of this size is in. */
+	static int speedAt(Coord sz, int x) {
+		int i = 3;
+		while ((i > 0) && (x < cellStart(sz, i) - (SPACE / 2)))
+			i--;
+		return i;
+	}
+
+	private static int speedPad(int h) {
+		return Math.max(2, Math.round(h / 9f));
+	}
+
+	private static int cellStart(Coord sz, int i) {
+		int pad = speedPad(sz.y);
+		return pad + Math.round((i * ((sz.x - (2 * pad)) + SPACE)) / 4f);
+	}
+
+	private static Graphics2D graphics(BufferedImage img) {
+		Graphics2D g = img.createGraphics();
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+		return g;
+	}
+
+	private static void panel(Graphics2D g, int w, int h, int arc, boolean lit) {
+		g.setColor(new Color(14, 17, 22, 205));
+		g.fill(round(0, 0, w, h, arc));
+		g.setColor(new Color(255, 255, 255, lit ? 130 : 36));
+		g.draw(round(0.5, 0.5, w - 1, h - 1, arc));
+	}
+
+	/** Figures on a field of 16 by 16: one that crawls, walks, runs or sprints. */
+	private static void figure(Graphics2D g0, int speed, double x, double y, double s, Color col) {
+		Graphics2D g = (Graphics2D) g0.create();
+		g.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+		g.translate(x, y);
+		g.scale(s / 16, s / 16);
+		g.setColor(col);
+		double hx, hy;			// the head
+		double[][] limbs;		// each a line through x, y, x, y, ...
+		if (speed == 0) {
+			hx = 13.6;
+			hy = 7;
+			limbs = new double[][] { { 10.4, 9.6, 5.8, 8.4 }, { 10.4, 9.8, 12.4, 12, 13.6, 14.8 }, { 10, 10, 9.4, 12.6, 10, 14.8 },
+					{ 5.8, 8.6, 7, 14.4, 3.6, 14.8 }, { 5.8, 8.6, 3.6, 11.8, 0.8, 14.4 } };
+		} else if (speed == 1) {
+			hx = 8.6;
+			hy = 2.4;
+			limbs = new double[][] { { 8.1, 5.4, 7.7, 9.8 }, { 7.7, 9.8, 6.6, 12.4, 4.8, 15 }, { 7.7, 9.8, 9.8, 12, 10.2, 15 },
+					{ 8.1, 6, 5.8, 8, 5.4, 10 }, { 8.1, 6, 9.9, 8.4, 12, 8.6 } };
+		} else if (speed == 2) {
+			hx = 10.8;
+			hy = 2.6;
+			limbs = new double[][] { { 9.2, 5.4, 7.4, 9.4 }, { 7.4, 9.4, 10.6, 11.2, 9.6, 14.8 }, { 7.4, 9.4, 5.8, 12.6, 2.4, 12.6 },
+					{ 9, 5.8, 6, 5.6, 4.6, 8 }, { 9, 5.8, 10.6, 8.4, 13.4, 7.4 } };
+		} else {			// with the wind behind it
+			hx = 13.2;
+			hy = 3.4;
+			limbs = new double[][] { { 11, 5.4, 7.8, 9 }, { 7.8, 9, 10.6, 11.4, 9, 15 }, { 7.8, 9, 5, 11.2, 1.4, 10.4 },
+					{ 10.4, 6, 7.4, 4.8, 5.8, 6.8 }, { 10.4, 6, 12, 9, 15, 8.2 }, { 0.6, 4.4, 3.4, 4.4 }, { 1.4, 7, 3, 7 } };
+		}
+		g.fill(new Ellipse2D.Double(hx - 2.1, hy - 2.1, 4.2, 4.2));
+		GeneralPath p = new GeneralPath();
+		for (double[] l : limbs) {
+			p.moveTo((float) l[0], (float) l[1]);
+			for (int i = 2; i < l.length; i += 2)
+				p.lineTo((float) l[i], (float) l[i + 1]);
+		}
+		g.setStroke(new BasicStroke(1.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+		g.draw(p);
+		g.dispose();
 	}
 
 	private static void fill(Graphics2D g, Shape track, int x, int y, int w, int h, IMeter.Meter m) {
@@ -93,7 +201,7 @@ final class MeterArt {
 		g.drawString(s, tx, ty);
 	}
 
-	/** Three slanted lines in the corner that sizes the meter. */
+	/** Three slanted lines in the corner that sizes a bar. */
 	private static void grip(Graphics2D g, int w, int h) {
 		g.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
 		for (int i = 3; i <= 9; i += 3) {

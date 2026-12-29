@@ -26,9 +26,9 @@ public class KeyEditor extends Widget {
 		{ "Ctrl+Alt + right click item", "Drop all of that kind" },
 		{ "Ctrl+Shift + right click item", "Repeat a menu option on that kind" },
 		{ "Menus and Windows", null },
-		{ "Drag a meter / its corner", "Move it / resize it" },
-		{ "Ctrl + drag a meter", "Move it and those snapped to it" },
-		{ "Shift while dragging a meter", "No snapping" },
+		{ "Drag a HUD bar / its corner", "Move it / resize it" },
+		{ "Ctrl + drag a HUD bar", "Move it and those snapped to it" },
+		{ "Shift while dragging a bar", "No snapping" },
 		{ "Letter keys", "Other menu buttons (letter in tooltip)" },
 		{ "Esc", "Back one menu level" },
 		{ "Enter / Ctrl+Enter", "Craft one / craft all" } };

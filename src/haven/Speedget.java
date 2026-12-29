@@ -26,28 +26,17 @@
 
 package haven;
 
-import java.awt.Color;
+import java.awt.image.BufferedImage;
 
-public class Speedget extends Widget {
-	public static final Tex imgs[][];
-	public static final Coord tsz;
-	public static final Color pspdc = new Color(160, 255, 160);
-	private int cur, max, pspd;
-	int oldx, newx;
+/**
+ * The speed bar: crawl, walk, run and sprint. Until the player moves it (see HudBar) it is where the server put it.
+ * A click picks a speed, the wheel steps through them.
+ */
+public class Speedget extends HudBar {
+	private int cur, max, pspd;			// the speed, the fastest we can go now, the one we want
+	private final Coord home;			// where the server put it
 
 	static {
-		imgs = new Tex[4][3];
-		String[] names = { "crawl", "walk", "run", "sprint" };
-		String[] vars = { "dis", "off", "on" };
-		int w = 0;
-		for (int i = 0; i < 4; i++) {
-			for (int o = 0; o < 3; o++)
-				imgs[i][o] = Resource.loadtex("gfx/hud/meter/rmeter/"
-						+ names[i] + "-" + vars[o]);
-			w += imgs[i][0].sz().x;
-		}
-		tsz = new Coord(w, imgs[0][0].sz().y);
-
 		Widget.addtype("speedget", new WidgetFactory() {
 			public Widget create(Coord c, Widget parent, Object[] args) {
 				int cur = (Integer) args[0];
@@ -58,36 +47,35 @@ public class Speedget extends Widget {
 	}
 
 	public Speedget(Coord c, Widget parent, int cur, int max) {
-		super(c, tsz, parent);
+		super(c, parent);
 		pspd = this.cur = cur;
 		this.max = max;
 		ui.speedget = this;
-		oldx = c.x;
-		newx = c.x - 95;
+		home = new Coord(c);
 	}
 
-	public void draw(GOut g) {
-		if(!Config.showMyAvatar)
-			this.c.x = newx;
-		else
-			this.c.x = oldx;
-		int x = 0;
-		for (int i = 0; i < 4; i++) {
-			Tex t;
-			if (i == pspd) {
-				g.chcolor(pspdc);
-			} else {
-				g.chcolor();
-			}
-			if (i == cur)
-				t = imgs[i][2];
-			else if (i > max)
-				t = imgs[i][0];
-			else
-				t = imgs[i][1];
-			g.image(t, new Coord(x, 0));
-			x += t.sz().x;
-		}
+	String key() {
+		return "speedbar";
+	}
+
+	/** Where the server put it, or lower if a bar as large as this would cover the buffs or the portraits there. */
+	Coord spot() {
+		Coord at = new Coord(home);
+		if (!Config.showMyAvatar)
+			at.x = Math.max(0, at.x - NO_AVATAR);
+		return clear(at, DEFSZ, fixtures());
+	}
+
+	boolean carries(HudBar o) {
+		return (o instanceof IMeter) && (o.c.y > c.y);	// the meters' column makes way for us
+	}
+
+	BufferedImage render(boolean lit) {
+		return HudArt.speed(sz, cur, max, pspd, lit);
+	}
+
+	void click(Coord at) {
+		setspeed(HudArt.speedAt(sz, at.x), true);
 	}
 
 	public void uimsg(String msg, Object... args) {
@@ -99,24 +87,22 @@ public class Speedget extends Widget {
 				setspeed(Math.min(pspd, max), false);
 			}
 		}
+		stale = true;
 	}
 
 	public boolean mousedown(Coord c, int button) {
-		int x = 0;
-		for (int i = 0; i < 4; i++) {
-			x += imgs[i][0].sz().x;
-			if (c.x < x) {
-				setspeed(i, true);
-				break;
-			}
+		if ((button != 1) && c.isect(Coord.z, sz)) {
+			click(c);			// only the left button also drags
+			return (true);
 		}
-		return (true);
+		return super.mousedown(c, button);
 	}
 
 	public void setspeed(int speed, boolean player) {
 		wdgmsg("set", speed);
 		if (player) {
 			pspd = speed;
+			stale = true;
 		}
 	}
 
@@ -132,6 +118,7 @@ public class Speedget extends Widget {
 
 	@Override
 	public void update(long dt) {
+		super.update(dt);
 		if (first) {
 			setspeed(2, true);
 			first = false;

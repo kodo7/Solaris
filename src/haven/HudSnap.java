@@ -5,13 +5,13 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Where a meter catches while it is dragged or sized. A box is {place, size}; the boxes and the window are all in the
- * coordinates of the meters' parent.
+ * Where a bar of the HUD catches while it is dragged or sized. A box is {place, size}; the boxes and the window are all in the
+ * coordinates of the bars' parent.
  */
-final class MeterSnap {
+final class HudSnap {
 	static final int NEAR = 8;		// how close an edge must come to catch; half of that for heights
 
-	private MeterSnap() {
+	private HudSnap() {
 	}
 
 	/** For a box dragged to here: in line with or right beside another one, or at an edge or the middle of the window. */
@@ -24,9 +24,9 @@ final class MeterSnap {
 			Collections.addAll(xs, c.x, (c.x + s.x) - sz.x);
 			Collections.addAll(ys, c.y, (c.y + s.y) - sz.y);
 			if (reaches(at.y, sz.y, c.y, s.y))		// level with it: beside it
-				Collections.addAll(xs, c.x + s.x + IMeter.GAP, c.x - IMeter.GAP - sz.x);
+				Collections.addAll(xs, c.x + s.x + HudBar.GAP, c.x - HudBar.GAP - sz.x);
 			if (reaches(at.x, sz.x, c.x, s.x))		// over or under it
-				Collections.addAll(ys, c.y + s.y + IMeter.GAP, c.y - IMeter.GAP - sz.y);
+				Collections.addAll(ys, c.y + s.y + HudBar.GAP, c.y - HudBar.GAP - sz.y);
 		}
 		return new Coord(nearest(at.x, xs, NEAR), nearest(at.y, ys, NEAR));
 	}
@@ -48,9 +48,9 @@ final class MeterSnap {
 			ws.add((at.x + s.x) - c.x);
 			hs.add((at.y + s.y) - c.y);
 			if (reaches(c.y, sz.y, at.y, s.y))
-				ws.add(at.x - IMeter.GAP - c.x);
+				ws.add(at.x - HudBar.GAP - c.x);
 			if (reaches(c.x, sz.x, at.x, s.x))
-				hs.add(at.y - IMeter.GAP - c.y);
+				hs.add(at.y - HudBar.GAP - c.y);
 		}
 		return new Coord(nearest(sz.x, ws, NEAR), nearest(sz.y, hs, NEAR / 2));
 	}
@@ -59,7 +59,7 @@ final class MeterSnap {
 	static boolean joined(Coord ac, Coord asz, Coord bc, Coord bsz) {
 		int dx = Math.max(ac.x, bc.x) - Math.min(ac.x + asz.x, bc.x + bsz.x);	// negative: they overlap this way
 		int dy = Math.max(ac.y, bc.y) - Math.min(ac.y + asz.y, bc.y + bsz.y);
-		return ((dx < 0) && (dy <= IMeter.GAP)) || ((dy < 0) && (dx <= IMeter.GAP));
+		return ((dx < 0) && (dy <= HudBar.GAP)) || ((dy < 0) && (dx <= HudBar.GAP));
 	}
 
 	/** Do these two stretches overlap, or nearly? */
