@@ -31,6 +31,8 @@ import java.util.*;
 
 public class Gob implements Sprite.Owner {
 	public Coord rc, sc;
+	double[] exact;			// for a smooth camera: where it moves this frame, to the fraction of a map unit
+	double nudgex, nudgey;		// and how far from sc that has it drawn, in view pixels
 	int clprio = 0;
 	public int id, frame, initdelay = (int) (Math.random() * 3000);
 	public final Glob glob;
@@ -210,6 +212,14 @@ public class Gob implements Sprite.Owner {
 
 	public Coord getc() {
 		return (position());
+	}
+
+	/** Its place in map units: to the fraction when it moves and MapView.checkmappos() has taken that. */
+	double[] place() {
+		if (exact != null)
+			return (exact);
+		Coord c = position();
+		return (new double[] { c.x, c.y });
 	}
 
 	public Coord getr() {

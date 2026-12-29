@@ -36,4 +36,9 @@ public abstract class Moving extends GAttrib {
     public abstract Coord getc();
 
 	public abstract Coord getr();
+
+    /** Where it is, in map units that are not rounded to whole ones. Null when it goes nowhere. */
+    public double[] exact() {
+	return(null);
+    }
 }

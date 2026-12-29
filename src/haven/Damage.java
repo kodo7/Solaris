@@ -91,8 +91,10 @@ class Damage {
 			Coord c = gob.sc.add(gob.drawoff());
 			if (!c.isect(new Coord(-50, 0), mv.sz.add(100, 100))) continue;
 			KinInfo kin = gob.getattr(KinInfo.class);
+			mv.nudge(g, gob);
 			d.draw(g, c.add(0, kin == null ? -40 : -42 - kin.rendered().sz().y));	// over the name
 		}
+		mv.nudge(g, null);
 	}
 
 	private static boolean fights(Gob gob) {

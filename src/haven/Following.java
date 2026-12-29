@@ -46,6 +46,12 @@ public class Following extends Moving {
 	return(c);
     }
 
+    public double[] exact() {
+	Gob tgt = tgt();
+	Moving m = (tgt == null) ? null : tgt.getattr(Moving.class);
+	return((m == null) ? null : m.exact());
+    }
+
     public Coord getr() {
 	Gob tgt = gob.glob.oc.getgob(this.tgt);
 	if(tgt == null)

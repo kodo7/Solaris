@@ -49,6 +49,17 @@ public class Homing extends Moving {
 	return(gob.rc.add((int)((d.x / e) * dist), (int)((d.y / e) * dist)));
     }
 
+    public double[] exact() {
+	Coord tc = this.tc;
+	Gob tgt = gob.glob.oc.getgob(this.tgt);
+	if(tgt != null)
+	    tc = tgt.rc;
+	double e = gob.rc.dist(tc);
+	if(e == 0)
+	    return(null);
+	return(new double[] {gob.rc.x + ((tc.x - gob.rc.x) / e) * dist, gob.rc.y + ((tc.y - gob.rc.y) / e) * dist});
+    }
+
     public Coord getr() {
 	return gob.rc;
     }

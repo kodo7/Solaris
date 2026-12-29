@@ -48,6 +48,8 @@ import java.util.Map;
 import java.util.Random;
 import java.util.TreeMap;
 
+import javax.media.opengl.GL;
+
 import union.APXUtils;
 import addons.PathWalker;
 import union.KerriUtils;
@@ -93,7 +95,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	// floats, because GL scales by one, and shift() has to reckon with the very same number
 	double scales[] = { 0.5f, 0.57f, 0.66f, 0.73f, 0.8f, 0.9f, 1, 1.1f, 1.25f, 1.5f, 1.75f, 2, 2.25f, 2.5f, 3, 3.5f, 4 };
 	private Coord rawmouse = Coord.z;	// the mouse in the window, whatever the zoom
-	private static final int BLEED = 8;	// how far outside the view a shifted map may have to be drawn
+	private static final int BLEED = 16;	// how far outside the view a shifted or nudged map may be drawn
+	private double atx, aty;		// what nudge() has the drawing moved by
 	Map<String, Integer> radiuses;
 	Map<String, Integer> terobjradiuses;
 	int beast_check_delay = 0;
@@ -154,6 +157,49 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		if (!gliding())
 			cam = Math.floor(cam + 0.5 + 1e-6) - 1.0 / 64;	// the 64th keeps off the ties between texels
 		return mid - s * half + (s * at - cam);
+	}
+
+	private boolean smooth() {
+		return cam != null && cam.smooth();
+	}
+
+	/*
+	 * A gob is drawn at sc, in whole view pixels. A smooth camera has a moving one drawn where it is
+	 * exactly, so this also says how far from sc that is. It is reckoned from the camera in whole screen
+	 * pixels, as the ground is in shift(), so that what the camera follows holds still.
+	 */
+	private void setsc(Gob gob, Coord sc, double[] shift) {
+		gob.sc = sc;
+		gob.nudgex = gob.nudgey = 0;
+		if (!smooth() || gob.exact == null)
+			return;
+		double s = getScale();
+		double[] p = gob.exact;
+		Coord mid = MainFrame.getInnerSize().div(2), at = m2s(mc);
+		gob.nudgex = (mid.x + onscreen(s * ((p[0] - p[1]) * 2 - at.x - cam.panx)) - shift[0]) / s - sc.x;
+		gob.nudgey = (mid.y + onscreen(s * (p[0] + p[1] - at.y - cam.pany)) - shift[1]) / s - sc.y;
+	}
+
+	private double onscreen(double v) {
+		return gliding() ? v : Math.floor(v + 0.5 + 1e-6) + 1.0 / 64;
+	}
+
+	/** Has what is drawn next moved as far as this gob is from its sc (see setsc), or back with null. */
+	void nudge(GOut g, Gob gob) {
+		double x = (gob == null) ? 0 : gob.nudgex, y = (gob == null) ? 0 : gob.nudgey;
+		if (x == atx && y == aty)
+			return;
+		atx = x;
+		aty = y;
+		g.gl.glMatrixMode(GL.GL_MODELVIEW);	// the zoom is in the projection, which has no room to push
+		g.gl.glLoadIdentity();
+		g.gl.glTranslated(x, y, 0);
+		g.gl.glMatrixMode(GL.GL_PROJECTION);
+	}
+
+	/** Where the gob is drawn, to the nearest view pixel. */
+	static Coord drawnsc(Gob gob) {
+		return gob.sc.add((int) Math.round(gob.nudgex), (int) Math.round(gob.nudgey));
 	}
 
 	/** The view coordinates of what is drawn at this point of the window. */
@@ -226,6 +272,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 
 		public void moved(MapView mv) {
+		}
+
+		/** Does it follow to the fraction of a map unit? Then what moves is drawn so, too. */
+		public boolean smooth() {
+			return (false);
 		}
 
 		/**
@@ -579,6 +630,43 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		camtypes.put("fixed", FixedCam.class);
 	}
 
+	/** The fixed camera, but following to the screen pixel, where that one goes by whole map units. */
+	static class SmoothCam extends DragCam {
+		public final Coord border = new Coord(250, 150);
+		private double offx, offy;	// from the player, in the pixels of m2s
+		private boolean setoff = false;
+
+		public boolean smooth() {
+			return (true);
+		}
+
+		public void setpos(MapView mv, Gob player, Coord sz) {
+			double[] p = player.place();
+			double x = (p[0] - p[1]) * 2, y = p[0] + p[1];	// m2s, unrounded
+			if (setoff) {
+				borderize(mv, player, sz, border);
+				Coord at = m2s(mv.mc);
+				offx = at.x + panx - x;
+				offy = at.y + pany - y;
+				setoff = false;
+			}
+			lookat(mv, x + offx, y + offy);
+		}
+
+		public void moved(MapView mv) {
+			setoff = true;
+		}
+
+		public void reset() {
+			offx = offy = 0;
+			panx = pany = 0;
+		}
+	}
+
+	static {
+		camtypes.put("smooth", SmoothCam.class);
+	}
+
 	static class CakeCam extends Camera {
 		private Coord border = new Coord(250, 150);
 		private Coord size, center, diff;
@@ -770,14 +858,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
 				continue;
-			if (d.checkhit(c.add(gob.sc.inv()).add(gob.drawoff().inv())))
+			if (d.checkhit(c.add(drawnsc(gob).inv()).add(gob.drawoff().inv())))
 				return (gob);
 		}
 		for (Sprite.Part d : clickable) {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
 				continue;
-			if (d.checkhit(c.add(gob.sc.inv()).add(gob.drawoff().inv())))
+			if (d.checkhit(c.add(drawnsc(gob).inv()).add(gob.drawoff().inv())))
 				return (gob);
 		}
 		return (null);
@@ -1633,9 +1721,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				if (b == null) continue;
 				Color c = beastColor(b);
 				g.chcolor(c.getRed(), c.getGreen(), c.getBlue(), 96);
+				nudge(g, tg);
 				drawradius(g, tg.sc, 100);
 			}
 		}
+		nudge(g, null);
 		g.chcolor();
 	}
 
@@ -1708,8 +1798,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				for (Gob tg : circled)
 					if (tg.sc != null) {
 						g.chcolor(255, 153, 51, Auras.alpha(tg == lit));
+						nudge(g, tg);
 						drawradius(g, tg.sc, Auras.RADIUS);
 					}
+				nudge(g, null);
 				g.chcolor();
 			}
 		} catch (Exception e) {
@@ -2066,6 +2158,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		if (curf != null)
 			curf.tick("map");
 
+		double[] shift = shift();
+		if (smooth()) {		// the circles below go by gob.sc, which would still be the last frame's
+			synchronized (glob.oc) {
+				for (Gob gob : glob.oc)
+					setsc(gob, m2s(gob.position()).add(oc), shift);
+			}
+		}
+
 		if (Config.showRadius)
 			drawObjectRadius(g);
 		else
@@ -2224,7 +2324,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 				drawer.chcur(gob);
 				Coord dc = m2s(gob.position()).add(oc);
-				gob.sc = dc;
+				setsc(gob, dc, shift);
 				gob.drawsetup(drawer, dc, sz);
 				Speaking s = gob.getattr(Speaking.class);
 				if (s != null)
@@ -2252,12 +2352,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			if (curf != null)
 				curf.tick("obsc");
 			for (Sprite.Part part : sprites) {
+				nudge(g, (Gob) part.owner);
 				if (part.effect != null)
 					part.draw(part.effect.apply(g));
 				else
 					part.draw(g);
 			}
 			for (Sprite.Part part : obscured) {
+				nudge(g, (Gob) part.owner);
 				GOut g2 = new GOut(g);
 				GobHealth hlt;
 				if ((part.owner != null)
@@ -2271,11 +2373,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 			if (curf != null)
 				curf.tick("draw");
+			nudge(g, null);
 			// the light map is the screen's (see ILM), so it is not shifted with the ground
-			double[] shift = shift();
 			g.gl.glTranslated(-shift[0] / getScale(), -shift[1] / getScale(), 0);
 			g.image(mask, Coord.z);
 			g.gl.glTranslated(shift[0] / getScale(), shift[1] / getScale(), 0);
+			// its lights are placed for the next frame, so a smooth camera has them told where that is
+			mask.offx = smooth() ? shift[0] / getScale() : 0;
+			mask.offy = smooth() ? shift[1] / getScale() : 0;
 			long now = System.currentTimeMillis();
 			RootWidget.names_ready = (RootWidget.screenshot && Config.sshot_nonames);
 			if (!RootWidget.names_ready) {
@@ -2300,6 +2405,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 									255 - ((255 * tm) / 7500));
 						}
 						if (show != null) {
+							nudge(g, k.gob);
 							g.chcolor(show);
 							g.image(t, gc.add(-t.sz().x / 2, -40 - t.sz().y));
 							g.chcolor();
@@ -2311,6 +2417,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			Damage.draw(g, this);
 			for (Speaking s : speaking) {
+				nudge(g, s.gob);
 				s.draw(g, s.gob.sc.add(s.off));
 			}
 			if (curf != null) {
@@ -2328,6 +2435,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 						continue;
 					boolean done = p.stage >= p.stages - 1;
 					String txt = (p.stage + 1) + "/" + p.stages;
+					nudge(g, gob);
 					g.chcolor(java.awt.Color.BLACK);
 					g.atext(txt, gob.sc.add(1, -7), 0.5, 1);
 					g.chcolor(done ? new java.awt.Color(120, 255, 120) : java.awt.Color.WHITE);
@@ -2341,12 +2449,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					if (hlt != null) {
 						int percent = (int) (hlt.asfloat() * 100);
 						if (percent < 100) {
+							nudge(g, gob);
 							g.atext(Integer.toString(percent) + "%", gob.sc, 0,
 									1);
 						}
 					}
 				}
 			}
+			nudge(g, null);
 		}
 	}
 
@@ -2415,6 +2525,18 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		player_moving = ((now - lastmove) < 400);
 	}
 
+	/** What it all rides on: itself, unless it follows something. */
+	private static Gob mount(Gob gob) {
+		for (int i = 0; i < 4; i++) {	// bounded, should two ever follow each other
+			Following f = gob.getattr(Following.class);
+			Gob on = (f == null) ? null : f.tgt();
+			if (on == null)
+				break;
+			gob = on;
+		}
+		return gob;
+	}
+
 	private void checkmappos() {
 		if (cam == null)
 			return;
@@ -2422,6 +2544,22 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		SlenHud slen = ui.slenhud;
 		if (slen != null)	// its height is in window pixels, and the view's are zoomed
 			sz = sz.add(0, -(int) Math.ceil(slen.foldheight() / getScale()));
+		if (cam.smooth()) {
+			// where what moves is right now, for the camera and the drawing to agree on
+			synchronized (glob.oc) {
+				Gob mine = glob.oc.getgob(playergob), ride = (mine == null) ? null : mount(mine);
+				for (Gob gob : glob.oc) {
+					Moving m = gob.getattr(Moving.class);
+					gob.exact = (m == null) ? null : m.exact();
+					// the character, and what goes with it, is drawn the camera's way also at rest,
+					// or it would shift by a pixel against the screen as it sets off
+					if (gob.exact == null && ride != null && mount(gob) == ride) {
+						Coord c = gob.position();
+						gob.exact = new double[] { c.x, c.y };
+					}
+				}
+			}
+		}
 		Gob player = glob.oc.getgob(playergob);
 		if (player != null)
 			cam.setpos(this, player, sz);
@@ -2570,7 +2708,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 						    	g.chcolor(Color.GREEN);
 						    else
 						    	g.chcolor(Color.WHITE);
-							g.line(gob.sc, pc, 2);
+							g.line(drawnsc(gob), pc, 2);
 							if (gob.id == playergob) {
 								for(Coord c:glob.oc.movequeue){
 								    cc = m2s(c).add(oc);

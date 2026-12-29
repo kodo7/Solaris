@@ -47,9 +47,11 @@ public class Auras {
 				Color c = critter(gob);
 				if (c == null) continue;
 				g.chcolor(c.getRed(), c.getGreen(), c.getBlue(), alpha(gob == lit));
+				mv.nudge(g, gob);
 				mv.drawradius(g, gob.sc, RADIUS);
 			}
 		}
+		mv.nudge(g, null);
 		g.chcolor();
 	}
 

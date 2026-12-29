@@ -35,6 +35,7 @@ public class ILM extends TexRT {
     OCache oc;
     TexI lbtex;
     Color amb;
+    double offx, offy;	// how far off their gobs' sc the lights go, for a smooth camera (see MapView)
 	
     static {
 	int sz = 200, min = 50;
@@ -89,7 +90,9 @@ public class ILM extends TexRT {
 		Lumin lum = gob.getattr(Lumin.class);
 		if(lum == null)
 		    continue;
-		Coord sc = gob.sc.add(lum.off).add(-lum.sz, -lum.sz);
+		// rounded as one, or the light of what the camera follows would tremble
+		Coord sc = gob.sc.add((int) Math.floor(gob.nudgex + offx + 0.5 + 1e-6), (int) Math.floor(gob.nudgey + offy + 0.5 + 1e-6));
+		sc = sc.add(lum.off).add(-lum.sz, -lum.sz);
 		g.image(lbtex, sc, new Coord(lum.sz * 2, lum.sz * 2));
 	    }
 	}

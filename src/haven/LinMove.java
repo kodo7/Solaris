@@ -51,6 +51,13 @@ public class LinMove extends Moving {
 		return(s.add(m));
 	}
 
+	public double[] exact() {
+		double a = this.a;
+		if (!(a >= 0 && a <= 1))	// not a number, or beyond all, when c is 0
+			return null;
+		return new double[] { s.x + (t.x - s.x) * a, s.y + (t.y - s.y) * a };
+	}
+
 	/** Where it ends. */
 	public Coord end() {
 		return t;
