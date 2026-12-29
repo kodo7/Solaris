@@ -10,6 +10,7 @@ import java.util.List;
  * A bar of the HUD that the player places: a meter or the speed bar. It is drawn by the client, dragged to where it
  * is wanted and sized by its lower right corner; windows.conf remembers both. While dragged or sized it snaps to the
  * other bars and to the window (HudSnap), unless Shift is held. Ctrl+drag takes along the bars snapped to it.
+ * With the old bars switched on it is instead as the game has it: see drawOld.
  */
 public abstract class HudBar extends Widget {
 	static final Coord DEFSZ = new Coord(210, 26), MINSZ = new Coord(80, 16), MAXSZ = new Coord(800, 80);
@@ -18,6 +19,7 @@ public abstract class HudBar extends Widget {
 	static final int NO_AVATAR = 95;		// how far left they start out while our portrait is hidden
 	private static final int DRAG_PX = 3;
 
+	final Coord home;				// where the server put it
 	private Tex face;
 	private Coord facesz;
 	private boolean facelit;
@@ -30,6 +32,7 @@ public abstract class HudBar extends Widget {
 
 	HudBar(Coord c, Widget parent) {
 		super(c, new Coord(DEFSZ), parent);
+		home = new Coord(c);
 	}
 
 	/** What its keys in windows.conf start with. */
@@ -39,6 +42,12 @@ public abstract class HudBar extends Widget {
 	abstract Coord spot();
 
 	abstract BufferedImage render(boolean lit);
+
+	/** The size of the old bar. */
+	abstract Coord oldSize();
+
+	/** The old bar, as the game drew it before. */
+	abstract void drawOld(GOut g);
 
 	/** A press of the button that did not turn into a drag. */
 	void click(Coord at) {
@@ -51,6 +60,14 @@ public abstract class HudBar extends Widget {
 
 	public void update(long dt) {
 		super.update(dt);
+		if (Config.oldBars) {		// where the server put it, only making way for the portrait
+			if (grab != null)
+				release();
+			hover = false;
+			sz = oldSize();
+			c = new Coord(Config.showMyAvatar ? home.x : home.x - NO_AVATAR, home.y);
+			return;
+		}
 		if ((grab != null) && !ui.grabbingmouse(this))
 			finish();		// something else took the mouse, the button will not come up for us
 		if (held)
@@ -113,6 +130,10 @@ public abstract class HudBar extends Widget {
 	}
 
 	public void draw(GOut g) {
+		if (Config.oldBars) {
+			drawOld(g);
+			return;
+		}
 		boolean lit = hover || held;
 		if ((face == null) || stale || (lit != facelit) || !sz.equals(facesz)) {
 			stale = false;			// first, so that a change during the drawing is not lost
@@ -214,7 +235,7 @@ public abstract class HudBar extends Widget {
 	}
 
 	public boolean mousedown(Coord at, int button) {
-		if (button != 1)
+		if (Config.oldBars || (button != 1))
 			return false;			// for whatever is under it
 		if (grab != null)
 			release();

@@ -66,6 +66,7 @@ public final class SettingsFile {
 		{ "hcolor", "0,0,185,125", "Colour of those boxes: red,green,blue,opacity (each 0-255)." },
 		{ "uicolor", "0,0,0,220", "Background colour of windows and right-click menus: red,green,blue,opacity (each 0-255). Used with the Custom Theme." },
 		{ "customtheme", "true", "Use Custom Theme: windows and right-click menus in the colour above, and your custom equipment picture. false: the original game look, as in Ender." },
+		{ "oldbars", "false", "The game's original health, stamina and speed bars instead of the new ones. They can't be moved or resized." },
 		{ "crop_stages", "false", "Show each crop's growth stage over it, e.g. 2/4 (green when fully grown)." },
 		{ "hideTressp", "false", "Hide trespass scents." },
 		{ "hideTheft", "false", "Hide theft scents." },

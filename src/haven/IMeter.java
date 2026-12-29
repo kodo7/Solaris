@@ -37,6 +37,7 @@ import java.util.regex.Pattern;
  * it (see HudBar), it stays in one column with the others, near where the server put them.
  */
 public class IMeter extends HudBar {
+	private static final Coord OLDSZ = new Coord(63, 18), OLDOFF = new Coord(13, 7), OLDBAR = new Coord(49, 4);
 	private static final Pattern NUMBER;
 
 	static {
@@ -46,8 +47,8 @@ public class IMeter extends HudBar {
 
 	public String name;
 	public List<Meter> meters;
-	private final Coord home;			// where the server put it
 	private final String kind;			// "hp", "nrj", ...
+	private final Resource bg;			// the picture of the old meter
 
 	static {
 		Widget.addtype("im", new WidgetFactory() {
@@ -65,7 +66,7 @@ public class IMeter extends HudBar {
 		this.meters = meters;
 		name = bgname;
 		kind = bgname.substring(bgname.lastIndexOf('/') + 1);
-		home = new Coord(c);
+		bg = Resource.load(bgname);
 	}
 
 	public static class Meter {
@@ -105,6 +106,23 @@ public class IMeter extends HudBar {
 
 	BufferedImage render(boolean lit) {
 		return HudArt.meter(sz, kind, meters, text(), lit);
+	}
+
+	Coord oldSize() {
+		return OLDSZ;
+	}
+
+	void drawOld(GOut g) {
+		if (bg.loading)
+			return;
+		g.chcolor(0, 0, 0, 255);
+		g.frect(OLDOFF, OLDBAR);
+		for (Meter m : meters) {
+			g.chcolor(m.c);
+			g.frect(OLDOFF, new Coord((OLDBAR.x * m.value) / 100, OLDBAR.y));
+		}
+		g.chcolor();
+		g.image(bg.layer(Resource.imgc).tex(), Coord.z);
 	}
 
 	/** Is it over the other one in the column? */

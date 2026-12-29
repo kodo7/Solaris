@@ -26,6 +26,7 @@
 
 package haven;
 
+import java.awt.Color;
 import java.awt.image.BufferedImage;
 
 /**
@@ -33,10 +34,22 @@ import java.awt.image.BufferedImage;
  * A click picks a speed, the wheel steps through them.
  */
 public class Speedget extends HudBar {
+	private static final Color OLDCHOSEN = new Color(160, 255, 160);
+	private static final Tex[][] oldimgs = new Tex[4][3];	// crawl to sprint: unable, off, on
+	private static final Coord oldsz;
 	private int cur, max, pspd;			// the speed, the fastest we can go now, the one we want
-	private final Coord home;			// where the server put it
 
 	static {
+		String[] names = { "crawl", "walk", "run", "sprint" };
+		String[] vars = { "dis", "off", "on" };
+		int w = 0;
+		for (int i = 0; i < 4; i++) {
+			for (int o = 0; o < 3; o++)
+				oldimgs[i][o] = Resource.loadtex("gfx/hud/meter/rmeter/" + names[i] + "-" + vars[o]);
+			w += oldimgs[i][0].sz().x;
+		}
+		oldsz = new Coord(w, oldimgs[0][0].sz().y);
+
 		Widget.addtype("speedget", new WidgetFactory() {
 			public Widget create(Coord c, Widget parent, Object[] args) {
 				int cur = (Integer) args[0];
@@ -51,7 +64,6 @@ public class Speedget extends HudBar {
 		pspd = this.cur = cur;
 		this.max = max;
 		ui.speedget = this;
-		home = new Coord(c);
 	}
 
 	String key() {
@@ -78,6 +90,33 @@ public class Speedget extends HudBar {
 		setspeed(HudArt.speedAt(sz, at.x), true);
 	}
 
+	Coord oldSize() {
+		return oldsz;
+	}
+
+	void drawOld(GOut g) {
+		int x = 0;
+		for (int i = 0; i < 4; i++) {
+			Tex t = oldimgs[i][(i == cur) ? 2 : (i > max) ? 0 : 1];
+			g.chcolor((i == pspd) ? OLDCHOSEN : Color.WHITE);
+			g.image(t, new Coord(x, 0));
+			x += t.sz().x;
+		}
+		g.chcolor();
+	}
+
+	/** A press on the old bar picks the speed right away. */
+	private void pressOld(int at) {
+		int x = 0;
+		for (int i = 0; i < 4; i++) {
+			x += oldimgs[i][0].sz().x;
+			if (at < x) {
+				setspeed(i, true);
+				break;
+			}
+		}
+	}
+
 	public void uimsg(String msg, Object... args) {
 		if (msg == "cur")
 			cur = (Integer) args[0];
@@ -91,6 +130,10 @@ public class Speedget extends HudBar {
 	}
 
 	public boolean mousedown(Coord c, int button) {
+		if (Config.oldBars) {
+			pressOld(c.x);
+			return (true);
+		}
 		if ((button != 1) && c.isect(Coord.z, sz)) {
 			click(c);			// only the left button also drags
 			return (true);

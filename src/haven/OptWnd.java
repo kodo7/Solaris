@@ -693,6 +693,13 @@ public class OptWnd extends Window {
 				Config.saveOptions();
 			}}).a = Config.customTheme;
 
+		(new CheckBox(new Coord(10, 265), tab, "Use The Original Health And Speed Bars") {
+			{ tooltip = "The game's own small bars, where they have always been. They can't be moved or resized."; }
+			public void changed(boolean val) {
+				Config.oldBars = val;
+				Config.saveOptions();
+			}}).a = Config.oldBars;
+
 		(new Scrollbar(new Coord(25, 75), 150, tab, 0, 255) {{ val = max - Config.uiColor.getRed(); }
 			public void changed() {
 				Config.uiColor = new Color(max - val, Config.uiColor.getGreen(),

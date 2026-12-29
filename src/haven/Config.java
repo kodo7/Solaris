@@ -147,6 +147,7 @@ public class Config {
 	public static boolean hideVand;
 	public static boolean hideMurd;
 	public static boolean customTheme = true;
+	public static boolean oldBars = false;
 	public static boolean showCropStages = false;
 	public static boolean flaskMeters = true;
 
@@ -509,6 +510,7 @@ public class Config {
 		hideVand = options.getProperty("hideVand", "false").equals("true");
 		hideMurd = options.getProperty("hideMurd", "false").equals("true");
 		customTheme = !options.getProperty("customtheme", options.getProperty("solaristheme", "true")).equals("false");
+		oldBars = options.getProperty("oldbars", "false").equals("true");
 		show_minimap_profits = options.getProperty("show_minimap_profits",
 				"true").equals("true");
 		toggleCA = options.getProperty("toggleCA", "false").equals("true");
@@ -671,6 +673,7 @@ public class Config {
 		options.setProperty("hideVand", hideVand ? "true" : "false");
 		options.setProperty("hideMurd", hideMurd ? "true" : "false");
 		options.setProperty("customtheme", customTheme ? "true" : "false");
+		options.setProperty("oldbars", oldBars ? "true" : "false");
 		options.setProperty("crop_stages", showCropStages ? "true" : "false");
 		options.remove("solaristheme");
 		options.setProperty("show_minimap_profits", show_minimap_profits ? "true" : "false");
