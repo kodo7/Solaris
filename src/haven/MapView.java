@@ -91,7 +91,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	int si = 6;			// the zoom level the wheel is at
 	double _scale = 1;		// the zoom on screen, which glides there
 	// floats, because GL scales by one, and shift() has to reckon with the very same number
-	double scales[] = { 0.5f, 0.57f, 0.66f, 0.73f, 0.8f, 0.9f, 1, 1.1f, 1.25f, 1.5f, 1.75f, 2 };
+	double scales[] = { 0.5f, 0.57f, 0.66f, 0.73f, 0.8f, 0.9f, 1, 1.1f, 1.25f, 1.5f, 1.75f, 2, 2.25f, 2.5f, 3, 3.5f, 4 };
 	private Coord rawmouse = Coord.z;	// the mouse in the window, whatever the zoom
 	private static final int BLEED = 8;	// how far outside the view a shifted map may have to be drawn
 	Map<String, Integer> radiuses;
@@ -228,6 +228,15 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		public void moved(MapView mv) {
 		}
 
+		/**
+		 * How far from the middle of the view the player may get with this border. Zoomed in, the view is
+		 * small, and the border takes half of it at most.
+		 */
+		static Coord room(Coord sz, Coord border) {
+			return (new Coord(Math.max(0, (sz.x / 2) - Math.min(border.x, sz.x / 4)),
+					Math.max(0, (sz.y / 2) - Math.min(border.y, sz.y / 4))));
+		}
+
 		public static void borderize(MapView mv, Gob player, Coord sz,
 				Coord border) {
 			if (Config.noborders) {
@@ -235,10 +244,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			Coord mc = mv.mc;
 			Coord oc = m2s(mc).inv();
-			int bt = -((sz.y / 2) - border.y);
-			int bb = (sz.y / 2) - border.y;
-			int bl = -((sz.x / 2) - border.x);
-			int br = (sz.x / 2) - border.x;
+			Coord room = room(sz, border);
+			int bt = -room.y;
+			int bb = room.y;
+			int bl = -room.x;
+			int br = room.x;
 			Coord sc = m2s(player.position()).add(oc);
 			if (sc.x < bl)
 				mc = mc.add(s2m(new Coord(sc.x - bl, 0)));
@@ -411,15 +421,17 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		public final Coord region = new Coord(200, 150);
 
 		public void setpos(MapView mv, Gob player, Coord sz) {
+			// zoomed in, the region may be more than the view shows
+			Coord r = new Coord(Math.min(region.x, sz.x / 3), Math.min(region.y, sz.y / 3));
 			Coord sc = m2s(player.position().add(mv.mc.inv()));
-			if (sc.x < -region.x)
-				mv.mc = mv.mc.add(s2m(new Coord(-region.x * 2, 0)));
-			if (sc.x > region.x)
-				mv.mc = mv.mc.add(s2m(new Coord(region.x * 2, 0)));
-			if (sc.y < -region.y)
-				mv.mc = mv.mc.add(s2m(new Coord(0, -region.y * 2)));
-			if (sc.y > region.y)
-				mv.mc = mv.mc.add(s2m(new Coord(0, region.y * 2)));
+			if (sc.x < -r.x)
+				mv.mc = mv.mc.add(s2m(new Coord(-r.x * 2, 0)));
+			if (sc.x > r.x)
+				mv.mc = mv.mc.add(s2m(new Coord(r.x * 2, 0)));
+			if (sc.y < -r.y)
+				mv.mc = mv.mc.add(s2m(new Coord(0, -r.y * 2)));
+			if (sc.y > r.y)
+				mv.mc = mv.mc.add(s2m(new Coord(0, r.y * 2)));
 		}
 	}
 
@@ -459,7 +471,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				mv.mc = player.position();
 			}
 
-			Coord mc = mv.mc.add(s2m(sz.add(mv.sz.inv()).div(2)));
+			Coord hud = s2m(sz.add(mv.sz.inv()).div(2));	// to aim at the middle of what the HUD leaves
+			Coord mc = mv.mc.add(hud);
 			Coord sc = m2s(player.position()).add(m2s(mc).inv());
 			if (reset) {
 				xa = (double) sc.x / (double) sz.x;
@@ -520,7 +533,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 				pushx = pushy = 0;
 			}
-			mv.mc = mc.add(s2m(mv.sz.add(sz.inv()).div(2)));
+			mv.mc = mc.add(hud.inv());	// exactly back, or an odd height makes the camera creep
 		}
 
 		public void moved(MapView mv) {
@@ -574,7 +587,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			if (size == null || !size.equals(sz)) {
 				size = new Coord(sz);
 				center = size.div(2);
-				diff = center.sub(border);
+				diff = room(size, border);
 			}
 			if (player != null && mv.pmousepos != null)
 				mv.mc = player.position().sub(
@@ -613,13 +626,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			double tx = offx, ty = offy;
 			Coord at = mv.rawmouse, win = MainFrame.getInnerSize();
-			int hud = mv.sz.y - sz.y;
+			int hud = (mv.ui.slenhud == null) ? 0 : mv.ui.slenhud.foldheight();
 			// in window pixels, as a zoomed out view has pixels that the mouse can't point at
 			if (at.x == 0 || at.x == win.x - 1 || at.y == 0 || at.y == win.y - hud - 1) {
 				if (size == null || !size.equals(sz)) {
 					size = new Coord(sz);
 					center = size.div(2);
-					diff = center.sub(border);
+					diff = room(size, border);
 				}
 				Coord m = at.div(mv.getScale());	// in the view, whatever the map is shifted by
 				Coord to = s2m(center.sub(m).mul(diff).div(center));
@@ -1931,10 +1944,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		tc = mc.div(tileSize);
 		tc.x += -(sz.x / (2 * stw)) - (sz.y / (2 * sth)) - 2;
 		tc.y += (sz.x / (2 * stw)) - (sz.y / (2 * sth));
-		for (y = 0; y < (sz.y / sth) + 2; y++) {
-			for (x = 0; x < (sz.x / stw) + 3; x++) {
+		// one tile more on every side than seems needed: the edges came up short, and zoom magnifies it
+		for (y = 0; y < (sz.y / sth) + 4; y++) {
+			for (x = 0; x < (sz.x / stw) + 5; x++) {
 				for (i = 0; i < 2; i++) {
-					ctc = tc.add(new Coord(x + y, -x + y + i));
+					ctc = tc.add(new Coord(x + y - 1, -x + y + i));
 					sc = m2s(ctc.mul(tileSize)).add(oc);
 					sc.x -= tileSize.x * 2;
 					drawtile(g, ctc, sc);
@@ -2406,8 +2420,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return;
 		Coord sz = this.sz;
 		SlenHud slen = ui.slenhud;
-		if (slen != null)
-			sz = sz.add(0, -slen.foldheight());
+		if (slen != null)	// its height is in window pixels, and the view's are zoomed
+			sz = sz.add(0, -(int) Math.ceil(slen.foldheight() / getScale()));
 		Gob player = glob.oc.getgob(playergob);
 		if (player != null)
 			cam.setpos(this, player, sz);
