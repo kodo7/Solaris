@@ -35,6 +35,7 @@ public class GOut {
 	public Coord ul, sz;
 	private Color color = Color.WHITE;
 	private float fade = 1f;
+	private int bleed = 0;		// how far outside the rectangle images are still drawn
 	final GLContext ctx;
 	private Shared sh;
 
@@ -49,6 +50,7 @@ public class GOut {
 		this.sz = o.sz;
 		this.color = o.color;
 		this.fade = o.fade;
+		this.bleed = o.bleed;
 		this.ctx = o.ctx;
 		this.sh = o.sh;
 	}
@@ -115,7 +117,7 @@ public class GOut {
 	public void image(Tex tex, Coord c) {
 		if (tex == null)
 			return;
-		tex.crender(this, c.add(ul), ul, sz);
+		tex.crender(this, c.add(ul), ul.sub(bleed), sz.add(bleed * 2));
 		checkerr();
 	}
 
@@ -128,7 +130,7 @@ public class GOut {
 	public void image(Tex tex, Coord c, Coord sz) {
 		if (tex == null)
 			return;
-		tex.crender(this, c.add(ul), ul, this.sz, sz);
+		tex.crender(this, c.add(ul), ul.sub(bleed), this.sz.add(bleed * 2), sz);
 		checkerr();
 	}
 
@@ -285,6 +287,14 @@ public class GOut {
 		GOut g = new GOut(this);
 		g.ul = this.ul.add(ul);
 		g.sz = sz;
+		g.bleed = 0;
+		return (g);
+	}
+
+	/** The same, but with images drawn this far outside the rectangle too: for what is drawn shifted. */
+	public GOut bleed(int n) {
+		GOut g = new GOut(this);
+		g.bleed = n;
 		return (g);
 	}
 

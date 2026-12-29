@@ -88,9 +88,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	public String polowner = null;
 	public Coord moveto = null;
 	long polchtm = 0;
-	int si = 4;
-	double _scale = 1;
-	double scales[] = { 0.5, 0.66, 0.8, 0.9, 1, 1.25, 1.5, 1.75, 2 };
+	int si = 6;			// the zoom level the wheel is at
+	double _scale = 1;		// the zoom on screen, which glides there
+	// floats, because GL scales by one, and shift() has to reckon with the very same number
+	double scales[] = { 0.5f, 0.57f, 0.66f, 0.73f, 0.8f, 0.9f, 1, 1.1f, 1.25f, 1.5f, 1.75f, 2 };
+	private Coord rawmouse = Coord.z;	// the mouse in the window, whatever the zoom
+	private static final int BLEED = 8;	// how far outside the view a shifted map may have to be drawn
 	Map<String, Integer> radiuses;
 	Map<String, Integer> terobjradiuses;
 	int beast_check_delay = 0;
@@ -115,8 +118,49 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return Config.zoom ? _scale : 1;
 	}
 
-	public void setScale(double value) {
-		_scale = value;
+	private boolean gliding() {
+		return Config.zoom && _scale != scales[si];
+	}
+
+	/* Eased by time, so that it takes as long at any frame rate. */
+	private void glide(long dt) {
+		double to = scales[si];
+		if (_scale == to)
+			return;
+		_scale += (to - _scale) * (1 - Math.pow(500, -Math.max(0, dt) / 1000.0));
+		if (Math.abs(to - _scale) < 0.001)
+			_scale = to;
+		// what is under the mouse changes with the zoom, also while it rests
+		sz = MainFrame.getInnerSize().mul(1 / getScale());
+		pmousepos = toview(rawmouse);
+		mousepos = s2m(pmousepos.add(viewoffset(sz, mc).inv()));
+		mouseAtTile = tilify(mousepos);
+	}
+
+	/**
+	 * The map is drawn at getScale() times its view coordinates, moved by this many screen pixels. That
+	 * holds what mc, in whole map units, cannot: what is left over of the camera's place, and the half
+	 * pixels of a zoomed view. At rest the ground keeps to the screen's pixels in one way, as the camera
+	 * moves over it by whole ones, so that its textures do not crawl.
+	 */
+	private double[] shift() {
+		Coord mid = MainFrame.getInnerSize().div(2), half = sz.div(2), at = m2s(mc);
+		double x = (cam == null) ? 0 : cam.panx, y = (cam == null) ? 0 : cam.pany;
+		return new double[] { shift(mid.x, half.x, at.x, x), shift(mid.y, half.y, at.y, y) };
+	}
+
+	private double shift(int mid, int half, int at, double pan) {
+		double s = getScale(), cam = s * (at + pan);
+		if (!gliding())
+			cam = Math.floor(cam + 0.5 + 1e-6) - 1.0 / 64;	// the 64th keeps off the ties between texels
+		return mid - s * half + (s * at - cam);
+	}
+
+	/** The view coordinates of what is drawn at this point of the window. */
+	Coord toview(Coord c) {
+		double s = getScale();
+		double[] d = shift();
+		return new Coord((int) Math.floor((c.x + 0.5 - d[0]) / s), (int) Math.floor((c.y + 0.5 - d[1]) / s));
 	}
 
 	public static final Comparator<Sprite.Part> clickcmp = new Comparator<Sprite.Part>() {
@@ -157,6 +201,16 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public static class Camera {
+		double panx, pany;	// how far the camera is off mv.mc, which is in whole map units: view pixels
+
+		/** Puts the camera at this point, in the pixels of m2s. */
+		void lookat(MapView mv, double x, double y) {
+			mv.mc = new Coord((int) Math.round(x / 4 + y / 2), (int) Math.round(y / 2 - x / 4));
+			Coord at = m2s(mv.mc);
+			panx = x - at.x;
+			pany = y - at.y;
+		}
+
 		public void setpos(MapView mv, Gob player, Coord sz) {
 		}
 
@@ -198,19 +252,22 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 
 		public void reset() {
+			panx = pany = 0;
 		}
 	}
 
 	private static abstract class DragCam extends Camera {
-		Coord o, mo;
+		Coord o;		// where in the window the button went down, then where the drag was last
+		private double dragx, dragy;	// where the drag has the camera, in the pixels of m2s
 		boolean dragging = false;
+		private boolean moving;
 		boolean needreset = false;
 
 		public boolean click(MapView mv, Coord sc, Coord mc, int button) {
 			if (button == 2) {
 				mv.ui.grabmouse(mv);
 				o = sc;
-				mo = null;
+				moving = false;
 				dragging = true;
 				return (true);
 			}
@@ -219,17 +276,26 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 		public void move(MapView mv, Coord sc, Coord mc) {
 			if (dragging) {
-				Coord off = sc.add(o.inv());
-				if ((mo == null) && (off.dist(Coord.z) > 5))
-					mo = mv.mc;
-				if (mo != null) {
-					mv.mc = mo.add(s2m(off).inv());
+				if (!moving && (sc.dist(o) > 5)) {
+					// from here on, without a jump by what it took to tell a drag from a click
+					Coord at = m2s(mv.mc);
+					dragx = at.x + panx;
+					dragy = at.y + pany;
+					o = sc;
+					moving = true;
+				}
+				if (moving) {
+					dragx -= (sc.x - o.x) / mv.getScale();
+					dragy -= (sc.y - o.y) / mv.getScale();
+					o = sc;
+					lookat(mv, dragx, dragy);
 					moved(mv);
 				}
 			}
 		}
 
 		public void reset() {
+			super.reset();
 			needreset = true;
 		}
 
@@ -237,8 +303,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			if ((button == 2) && dragging) {
 				mv.ui.grabmouse(null);
 				dragging = false;
-				if (mo == null) {
+				if (!moving) {
 					mv.mc = mc;
+					panx = pany = 0;
 					moved(mv);
 				}
 				return (true);
@@ -491,6 +558,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 		public void reset() {
 			off = Coord.z;
+			panx = pany = 0;
 		}
 	}
 
@@ -510,7 +578,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			if (player != null && mv.pmousepos != null)
 				mv.mc = player.position().sub(
-						s2m(center.sub(mv.pmousepos).mul(diff).div(center)));
+						s2m(center.sub(mv.rawmouse.div(mv.getScale())).mul(diff).div(center)));
 		}
 	}
 
@@ -522,8 +590,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		public final Coord border = new Coord(250, 150);
 		private Coord size, center, diff;
 		private boolean setoff = false;
-		private Coord off = Coord.z;
-		private Coord tgt = null;
+		private double offx, offy;	// from the player, in map units
 		private double curx, cury;	// unrounded, or small steps at high frame rates would be lost
 		private long last = System.currentTimeMillis();
 		private double vel = 0.2;	// the share of the way to go in 20 ms
@@ -539,31 +606,33 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		public void setpos(MapView mv, Gob player, Coord sz) {
 			if (setoff) {
 				borderize(mv, player, sz, border);
-				off = mv.mc.add(player.position().inv());
+				Coord d = mv.mc.sub(player.position());
+				offx = d.x + panx / 4 + pany / 2;	// with what a drag left over
+				offy = d.y + pany / 2 - panx / 4;
 				setoff = false;
 			}
-			if (mv.pmousepos != null
-					&& (mv.pmousepos.x == 0 || mv.pmousepos.x == sz.x - 1
-							|| mv.pmousepos.y == 0 || mv.pmousepos.y == sz.y - 1)) {
+			double tx = offx, ty = offy;
+			Coord at = mv.rawmouse, win = MainFrame.getInnerSize();
+			int hud = mv.sz.y - sz.y;
+			// in window pixels, as a zoomed out view has pixels that the mouse can't point at
+			if (at.x == 0 || at.x == win.x - 1 || at.y == 0 || at.y == win.y - hud - 1) {
 				if (size == null || !size.equals(sz)) {
 					size = new Coord(sz);
 					center = size.div(2);
 					diff = center.sub(border);
 				}
-				if (player != null && mv.pmousepos != null)
-					tgt = player
-							.position()
-							.sub(s2m(center.sub(mv.pmousepos).mul(diff)
-									.div(center))).sub(player.position());
-			} else {
-				tgt = off;
+				Coord m = at.div(mv.getScale());	// in the view, whatever the map is shifted by
+				Coord to = s2m(center.sub(m).mul(diff).div(center));
+				tx = -to.x;
+				ty = -to.y;
 			}
 			long now = System.currentTimeMillis();
 			double part = 1 - Math.pow(1 - vel, (now - last) / 20.0);
 			last = now;
-			curx += (tgt.x - curx) * part;
-			cury += (tgt.y - cury) * part;
-			mv.mc = player.position().add((int) Math.round(curx), (int) Math.round(cury));
+			curx += (tx - curx) * part;
+			cury += (ty - cury) * part;
+			double x = player.position().x + curx, y = player.position().y + cury;
+			lookat(mv, (x - y) * 2, x + y);
 		}
 
 		public void moved(MapView mv) {
@@ -571,7 +640,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 
 		public void reset() {
-			off = new Coord();
+			offx = offy = 0;
+			panx = pany = 0;
 		}
 	}
 
@@ -898,7 +968,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return;
 		}
 		long now = System.currentTimeMillis();
-		if (now < holdDue || ui.modflags() != 0 || !pmousepos.isect(Coord.z, sz))
+		if (now < holdDue || ui.modflags() != 0 || !rawmouse.isect(Coord.z, MainFrame.getInnerSize()))
 			return;
 		if (walk != null) {		// the pathfinder makes way for walking straight
 			walk.stopPF();
@@ -912,7 +982,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		holdDue = now + Config.holdWalkInterval;	// counted from a send, so a new target is not kept waiting
 		holdSent = to;
 		// past our own wdgmsg, which would take it for another order
-		super.wdgmsg(this, "click", pmousepos.mul(getScale()), to, 1, 0);
+		super.wdgmsg(this, "click", rawmouse, to, 1, 0);
 	}
 
 	@Override
@@ -931,7 +1001,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		if (button == 3)
 			ui.autoStore.rightClick();
 		Coord c0 = c;
-		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
+		rawmouse = c;
+		c = toview(c);
 		Gob hit = gobatpos(c);
 		if(objectSelecting)
 		{
@@ -988,7 +1059,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return(true);
 		}
 
-		if ((cam != null) && cam.click(this, c, mc, button)) {
+		if ((cam != null) && cam.click(this, c0, mc, button)) {
 			/* Nothing */
 		} else if (plob != null) {
 			Gob gob = null;
@@ -1039,7 +1110,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	public boolean mouseup(Coord c, int button) {
 		if (button == 1)
 			unhold();
-		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
+		Coord c0 = c;
+		rawmouse = c;
+		c = toview(c);
 		Coord mc = s2m(c.add(viewoffset(sz, this.mc).inv()));
 		if (grab != null) {
 			try {
@@ -1048,7 +1121,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			} catch (GrabberException e) {
 			}
 		}
-		if ((cam != null) && cam.release(this, c, mc, button)) {
+		if ((cam != null) && cam.release(this, c0, mc, button)) {
 			return (true);
 		} else {
 			return (true);
@@ -1056,14 +1129,16 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public void mousemove(Coord c) {
-		c = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
+		Coord c0 = c;
+		rawmouse = c;
+		c = toview(c);
 		this.pmousepos = c;
 		Coord mc = s2m(c.add(viewoffset(sz, this.mc).inv()));
 		this.mousepos = mc;
 		mouseAtTile = tilify(mousepos);
 		Collection<Gob> plob = this.plob;
 		if (cam != null)
-			cam.move(this, c, mc);
+			cam.move(this, c0, mc);
 
 		if (grab != null) {
 			try {
@@ -1125,11 +1200,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	public boolean mousewheel(Coord c, int amount) {
 		if (!Config.zoom)
 			return false;
-		si = Math.min(8, Math.max(0, si - amount));
-		setScale(scales[si]);
-		// at once, as a held button may send a walk before the next draw
-		sz = MainFrame.getInnerSize().mul(1 / getScale());
-		pmousepos = new Coord((int) (c.x / getScale()), (int) (c.y / getScale()));
+		si = Math.min(scales.length - 1, Math.max(0, si - amount));	// glide() goes there
 		return (true);
 	}
 
@@ -1162,8 +1233,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	public void uimsg(String msg, Object... args) {
 		if (msg == "move") {
 			move((Coord) args[0]);
-			if (cam != null)
+			if (cam != null) {
+				cam.panx = cam.pany = 0;
 				cam.moved(this);
+			}
 		} else if (msg == "flashol") {
 			unflashol();
 			olflash = (Integer) args[0];
@@ -2026,8 +2099,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 			public void addpart(Sprite.Part p) {
 				p.effect = fx;
-				if ((p.ul.x >= sz.x) || (p.ul.y >= sz.y) || (p.lr.x < 0)
-						|| (p.lr.y < 0))
+				if ((p.ul.x >= sz.x + BLEED) || (p.ul.y >= sz.y + BLEED) || (p.lr.x < -BLEED)
+						|| (p.lr.y < -BLEED))
 					return;
 				sprites.add(p);
 				p.owner = cur;
@@ -2184,7 +2257,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 			if (curf != null)
 				curf.tick("draw");
+			// the light map is the screen's (see ILM), so it is not shifted with the ground
+			double[] shift = shift();
+			g.gl.glTranslated(-shift[0] / getScale(), -shift[1] / getScale(), 0);
 			g.image(mask, Coord.z);
+			g.gl.glTranslated(shift[0] / getScale(), shift[1] / getScale(), 0);
 			long now = System.currentTimeMillis();
 			RootWidget.names_ready = (RootWidget.screenshot && Config.sshot_nonames);
 			if (!RootWidget.names_ready) {
@@ -2358,6 +2435,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 		}
 		myLastCoord = myCurrentCoord;
+		glide(dt);
 		tickHold();
 	}
 	
@@ -2434,10 +2512,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 		hsz = MainFrame.getInnerSize();
 		sz = hsz.mul(1 / getScale());
-		GOut g = og.reclip(Coord.z, sz);
+		checkmappos();		// first, as the shift depends on where the camera is
+		pmousepos = toview(rawmouse);	// the camera may have moved under a resting mouse
+		double[] shift = shift();
+		GOut g = og.reclip(Coord.z, sz).bleed(BLEED);
 		g.gl.glPushMatrix();
+		g.gl.glTranslated(shift[0], shift[1], 0);
 		g.scale(getScale());
-		checkmappos();
 		Coord requl = mc.add(-500, -500).div(tileSize).div(cmaps);
 		Coord reqbr = mc.add(500, 500).div(tileSize).div(cmaps);
 		Coord cgc = new Coord(0, 0);
@@ -2497,6 +2578,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				pfd.draw(g);
 			}
 		}
+		// these have their place on the screen, not on the ground: no shift
+		g.gl.glPopMatrix();
+		g.gl.glPushMatrix();
+		g.scale(getScale());
 		drawarrows(g);
 		g.chcolor(Color.WHITE);
 
@@ -2553,7 +2638,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	public boolean iteminteract(Coord cc, Coord ul) {
 		Coord cc0 = cc;
-		cc = new Coord((int) (cc.x / getScale()), (int) (cc.y / getScale()));
+		cc = toview(cc);
 		Gob hit = gobatpos(cc);
 		Coord mc = s2m(cc.add(viewoffset(sz, this.mc).inv()));
 		if (Config.assign_to_tile) mc = tilify(mc);

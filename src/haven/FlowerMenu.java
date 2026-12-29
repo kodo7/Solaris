@@ -233,8 +233,7 @@ public class FlowerMenu extends Widget {
 
 	void gobpos(Coord c) {
 		if (ui.mainview == null) return;
-		c = new Coord((int) (c.x / ui.mainview.getScale()), (int) (c.y / ui.mainview.getScale()));
-		target = ui.mainview.gobatpos(c);
+		target = ui.mainview.gobatpos(ui.mainview.toview(c));
 	}
 
 	boolean pathfind(int opt) {
