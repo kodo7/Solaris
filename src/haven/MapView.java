@@ -2737,6 +2737,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		g.scale(getScale());
 		drawarrows(g);
 		g.chcolor(Color.WHITE);
+		g.gl.glPopMatrix();
 
 		long poldt = now - polchtm;
 		if ((polownert != null) && (poldt < 6000)) {
@@ -2747,11 +2748,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				a = 255;
 			else
 				a = (int) ((255 * (2000 - (poldt - 4000))) / 2000);
-			g.chcolor(255, 255, 255, a);
-			g.aimage(polownert.tex(), sz.div(2), 0.5, 0.5);
-			g.chcolor();
+			// on the window, not the map, so that zooming does not resize it
+			GOut wg = og.reclip(Coord.z, hsz);
+			wg.chcolor(255, 255, 255, a);
+			wg.aimage(polownert.tex(), new Coord(hsz.x / 2, hsz.y / 4), 0.5, 0.5);
 		}
-		g.gl.glPopMatrix();
 		if (Config.showDebug) {
 			int ay = 120;
 			int margin = 15;
