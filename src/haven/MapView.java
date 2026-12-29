@@ -122,16 +122,17 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	private boolean gliding() {
-		return Config.zoom && _scale != scales[si];
+		return Config.zoom && Config.smoothZoom && _scale != scales[si];
 	}
 
-	/* Eased by time, so that it takes as long at any frame rate. */
+	/* Eased by time, so that it takes as long at any frame rate. Without smooth zooming it is there at once. */
 	private void glide(long dt) {
 		double to = scales[si];
 		if (_scale == to)
 			return;
-		_scale += (to - _scale) * (1 - Math.pow(500, -Math.max(0, dt) / 1000.0));
-		if (Math.abs(to - _scale) < 0.001)
+		if (Config.smoothZoom)
+			_scale += (to - _scale) * (1 - Math.pow(500, -Math.max(0, dt) / 1000.0));
+		if (!Config.smoothZoom || Math.abs(to - _scale) < 0.001)
 			_scale = to;
 		// what is under the mouse changes with the zoom, also while it rests
 		sz = MainFrame.getInnerSize().mul(1 / getScale());

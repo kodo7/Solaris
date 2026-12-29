@@ -415,13 +415,19 @@ public class OptWnd extends Window {
 	    	for (String camname : clist)
 				cameras.add(camname, new Coord(10, y += 25));
 			cameras.check(caminfomap.containsKey(curcam) ? caminfomap.get(curcam).name : curcam);
-	    (new CheckBox(new Coord(10, 270), tab, "Allow Zooming With Mouse Wheel") {
+	    (new CheckBox(new Coord(10, 290), tab, "Allow Zooming With Mouse Wheel") {
 		public void changed(boolean val) {
 		    Config.zoom = val;
 		    Config.saveOptions();
 		}
 	    }).a = Config.zoom;
-	    (new CheckBox(new Coord(10, 300), tab, "Disable Camera Borders") {
+	    (new CheckBox(new Coord(10, 320), tab, "Smooth Zooming") {
+		public void changed(boolean val) {
+		    Config.smoothZoom = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.smoothZoom;
+	    (new CheckBox(new Coord(10, 350), tab, "Disable Camera Borders") {
 
 		public void changed(boolean val) {
 		    Config.noborders = val;
@@ -429,8 +435,8 @@ public class OptWnd extends Window {
 		}
 	    }).a = Config.noborders;
 
-		new Label(new Coord(10, 360), tab, "WARNING: Disabling camera borders can cause issues when entering a house or cave.");
-		new Label(new Coord(10, 380), tab, "Check and uncheck this option if you need to fix this issue.");
+		new Label(new Coord(10, 405), tab, "WARNING: Disabling camera borders can cause issues when entering a house or cave.");
+		new Label(new Coord(10, 425), tab, "Check and uncheck this option if you need to fix this issue.");
 
 	}
 

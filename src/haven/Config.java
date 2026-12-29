@@ -68,6 +68,7 @@ public class Config {
 	public static boolean new_chat;
 	public static boolean use_smileys;
 	public static boolean zoom;
+	public static boolean smoothZoom;
 	public static boolean noborders;
 	public static boolean simple_plants = true;
 	public static boolean aimacrazyman = false;
@@ -444,6 +445,7 @@ public class Config {
 		uiColor = new Color(Integer.valueOf(rlist[0]), Integer.valueOf(rlist[1]), Integer.valueOf(rlist[2]), Integer.valueOf(rlist[3]));
 
 		zoom = options.getProperty("zoom", "true").equals("true");
+		smoothZoom = options.getProperty("smoothZoom", "true").equals("true");
 		noborders = options.getProperty("noborders", "false").equals("true");
 		new_chat = options.getProperty("new_chat", "false").equals("true");
 		use_smileys = options.getProperty("use_smileys", "true").equals("true");
@@ -598,6 +600,7 @@ public class Config {
 		options.setProperty("uicolor", ucolor);
 		options.setProperty("timestamp", (timestamp) ? "true" : "false");
 		options.setProperty("zoom", zoom ? "true" : "false");
+		options.setProperty("smoothZoom", smoothZoom ? "true" : "false");
 		options.setProperty("noborders", noborders ? "true" : "false");
 		options.setProperty("new_chat", new_chat ? "true" : "false");
 		options.setProperty("use_smileys", use_smileys ? "true" : "false");

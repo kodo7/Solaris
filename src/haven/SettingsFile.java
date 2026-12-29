@@ -74,6 +74,7 @@ public final class SettingsFile {
 		{ "hideBatt", "false", "Hide battery scents." },
 		{ "hideMurd", "false", "Hide murder scents." },
 		{ "zoom", "true", "Zoom with the mouse wheel." },
+		{ "smoothZoom", "true", "Zoom glides to the new level. false: it jumps there at once." },
 		{ "noborders", "false", "Let the camera move past the screen's edges (can cause trouble entering a house or cave)." },
 		{ "defcam", "fixed", "Camera type (the options window sets this)." },
 		{ "camargs", "", "That camera's own settings (the options window sets this)." },
