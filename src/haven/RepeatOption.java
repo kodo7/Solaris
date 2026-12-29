@@ -11,7 +11,7 @@ class RepeatOption extends Errand {
 	private static final int STEP = 10;			// ms between two looks
 	private static final int MENU = 3000;		// longest wait for a menu to come
 	private static final int START = 1000;		// longest wait for the hourglass to come
-	private static final int SETTLE = 200;		// this long without one after it, and it is over
+	private static final int SETTLE = 50;		// this long without one after it, and it is over
 
 	/** What there is once per account. */
 	static class Mine {
