@@ -65,29 +65,32 @@ public class ActionSearch {
             this.nname = norm(name);
             this.nall = norm(path + " " + name);
         }
+    }
 
-        /** How well this fits, 0 is best, -1 is not at all. */
-        int score(String q, String[] words) {
-            if (q.isEmpty()) return 0;
-            if (nname.equals(q)) return 0;
-            if (nname.startsWith(q)) return 1;
-            boolean starts = true, inName = true, inAll = true;
-            for (String w : words) {
-                starts &= (" " + nname).contains(" " + w);
-                inName &= nname.contains(w);
-                inAll &= nall.contains(w);
-            }
-            if (starts) return 2;
-            if (inName) return 3;
-            if (inAll) return 4;
-            String letters = q.replace(" ", "");
-            if (nname.replace(" ", "").contains(letters)) return 5;
-            // fuzzy: the letters in this order, best as the first letters of words ("ddd")
-            StringBuilder initials = new StringBuilder();
-            for (String w : nname.split(" ")) if (!w.isEmpty()) initials.append(w.charAt(0));
-            if (inOrder(letters, initials.toString())) return 6;
-            return inOrder(letters, nname) ? 7 : -1;
+    /**
+     * How well a name fits what was typed, both normed: 0 is best, -1 is not at all. nall is the name together with
+     * whatever else it is found by.
+     */
+    static int rank(String nname, String nall, String q, String[] words) {
+        if (q.isEmpty()) return 0;
+        if (nname.equals(q)) return 0;
+        if (nname.startsWith(q)) return 1;
+        boolean starts = true, inName = true, inAll = true;
+        for (String w : words) {
+            starts &= (" " + nname).contains(" " + w);
+            inName &= nname.contains(w);
+            inAll &= nall.contains(w);
         }
+        if (starts) return 2;
+        if (inName) return 3;
+        if (inAll) return 4;
+        String letters = q.replace(" ", "");
+        if (nname.replace(" ", "").contains(letters)) return 5;
+        // fuzzy: the letters in this order, best as the first letters of words ("ddd")
+        StringBuilder initials = new StringBuilder();
+        for (String w : nname.split(" ")) if (!w.isEmpty()) initials.append(w.charAt(0));
+        if (inOrder(letters, initials.toString())) return 6;
+        return inOrder(letters, nname) ? 7 : -1;
     }
 
     /** Are all these letters in there, in this order? */
@@ -149,7 +152,7 @@ public class ActionSearch {
         final Map<Action, Integer> score = new HashMap<Action, Integer>();
         List<Action> ret = new ArrayList<Action>();
         for (Action a : all) {
-            int s = a.score(q, words);
+            int s = rank(a.nname, a.nall, q, words);
             if (s < 0) continue;
             score.put(a, s);
             ret.add(a);

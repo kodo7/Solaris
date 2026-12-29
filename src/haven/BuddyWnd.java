@@ -114,6 +114,18 @@ public class BuddyWnd extends Window {
 		public Text name;
 		int online;
 		int group;
+		private Text normed;		// the name that plain was made from
+		private String plain;
+		private int rank;			// how well it fits the search
+
+		/* The name as the search compares it. */
+		private String plain() {
+			if (normed != name) {
+				normed = name;
+				plain = ActionSearch.norm(name.text);
+			}
+			return (plain);
+		}
 	}
 
 	/** What can be done with a kin, by the flags of "i-act", in the order offered. */
@@ -373,17 +385,30 @@ public class BuddyWnd extends Window {
 			sb = new Scrollbar(new Coord(sz.x, 0), sz.y, this, 0, 0);
 		}
 
-		/** The kin whose names have what is in the search box. */
+		/** The kin who fit what is in the search box, the closest first; equals stay in the order they are sorted in. */
 		private List<Buddy> found() {
-			String q = search.text.toLowerCase();
+			String typed = search.text.toLowerCase();
+			String q = ActionSearch.norm(typed);
+			String[] words = q.split(" ");
 			List<Buddy> ret = new ArrayList<Buddy>();
 			synchronized (buddies) {
-				for (Buddy b : buddies)
-					if (b.name.text.toLowerCase().contains(q))
+				for (Buddy b : buddies) {
+					// only punctuation, as some put before names: then just as written
+					if (q.isEmpty())
+						b.rank = b.name.text.toLowerCase().contains(typed) ? 0 : -1;
+					else
+						b.rank = ActionSearch.rank(b.plain(), b.plain(), q, words);
+					if (b.rank >= 0)
 						ret.add(b);
+				}
 			}
-			if (!q.equals(query)) {
-				query = q;
+			Collections.sort(ret, new Comparator<Buddy>() {
+				public int compare(Buddy a, Buddy b) {
+					return (a.rank - b.rank);
+				}
+			});
+			if (!typed.equals(query)) {
+				query = typed;
 				sb.val = 0;
 			}
 			sb.max = Math.max(0, ret.size() - rows);
