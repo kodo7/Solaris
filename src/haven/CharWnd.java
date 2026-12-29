@@ -69,6 +69,8 @@ public class CharWnd extends Window {
 			.loadtex("gfx/hud/charsh/numenmeter");
 	public static final Tex ancestors = Resource
 			.loadtex("gfx/hud/charsh/ancestors");
+	/** In windows.conf: was the mini study window open? It opens again at the next login. */
+	private static final String STUDY_OPEN = "ministudy_open";
 
 	public HashMap<String, Belief> beliefs = null;
 
@@ -838,11 +840,14 @@ public class CharWnd extends Window {
 				wnd = new Window(new Coord(150, 150), detsz, ui.root, "Study") {
 					public void destroy() {
 						wnd = null;
+						// only the player closes it: logging out does not destroy it
+						Config.setWindowOpt(STUDY_OPEN, false);
 						super.destroy();
 					}
 				};
 				wnd.justclose = true;
 				new Mirror(detc, wnd);
+				Config.setWindowOpt(STUDY_OPEN, true);
 			} else {
 				ui.destroy(wnd);
 			}
@@ -1129,6 +1134,8 @@ public class CharWnd extends Window {
 		}.tooltip = "Personal Beliefs";
 
 		hide();
+		if (studyid >= 0 && Boolean.parseBoolean(Config.window_props.getProperty(STUDY_OPEN)))
+			my().study.toggle();
 		// last created window
 		if(Config.toggleCA)
 			if(UI.getInstance().menugrid != null) {
