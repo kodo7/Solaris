@@ -33,10 +33,83 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 
+/**
+ * A chat channel (the server's "slenchat": Area Chat, Global, Village, Party, a private chat ...) in
+ * the chat panel (ChatPanel; the user, 2026-12-28, as Hafen's chat): its lines (ChatLog) and the typing
+ * line under them (Entry). The server's colours were chosen for the old parchment, so here each is made
+ * light enough to read on the dark panel (readable): black (what people say) becomes the panel's text
+ * colour, the private chat's dark red and blue (yours and theirs) a soft red and a light blue, as
+ * Hafen's. In a line that starts with a speaker's name ("Name: ..."), the name has a colour of its own,
+ * the same for that name every time (as Hafen's), and your own lines are a light blue.
+ */
 public class ChatHW extends HWindow {
-	TextEntry in;
-	Textlog out;
+	Entry in;
+	ChatLog out;
 	static final Collection<Integer> todarken = new ArrayList<Integer>();
+	/** A line said by someone: their name, then ": " (the server's lines in Area Chat, Global, Village, Party). */
+	static final Pattern speaker = Pattern.compile("^([^:\\$]{1,24}): (.*)$", Pattern.DOTALL);
+	/** Your own lines, as Hafen's. */
+	static final Color MINE = new Color(192, 192, 255);
+	/** The typing line's height, from the chat text size. */
+	static int entryH() { return (Config.chatFontSize + 8); }
+
+	/** The typing line: dark, with light text, as the panel. */
+	static class Entry extends TextEntry {
+		static Text.Foundry efnd() { return (ChatPanel.font("SansSerif", java.awt.Font.PLAIN, Config.chatFontSize, ChatPanel.TEXT)); }
+		int tfs = -1;
+		Entry(Coord c, Coord sz, Widget parent) { super(c, sz, parent, ""); }
+
+		public void draw(GOut g) {
+			if (buf == null) return;
+			g.chcolor(0, 0, 0, 120);
+			g.frect(Coord.z, sz);
+			g.chcolor();
+			String dtext = buf.line;
+			if ((tcache == null) || !tcache.text.equals(dtext) || (tfs != Config.chatFontSize)) {
+				tcache = efnd().render(dtext);
+				tfs = Config.chatFontSize;
+			}
+			int cx = tcache.advance(Math.min(buf.point, dtext.length()));	// a bot may change the text meanwhile
+			int w = sz.x - 6;
+			if (cx < sx) sx = cx;
+			if (cx > sx + (w - 1)) sx = cx - (w - 1);
+			GOut tg = g.reclip(new Coord(3, (sz.y - tcache.sz().y) / 2), new Coord(w, sz.y));
+			tg.image(tcache.tex(), new Coord(-sx, 0));
+			if (hasfocus && ((System.currentTimeMillis() % 1000) > 500)) {
+				tg.chcolor(ChatPanel.TEXT);
+				int lx = cx - sx + 1;
+				tg.line(new Coord(lx, 1), new Coord(lx, tcache.sz().y - 1), 1);
+				tg.chcolor();
+			}
+			g.chcolor(hasfocus ? ChatPanel.BORDER : new Color(90, 80, 60, 200));
+			g.rect(Coord.z, sz.add(1, 1));
+			g.chcolor();
+		}
+	}
+
+	/** A colour the server chose for the parchment, made light enough to read on the dark panel. */
+	static Color readable(Color col) {
+		if (col == null) return (ChatPanel.TEXT);
+		float[] hsb = Color.RGBtoHSB(col.getRed(), col.getGreen(), col.getBlue(), null);
+		if (hsb[1] < 0.15f && hsb[2] < 0.5f) return (ChatPanel.TEXT);		// black, dark grey: the text colour
+		if (hsb[2] >= 0.85f && hsb[1] <= 0.6f) return (col);			// light already
+		return (new Color(Color.HSBtoRGB(hsb[0], Math.min(hsb[1], 0.5f), 1.0f)));	// dark red -> soft red, dark blue -> light blue ...
+	}
+
+	/** A name's own colour: the same every time (Hafen gives each a colour as they first speak; this needs no memory). */
+	static Color namecol(String name) {
+		float h = ((name.hashCode() & 0x7fffffff) % 997) / 997f;
+		return (new Color(Color.HSBtoRGB(h, 0.45f, 1.0f)));
+	}
+
+	static String colmarkup(Color c, String quoted) {
+		return ("$col[" + c.getRed() + "," + c.getGreen() + "," + c.getBlue() + "]{" + quoted + "}");
+	}
+
+	static String quote(String s) {
+		s = RichText.Parser.quote(s);
+		return (Config.use_smileys ? Config.mksmiley(s) : s);
+	}
 	static final Pattern hlpatt = Pattern.compile("@\\$\\[(\\d+)\\]");
 
 	static {
@@ -56,12 +129,9 @@ public class ChatHW extends HWindow {
 
 	public ChatHW(Widget parent, String title, boolean closable) {
 		super((Widget) UI.getInstance().chat, title, closable);
-		in = new TextEntry(new Coord(0, sz.y - 20), new Coord(sz.x, 20), this,
-				"");
+		in = new Entry(new Coord(0, sz.y - entryH()), new Coord(sz.x, entryH()), this);
 		in.canactivate = true;
-		in.bgcolor = new Color(64, 64, 64, 192);
-		out = new Textlog(Coord.z, new Coord(sz.x, sz.y - 20), this);
-		out.drawbg = false;
+		out = new ChatLog(Coord.z, new Coord(sz.x, sz.y - entryH() - 3), this);
 
 		if (cbtn != null) {
 			cbtn.raise();
@@ -73,9 +143,11 @@ public class ChatHW extends HWindow {
 
 	public void setsz(Coord s) {
 		super.setsz(s);
-		in.c = new Coord(0, sz.y - 20);
-		in.sz = new Coord(sz.x, 20);
-		out.sz = new Coord(sz.x, sz.y - 20);
+		if ((in == null) || (out == null))
+			return;			// (being made: the chat panel sizes it again once it is)
+		in.c = new Coord(0, sz.y - entryH());
+		in.sz = new Coord(sz.x, entryH());
+		out.sz = new Coord(sz.x, sz.y - entryH() - 3);
 	}
 
 	@Override
@@ -140,13 +212,20 @@ public class ChatHW extends HWindow {
 					gob.highlight = new Gob.HlFx(System.currentTimeMillis());
 				}
 			} else {
-				if ((col != null) && (todarken.contains(col.getRGB())))
-					col = col.darker();
 				if (str == strO)
 					strO = null;
-				if (Config.timestamp)
-					str = Utils.timestamp() + str;
-				out.append(str, col);
+				String ts = Config.timestamp ? colmarkup(new Color(150, 150, 140), quote(Utils.timestamp())) : "";
+				Color base = readable(col);
+				Matcher sp = speaker.matcher(str);
+				boolean said = (col == null) || (base == ChatPanel.TEXT);	// (what people say: black on the old parchment)
+				if (said && sp.matches()) {
+					String name = sp.group(1);
+					boolean mine = name.equals(Account.here().charName);
+					Color nc = mine ? MINE : namecol(name);
+					out.appendMarkup(ts + colmarkup(nc, quote(name)) + colmarkup(mine ? MINE : base, quote(": " + sp.group(2))), base);
+				} else {
+					out.appendMarkup(ts + colmarkup(base, quote(str)), base);
+				}
 			}
 		} else if (msg == "focusme") {
 			shp.setawnd(this, true);

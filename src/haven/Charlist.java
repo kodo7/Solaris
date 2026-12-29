@@ -26,11 +26,22 @@
 
 package haven;
 
+import java.awt.Color;
 import java.util.*;
 
-public class Charlist extends Widget {
-    public static final Tex bg = Resource.loadtex("gfx/hud/avakort");
-    public static final int margin = 6;
+/**
+ * The character list, drawn as the chat panel is (the user, 2026-12-29): one panel, "Your
+ * Characters", a dark card for each character (portrait, name, a flat Play button), and the
+ * server's New Character button at its foot. Up and Down in the title bar (or the mouse wheel)
+ * when there are more than fit.
+ */
+public class Charlist extends Widget implements Window.Panelled {
+    public static final int W = 330, TOP = 32, CARD = 96, GAP = 8, PAD = 10, FOOT = 40;
+    /** The space it sits in, on the 600 tall picture: from under the logo (gfx/logo2, 187 tall) to the bottom. It is centred in it. */
+    public static final int LOGO_BOTTOM = 187, SPACE = 600 - LOGO_BOTTOM;
+    /** Where that space starts (its y when made: RemoteUI puts it there). */
+    private final int spaceTop;
+    static final Tex TITLE = Window.PANEL_TITLE.render("Your Characters").tex();
     public int height, y;
     public Button sau, sad;
     public List<Char> chars = new ArrayList<Char>();
@@ -42,21 +53,24 @@ public class Charlist extends Widget {
 	public static Charlist getInstance() {
 		return Account.here().own(Mine.class).instance;
 	}
+    /** The card under the mouse (its place in the list), or -1. */
+    int hover = -1;
 
-    
     public static class Char {
-	static Text.Foundry tf = new Text.Foundry("Serif", 20);
+	static Text.Foundry tf = new Text.Foundry(new java.awt.Font("Serif", java.awt.Font.PLAIN, 18), ChatPanel.TEXT);
+	static Text.Foundry tg = new Text.Foundry(new java.awt.Font("Serif", java.awt.Font.PLAIN, 18), ChatPanel.GOLD);
 	String name;
-	Text nt;
+	Text nt, ng;
 	Avaview ava;
 	Button plb;
-	
+
 	public Char(String name) {
 	    this.name = name;
 	    nt = tf.render(name);
+	    ng = tg.render(name);
 	}
     }
-    
+
     static {
 	Widget.addtype("charlist", new WidgetFactory() {
 		public Widget create(Coord c, Widget parent, Object[] args) {
@@ -65,16 +79,21 @@ public class Charlist extends Widget {
 	    });
     }
 
+    /** As tall as the cards shown need (at least one, at most 'height'), so it never runs past the screen. */
+    private static int tall(int cards, int height) { return(TOP + Math.max(1, Math.min(cards, height)) * (CARD + GAP) + FOOT); }
+
     public Charlist(Coord c, Widget parent, int height) {
-	super(c, new Coord(bg.sz().x, 40 + (bg.sz().y * height) + (margin * (height - 1))), parent);
+	super(c, new Coord(W, tall(0, height)), parent);
 	this.height = height;
+	spaceTop = c.y;
+	centre();
 	y = 0;
-	sau = new Button(new Coord(0, 0), 100, this, Resource.loadimg("gfx/hud/slen/sau")) {
+	sau = new Button(new Coord(W - 2 * 46 - 4, 3), 44, this, "Up") {
 		public void click() {
 		    scroll(-1);
 		}
 	    };
-	sad = new Button(new Coord(0, sz.y - 19), 100, this, Resource.loadimg("gfx/hud/slen/sad")) {
+	sad = new Button(new Coord(W - 46 - 4, 3), 44, this, "Down") {
 		public void click() {
 		    scroll(1);
 		}
@@ -82,7 +101,10 @@ public class Charlist extends Widget {
 	sau.visible = sad.visible = false;
 	Account.here().own(Mine.class).instance = this;
     }
-    
+
+    /** Centred in the space under the logo, as tall as it is now (the user, 2026-12-29). */
+    private void centre() { this.c = new Coord(this.c.x, spaceTop + Math.max(0, (SPACE - sz.y) / 2)); }
+
     public void scroll(int amount) {
 	y += amount;
 	synchronized(chars) {
@@ -92,9 +114,11 @@ public class Charlist extends Widget {
 	if(y < 0)
 	    y = 0;
     }
-    
+
+    private int cardY(int i) { return(TOP + i * (CARD + GAP)); }
+
     public void draw(GOut g) {
-	int y = 20;
+	Window.drawPanelBox(g, Coord.z, sz, TITLE);
 	synchronized(chars) {
 	    for(Char c : chars) {
 		c.ava.visible = false;
@@ -102,14 +126,25 @@ public class Charlist extends Widget {
 	    }
 	    for(int i = 0; (i < height) && (i + this.y < chars.size()); i++) {
 		Char c = chars.get(i + this.y);
-		g.image(bg, new Coord(0, y));
+		int cy = cardY(i);
+		boolean on = (i + this.y) == hover;
+		g.chcolor(on ? ChatPanel.SELBG : new Color(255, 255, 255, 14));
+		g.frect(new Coord(PAD, cy), new Coord(W - 2 * PAD, CARD));
+		g.chcolor(on ? ChatPanel.BORDER : new Color(90, 80, 60, 160));
+		g.rect(new Coord(PAD, cy), new Coord(W - 2 * PAD + 1, CARD + 1));
+		g.chcolor();
 		c.ava.visible = true;
 		c.plb.visible = true;
-		int off = (bg.sz().y - c.ava.sz.y) / 2;
-		c.ava.c = new Coord(off, off + y);
-		c.plb.c = bg.sz().add(-105, -24 + y);
-		g.image(c.nt.tex(), new Coord(off + c.ava.sz.x + 5, off + y));
-		y += bg.sz().y + margin;
+		int off = (CARD - c.ava.sz.y) / 2;
+		c.ava.c = new Coord(PAD + off, cy + off);
+		c.plb.c = new Coord(W - PAD - 8 - 76, cy + CARD - 8 - 19);
+		g.image((on ? c.ng : c.nt).tex(), new Coord(PAD + off + c.ava.sz.x + 12, cy + 12));
+	    }
+	}
+	for(Widget w = child; w != null; w = w.next) {		// the server's New Character button: at the foot, the panel's width
+	    if((w instanceof Button) && !(w instanceof PlayButton) && (w != sau) && (w != sad)) {
+		w.c = new Coord(PAD, sz.y - FOOT + 8);
+		w.sz = new Coord(W - 2 * PAD, w.sz.y);
 	    }
 	}
 	try{
@@ -118,12 +153,34 @@ public class Charlist extends Widget {
 	    System.out.println("qweqwe");
 	}
     }
-    
+
+    /** A card's Play button (its own kind, so the New Character button is never taken for one: a Play
+     *  button made just before its card was listed was once stretched to the panel's width, 2026-12-29). */
+    static class PlayButton extends Button {
+	PlayButton(Widget parent) { super(new Coord(0, 0), 76, parent, "Play"); }
+    }
+
+    private boolean isPlay(Widget w) {
+	synchronized(chars) {
+	    for(Char c : chars) if(c.plb == w) return(true);
+	}
+	return(false);
+    }
+
+    public void mousemove(Coord c) {
+	hover = -1;
+	for(int i = 0; (i < height) && (i + this.y < chars.size()); i++) {
+	    int cy = cardY(i);
+	    if((c.x >= PAD) && (c.x < W - PAD) && (c.y >= cy) && (c.y < cy + CARD)) hover = i + this.y;
+	}
+	super.mousemove(c);
+    }
+
     public boolean mousewheel(Coord c, int amount) {
 	scroll(amount);
 	return(true);
     }
-    
+
     public static boolean choose_player(String name) {
     	Charlist instance = getInstance();
     	if (instance != null) {
@@ -134,9 +191,9 @@ public class Charlist extends Widget {
     	}
     	return false;
     }
-    
+
     public void wdgmsg(Widget sender, String msg, Object... args) {
-	if(sender instanceof Button) {
+	if(sender instanceof Button && isPlay(sender)) {
 	    synchronized(chars) {
 		for(Char c : chars) {
 		    if(sender == c.plb) {
@@ -144,11 +201,11 @@ public class Charlist extends Widget {
 			ui.account.title(c.name);
 			wdgmsg("play", c.name);
 		    }
-	    }
+		}
 	    }
 	} else if(sender instanceof Avaview) {
 	} else {
-	    super.wdgmsg(sender, msg, args);
+	    super.wdgmsg(sender, msg, args);		// (the New Character button: to the server, as its own)
 	}
     }
 
@@ -160,16 +217,18 @@ public class Charlist extends Widget {
 		resl.add(ui.sess.getres((Integer)args[i]));
 	    c.ava = new Avaview(new Coord(0, 0), this, resl);
 	    c.ava.visible = false;
-	    c.plb = new Button(new Coord(0, 0), 100, this, "Play");
+	    c.plb = new PlayButton(this);
 	    c.plb.visible = false;
 	    synchronized(chars) {
 		chars.add(c);
+		sz = new Coord(W, tall(chars.size(), height));
+		centre();
 		if(chars.size() > height)
 		    sau.visible = sad.visible = true;
 	    }
 	}
     }
-    
+
     @Override
     public void destroy() {
      Account.here().own(Mine.class).instance = null;

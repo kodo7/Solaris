@@ -67,7 +67,7 @@ public class Img extends Widget {
 	if(name == "ch") {
 		String tex = (String)args[0];
 	    img = Resource.loadtex(tex);
-		textureName = tex;
+		textureName = tex; // (Loontick: the progress hourglass's step, for jGetProgress)
 	}
     }
     

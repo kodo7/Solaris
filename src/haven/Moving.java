@@ -35,9 +35,10 @@ public abstract class Moving extends GAttrib {
 	
     public abstract Coord getc();
 
+	/* Pathfinder (from Loontick): where the object really is on the server, not the drawn in-between spot. */
 	public abstract Coord getr();
 
-    /** Where it is, in map units that are not rounded to whole ones. Null when it goes nowhere. */
+    /** Where it is, in map units that are not rounded to whole ones. Null when it goes nowhere (nightdawg). */
     public double[] exact() {
 	return(null);
     }

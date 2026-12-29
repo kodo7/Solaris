@@ -35,7 +35,10 @@ public class Makewindow extends Widget {
 	public String craft_name = "";
 	List<Item> inputItems;
 	List<Item> outputItems;
-	Widget obtn, cbtn;
+	Widget obtn, allbtn;
+	/** The server's softcap and hardcap lines for this recipe ("" for none), or null if it has not sent them. */
+	private volatile String[] caps;
+	static final int INPUTS = 10, RESULT = 65;	// the rows of item squares
 	List<Widget> inputs;
 	List<Widget> outputs;
 	boolean dead = false;
@@ -62,15 +65,15 @@ public class Makewindow extends Widget {
 		new Label(new Coord(10, 18), this, "Input:");
 		new Label(new Coord(10, 73), this, "Result:");
 		obtn = new Button(new Coord(290, 71), 60, this, "Craft");
-		cbtn = new Button(new Coord(360, 71), 60, this, "Craft All");
+		allbtn = new Button(new Coord(360, 71), 60, this, "Craft All");
 		new CapLine();
 		parent.added(this);
 	}
 
-	/** Between the ingredients and the results: the softcap at the character's present stats. */
+	/** Between the ingredients and the results: the server's cap lines, else the wiki's softcap at the character's present stats. */
 	private class CapLine extends Widget {
-		private String said;
-		private Text text;
+		private String said, saidHard;
+		private Text text, hard;
 
 		CapLine() {
 			super(new Coord(10, 46), new Coord(410, 16), Makewindow.this);
@@ -78,17 +81,25 @@ public class Makewindow extends Widget {
 
 		@Override
 		public void draw(GOut g) {
-			String now = Softcaps.line(softcap, ui.sess.glob.cattr);
+			String[] server = caps;
+			String now = (server != null) ? server[0] : Softcaps.line(softcap, ui.sess.glob.cattr);
 			if (!now.equals(said)) {
 				said = now;
 				text = Text.render(now);
 			}
 			g.image(text.tex(), Coord.z);
+			if (server != null && !server[1].isEmpty()) {
+				if (!server[1].equals(saidHard)) {
+					saidHard = server[1];
+					hard = Text.render(saidHard);
+				}
+				g.image(hard.tex(), new Coord(210, 0));
+			}
 		}
 
 		@Override
 		public Object tooltip(Coord c, boolean again) {
-			return (text != null && c.x < text.sz().x) ? Softcaps.explain(softcap) : null;
+			return (caps == null && text != null && c.x < text.sz().x) ? Softcaps.explain(softcap) : null;
 		}
 	}
 
@@ -106,6 +117,10 @@ public class Makewindow extends Widget {
 	}
 
 	public void uimsg(String msg, Object... args) {
+		if (msg == "caps") {			// the server's cap lines: softcap, hardcap ("" for none)
+			caps = new String[] { (String) args[0], args.length > 1 ? (String) args[1] : "" };
+			return;
+		}
 		if (msg == "pop") {
 			synchronized (this) {
 				final int xoff = 50;
@@ -120,7 +135,7 @@ public class Makewindow extends Widget {
 				inputItems = new LinkedList<Item>();
 				outputItems = new LinkedList<Item>();
 				int i;
-				Coord c = new Coord(xoff, 10);
+				Coord c = new Coord(xoff, INPUTS);
 				for (i = 0; (Integer) args[i] >= 0; i += 2) {
 					Widget box = new Inventory(c, new Coord(1, 1), this);
 					inputs.add(box);
@@ -128,7 +143,7 @@ public class Makewindow extends Widget {
 					inputItems.add(new Item(Coord.z, (Integer) args[i], -1, box, null,
 							(Integer) args[i + 1]));
 				}
-				c = new Coord(xoff, 65);
+				c = new Coord(xoff, RESULT);
 				for (i++; (i < args.length) && ((Integer) args[i] >= 0); i += 2) {
 					Widget box = new Inventory(c, new Coord(1, 1), this);
 					outputs.add(box);
@@ -141,6 +156,7 @@ public class Makewindow extends Widget {
 		}
 	}
 
+	/** The recipe's input items (Loontick: the script command jGetCraftInput). */
 	public synchronized List<Item> getInputItems() {
 		if (inputItems != null) {
 			return new LinkedList<Item>(inputItems);
@@ -149,6 +165,7 @@ public class Makewindow extends Widget {
 		return null;
 	}
 
+	/** The recipe's output items (Loontick: jGetCraftOutput). */
 	public synchronized List<Item> getOutputItems() {
 		if (outputItems != null) {
 			return new LinkedList<Item>(outputItems);
@@ -159,13 +176,15 @@ public class Makewindow extends Widget {
 
 	public void wdgmsg(Widget sender, String msg, Object... args) {
 		if (sender == obtn) {
-			if (msg == "activate")
+			if (msg == "activate") {
 				wdgmsg("make", 0);
+			}
 			return;
 		}
-		if (sender == cbtn) {
-			if (msg == "activate")
+		if (sender == allbtn) {
+			if (msg == "activate") {
 				wdgmsg("make", 1);
+			}
 			return;
 		}
 		if (sender instanceof Item)

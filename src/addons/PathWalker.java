@@ -39,8 +39,11 @@ import haven.Config;
 import haven.UI;
 
 public class PathWalker extends Thread{
+	/** Half the player's body each way, as the server counts it (hnhserver Collision.BODY). */
 	static final int BODY = 2;
+	/** Extra room kept from every object, so a path never runs exactly along an edge and grazes a corner. */
 	static final int CLEARANCE = 1;
+	/** The thinnest an object's box may be, as on the server (hnhserver Collision.MIN_SIZE). */
 	static final int MIN_THICK = 4;
 
 	HavenUtil m_util;
@@ -479,6 +482,10 @@ public class PathWalker extends Thread{
 	boolean getInside(ArrayList<Rectangle> allRect, Point start, boolean boatTravel){
 		Point end = new Point();
 		
+		/* Standing on ground that counts as blocked (at a shore or the edge of a room, after a
+		 * walk that did not quite get there): this used to wait here forever, so no walk could
+		 * start again. The blocked ground is among the boxes below like anything else, so the
+		 * walk now starts from the nearest open spot, as when standing inside an object. */
 		
 		for(Rectangle r : allRect){
 			double delta = 0.1;
@@ -703,6 +710,7 @@ public class PathWalker extends Thread{
 		return surfacePoints;
 	}
 	
+	/* Blocked ground: deep water (0; and the sea and deep sea, 31 and 32), the void around house rooms (254 on our server) and rock (255). */
 	boolean tileBlockTest(Point p, boolean waterPath){
 		int test = m_util.getTileID(new Coord(p.x, p.y).div(11));
 		if(waterPath && (test < 0 || MCache.isWater(test))) return false;
@@ -761,9 +769,12 @@ public class PathWalker extends Thread{
 		return false;
 	}
 	
+	/** How much farther from an animal than the aimed spot we may stop and still count as touching it (map units). */
 	static final double ANIMAL_TOUCH_SLACK = 4;
+	/** Things under gfx/kritter/ that are not animals. */
 	static final String[] NOT_ANIMALS = { "gfx/kritter/boat", "gfx/kritter/bram", "gfx/kritter/cart", "gfx/kritter/plow", "gfx/kritter/wagon" };
 
+	/** True if we walk to an animal and have stopped against it: no farther from it than the aimed spot c, plus a little. */
 	boolean touchingAnimal(Coord c){
 		Gob g = m_gob;
 		if(g == null || m_util.checkPlayerWalking()) return false;
@@ -877,7 +888,7 @@ public class PathWalker extends Thread{
 					continue;
 				}
 				
-				int[] ridge = ServerShapes.ridge(name);
+				int[] ridge = ServerShapes.ridge(name);	// a ridge: the ground the server blocks (its edge, and a cliff face's whole tile)
 				if(ridge != null){
 					for(int i = 0; i + 3 < ridge.length; i += 4){
 						Rectangle rr = new Rectangle(g.getc().x + ridge[i] + meOffcet, g.getc().y + ridge[i+1] + meOffcet, ridge[i+2] + meSize, ridge[i+3] + meSize);
@@ -945,6 +956,8 @@ public class PathWalker extends Thread{
 			size = new Coord(neg.bs);
 		}
 		
+		// Very thin boxes (the large chest's is a flat line) are made MIN_THICK thick, keeping
+		// their middle, as the server does (hnhserver Collision.MIN_SIZE).
 		if(size.x != 0 || size.y != 0){
 			if(size.x < MIN_THICK){ int pad = (MIN_THICK - size.x + 1) / 2; offcet.x -= pad; size.x += 2 * pad; }
 			if(size.y < MIN_THICK){ int pad = (MIN_THICK - size.y + 1) / 2; offcet.y -= pad; size.y += 2 * pad; }
@@ -2010,7 +2023,7 @@ public class PathWalker extends Thread{
 	
 	public boolean kritterFix(Gob g, Coord offcet, Coord size){ // fix for those pesky bugs
 	
-		if(g.resname().contains("gfx/kritter/")){
+		if(g.resname().contains("gfx/kritter/")){	// a tamed animal: the same square body the server uses (ServerShapes.box; the user, 2026-12-07)
 			int[] b = ServerShapes.box(g.resnames());
 			if(b != null){
 				offcet.x = b[0];

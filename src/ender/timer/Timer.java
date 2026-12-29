@@ -5,6 +5,7 @@ import haven.Label;
 import haven.UI;
 import haven.Window;
 
+
 public class Timer {
     private static final int SERVER_RATIO = 3;
     
@@ -61,7 +62,7 @@ public class Timer {
 		str = String.format("Timer named \"%s\" just finished it's work", name);
 	    }
 	    new Label(Coord.z, wnd, str);
-	    haven.Alerts.ring(haven.Alerts.TIMER);
+	    haven.Alerts.ring(haven.Alerts.TIMER);	// (its sound: the Options window's Alerts tab)
 	    wnd.justclose = true;
 	    wnd.pack();
 	    return true;

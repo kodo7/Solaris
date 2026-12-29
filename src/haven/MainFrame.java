@@ -37,8 +37,9 @@ import union.JSBot;
 
 @SuppressWarnings("serial")
 public class MainFrame extends Frame implements Runnable, FSMan {
-	public static final String clientVersion = "- build (12.13.2026)";
+	public static final String clientVersion = "- build (12.29.2026)";
 	public static final String clientTitle = "Solaris Client " + clientVersion;
+	/** Names Loontick's bot engine asks for (jGetVersion, crash reports): Solaris's own. */
 	public static final String hhVersion = clientVersion, TITLE = clientTitle;
 	public static HavenPanel havenPanel;
 	ThreadGroup g;
@@ -216,6 +217,7 @@ public class MainFrame extends Frame implements Runnable, FSMan {
 	}
 
 	public static void setupres() {
+		// (no ~/.haven cache: everything Solaris needs is in its own folder, the user 2026-12-04)
 		if (!Config.nopreload) {
 			try {
 				InputStream pls;
@@ -286,6 +288,7 @@ public class MainFrame extends Frame implements Runnable, FSMan {
 				APXUtils.handleException(t, e);
 			}
 		});
+		// (No error reports are sent anywhere: Solaris talks only to our own server.)
 		Thread main = new HackThread(g, new Runnable() {
 			public void run() {
 				try {

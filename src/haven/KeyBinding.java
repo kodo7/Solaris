@@ -661,7 +661,7 @@ public abstract class KeyBinding {
 				return true;
 			}
 		};
-		new KeyBinding("foldPanel", VIEW, "Fold the bottom panel", KeyEvent.VK_SPACE, 0, ANY) {
+		new KeyBinding("foldPanel", VIEW, "Hide or show the chat", KeyEvent.VK_SPACE, 0, ANY) {
 			public Key def() {
 				return Config.enableSpaceHearth ? new Key(KeyEvent.VK_SPACE, SHIFT) : super.def();
 			}
@@ -784,6 +784,7 @@ public abstract class KeyBinding {
 		new KeyBinding("hideObjects", TOGGLES, "Hide objects (Hide tab)", KeyEvent.VK_H, CTRL, SHIFT | ALT) {
 			boolean act(UI ui) {
 				Config.hide = !Config.hide;
+				Config.saveOptions();
 				return true;
 			}
 		};

@@ -67,6 +67,7 @@ public class UI {
 	public IHWindowParent chat;
 	
 	public MapView mainview;
+	/** Loontick's helper library, used by his pathfinder (addons.PathWalker). */
 	public addons.HavenUtil m_util;
 	
 	public boolean modshift, modctrl, modmeta, modsuper;
@@ -196,7 +197,7 @@ public class UI {
 			Resource res = Resource.load(type, ver);
 			res.loadwaitint();
 			f = res.layer(Resource.CodeEntry.class).get(WidgetFactory.class);
-			if(type.contains("ui/barterbox")) f = Widget.gettype(type);
+			if(type.contains("ui/barterbox")) f = Widget.gettype(type); // Loontick's own row (Shopbox): jBarterTransfer reads it
 		} else {
 			f = Widget.gettype(type);
 		}

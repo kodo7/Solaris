@@ -34,6 +34,7 @@ public class GOut {
 	GL gl;
 	public Coord ul, sz;
 	private Color color = Color.WHITE;
+	/* How opaque everything drawn through this is (1: as drawn): a window fading in or out (Widget.drawGrowing). */
 	private float fade = 1f;
 	private int bleed = 0;		// how far outside the rectangle images are still drawn
 	final GLContext ctx;
@@ -197,6 +198,19 @@ public class GOut {
 		checkerr();
 	}
 
+	/** A filled box at a fraction of a pixel (Leaves: a falling leaf moves smoothly). */
+	public void frectd(double x, double y, double w, double h) {
+		glcolor();
+		texsel(-1);
+		gl.glBegin(GL.GL_QUADS);
+		gl.glVertex2d(x + ul.x, y + ul.y);
+		gl.glVertex2d(x + w + ul.x, y + ul.y);
+		gl.glVertex2d(x + w + ul.x, y + h + ul.y);
+		gl.glVertex2d(x + ul.x, y + h + ul.y);
+		gl.glEnd();
+		checkerr();
+	}
+
 	public void frect(Coord c1, Coord c2, Coord c3, Coord c4) {
 		glcolor();
 		texsel(-1);
@@ -277,6 +291,7 @@ public class GOut {
 		return (new Color(color.getRed(), color.getGreen(), color.getBlue(), Math.round(color.getAlpha() * fade)));
 	}
 
+	/* A copy drawing everything this much more see-through (0: invisible, 1: as before). */
 	public GOut faded(double a) {
 		GOut g = new GOut(this);
 		g.fade = (float) (this.fade * Math.max(0, Math.min(1, a)));

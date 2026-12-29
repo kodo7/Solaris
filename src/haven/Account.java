@@ -377,6 +377,14 @@ public class Account implements Runnable {
 		if (this == shown) startSong();
 	}
 
+	/** The server's tune for where the character on the screen is (house, cellar, cave ...), or null. */
+	static String serverMusic() {
+		Account a = shown();
+		synchronized (a) {
+			return (a.song == null || a.song.equals("")) ? null : a.song;
+		}
+	}
+
 	private void playSong() {
 		String now = Session.nowPlaying;
 		if (!song.equals(now == null ? "" : now)) startSong();

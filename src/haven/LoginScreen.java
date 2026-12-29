@@ -26,8 +26,8 @@
 
 package haven;
 
+import java.awt.Color;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Iterator;
@@ -36,92 +36,131 @@ import java.util.List;
 import union.APXUtils;
 import union.APXUtils.AccountInfo;
 
+/**
+ * The login screen. Drawn as the chat panel is (the user, 2026-12-29: "less clunky buttons and
+ * more smooth windows"): the login box is a dark see-through panel, "Log In", on the right, with
+ * flat text boxes, a small Save Login tick and a flat Log In button; the saved logins are a
+ * panel of their own, "Saved Logins", on the left: click a name to log in, x to forget it.
+ */
 public class LoginScreen extends Widget {
 	Login cur;
 	Text error;
-	IButton btn;
 	static Text.Foundry textf, textfs;
 	Tex bg = Resource.loadtex("gfx/loginscr");
 	Tex logo = Resource.loadtex("gfx/logo");
 	Text progress = null;
+	/** The panels' small grey labels, their text, and their titles. */
+	static final Text.Foundry dimf = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 11), new Color(160, 155, 140));
+	static final Text.Foundry rowf = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12), ChatPanel.TEXT);
+	static final Text.Foundry rowg = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12), ChatPanel.GOLD);
+	static final Tex LOGIN_TITLE = Window.PANEL_TITLE.render("Log In").tex(), SAVED_TITLE = Window.PANEL_TITLE.render("Saved Logins").tex();
 
 	static {
-		textf = new Text.Foundry(new java.awt.Font("Sans", java.awt.Font.PLAIN,
-				16));
-		textfs = new Text.Foundry(new java.awt.Font("Sans",
-				java.awt.Font.PLAIN, 14));
+		textf = new Text.Foundry(new java.awt.Font("Sans", java.awt.Font.PLAIN, 16));
+		textfs = new Text.Foundry(new java.awt.Font("Sans", java.awt.Font.PLAIN, 14));
 	}
 
 	/* Login saving */
 	/** What there is once per account. */
 	static class Mine {
 		LoginScreen instance;
-		final ArrayList<Button> login_btns = new ArrayList<Button>();
-		final ArrayList<Button> del_btns = new ArrayList<Button>();
 	}
-	
+
+	/** The Saved Logins panel (none if nothing is saved). */
+	Saved saved;
+
 	static Comparator<AccountInfo> comparator = new Comparator<AccountInfo>() {
 	    public int compare(AccountInfo c1, AccountInfo c2) {
 	        return c1.login.compareToIgnoreCase(c2.login);
 	    }
 	};
 
-	
+	/** The Saved Logins panel, made again (after a login is saved or forgotten). */
 	public static void spawnLoginButtons() {
-		Mine my = Account.here().own(Mine.class);
-		final LoginScreen instance = my.instance;
-		ArrayList<Button> login_btns = my.login_btns, del_btns = my.del_btns;
-		for (Button btn : login_btns) {
-			btn.unlink();
-			btn.destroy();
-			btn = null;
+		final LoginScreen instance = Account.here().own(Mine.class).instance;
+		if (instance == null) return;
+		if (instance.saved != null) {
+			instance.saved.unlink();
+			instance.saved.destroy();
+			instance.saved = null;
 		}
-		login_btns.clear();
-		for (Button btn : del_btns) {
-			btn.unlink();
-			btn.destroy();
-			btn = null;
-		}
-		del_btns.clear();
-
-		int i = 0;
-		int j = 0;
-		
-		Collection<AccountInfo> accColl = APXUtils.accounts.values();
-		List<AccountInfo> accList = new ArrayList<AccountInfo>(accColl);
+		List<AccountInfo> accList = new ArrayList<AccountInfo>(APXUtils.accounts.values());
+		if (accList.isEmpty()) return;
 		Collections.sort(accList, comparator);
-		
-		Iterator<APXUtils.AccountInfo> iterator = accList.iterator();
-		while (iterator.hasNext()) {
-			if(j == 20) j = 0;
-			APXUtils.AccountInfo info = iterator.next();
-			Button btn = new Button(Coord.z.add(0 + 140 * (i/20), j * 30), 100, instance,
-					info.login) {
-				@Override
-				public void click() {
-					APXUtils.AccountInfo info = (APXUtils.AccountInfo) Info;
-					instance.wdgmsg("forget");
-					instance.wdgmsg(instance, "login", new Object[] {
-							info.login, info.password, false });
-				}
-			};
-			btn.Info = info;
-			login_btns.add(btn);
-			Button btn_del = new Button(Coord.z.add(105 + 140 * (i/20), j * 30), 15, instance,
-					"X") {
-				public void click() {
-					APXUtils.AccountInfo info = (APXUtils.AccountInfo) Info;
-					APXUtils._sa_delete_account(info.login);
-					LoginScreen.spawnLoginButtons();
-				}
-			};
-			btn_del.Info = info;
-			del_btns.add(btn_del);
-			i++;
-			j++;
-		}
+		instance.saved = instance.new Saved(accList);
 	}
 
+	/** The saved logins, as a list on a panel: a name logs in, its x forgets it. */
+	class Saved extends Widget implements Window.Panelled {
+		static final int ROW = 24, SHOWN = 8, TOP = 32;
+		final List<AccountInfo> accs;
+		final List<Text> names, golds;
+		final Tex x = dimf.render("x").tex(), hint = dimf.render("Click a name to log in.").tex();
+		int hover = -1, from = 0;
+		boolean hoverX;
+
+		Saved(List<AccountInfo> accs) { this(accs, render(accs, rowf), render(accs, rowg)); }
+
+		/** (Its names are made before it is: it is drawn as soon as it is made, from another thread. A crash on logging out, 2026-12-29.) */
+		private Saved(List<AccountInfo> accs, List<Text> names, List<Text> golds) {
+			super(new Coord(20, 300), new Coord(190, TOP + Math.min(SHOWN, accs.size()) * ROW + 26), LoginScreen.this);
+			this.accs = accs;
+			this.names = names;
+			this.golds = golds;
+		}
+
+		public void draw(GOut g) {
+			Window.drawPanelBox(g, Coord.z, sz, SAVED_TITLE);
+			if (accs == null || golds == null) return;			// (not filled in yet)
+			for (int i = 0; i < SHOWN && i + from < golds.size(); i++) {
+				int y = TOP + i * ROW, n = i + from;
+				g.chcolor(n == hover ? ChatPanel.SELBG : new Color(255, 255, 255, 18));
+				g.frect(new Coord(8, y), new Coord(sz.x - 16, ROW - 4));
+				g.chcolor();
+				g.image((n == hover ? golds : names).get(n).tex(), new Coord(16, y + 3));
+				if (n == hover && hoverX) g.chcolor(ChatPanel.GOLD);
+				g.image(x, new Coord(sz.x - 22, y + 3));
+				g.chcolor();
+			}
+			g.image(hint, new Coord(8, sz.y - 18));
+		}
+
+		private int row(Coord c) {
+			if (accs == null || c.x < 8 || c.x > sz.x - 8 || c.y < TOP) return (-1);
+			int i = (c.y - TOP) / ROW;
+			return ((i < SHOWN && i + from < accs.size() && (c.y - TOP) % ROW < ROW - 4) ? i + from : -1);
+		}
+
+		public void mousemove(Coord c) {
+			hover = row(c);
+			hoverX = c.x >= sz.x - 28;
+		}
+
+		public boolean mousedown(Coord c, int button) {
+			int n = row(c);
+			if (n < 0 || button != 1) return (super.mousedown(c, button));
+			AccountInfo info = accs.get(n);
+			if (c.x >= sz.x - 28) {				// x: forgotten
+				APXUtils._sa_delete_account(info.login);
+				LoginScreen.spawnLoginButtons();
+			} else {
+				LoginScreen.this.wdgmsg("forget");
+				LoginScreen.this.wdgmsg(LoginScreen.this, "login", new Object[] { info.login, info.password, false });
+			}
+			return (true);
+		}
+
+		public boolean mousewheel(Coord c, int amount) {
+			if (accs != null) from = Math.max(0, Math.min(accs.size() - SHOWN, from + amount));
+			return (true);
+		}
+	}
+	/** Each saved login's name, in this font. */
+	static List<Text> render(List<AccountInfo> accs, Text.Foundry f) {
+		List<Text> l = new ArrayList<Text>();
+		for (AccountInfo a : accs) l.add(f.render(a.login));
+		return (l);
+	}
 	/* End of login saving */
 
 	public LoginScreen(Widget parent) {
@@ -129,11 +168,11 @@ public class LoginScreen extends Widget {
 		setfocustab(true);
 		parent.setfocus(this);
 		new Img(Coord.z, bg, this);
-		new Img(new Coord(420, 215).add(logo.sz().div(2).inv()), logo, this);
+		new Img(new Coord(420, 215).add(logo.sz().div(2).inv()), logo, this);   // (where Ender puts it)
 		Account.here().own(Mine.class).instance = this;
 		spawnLoginButtons();
 	}
-	
+
 	//may fails.
 	public static boolean login(String charname) {
 		LoginScreen instance = Account.here().own(Mine.class).instance;
@@ -150,7 +189,8 @@ public class LoginScreen extends Widget {
 		return false;
 	}
 
-	private static abstract class Login extends Widget {
+	/** The login box: a panel, "Log In", at the right. */
+	private static abstract class Login extends Widget implements Window.Panelled {
 		private Login(Coord c, Coord sz, Widget parent) {
 			super(c, sz, parent);
 		}
@@ -158,30 +198,72 @@ public class LoginScreen extends Widget {
 		abstract Object[] data();
 
 		abstract boolean enter();
+
+		public void draw(GOut g) {
+			Window.drawPanelBox(g, Coord.z, sz, LOGIN_TITLE);
+			super.draw(g);
+		}
+	}
+
+	/** A small tick box with its words, drawn as the panel's parts. */
+	static class Tick extends Widget {
+		boolean a;
+		final Tex label;
+
+		Tick(Coord c, Widget parent, String text, boolean a) {
+			super(c, new Coord(120, 14), parent);
+			this.a = a;
+			label = rowf.render(text).tex();
+		}
+
+		public void draw(GOut g) {
+			g.chcolor(0, 0, 0, 150);
+			g.frect(new Coord(0, 1), new Coord(12, 12));
+			g.chcolor(ChatPanel.GOLD);
+			g.rect(new Coord(0, 1), new Coord(13, 13));
+			if (a) {
+				g.line(new Coord(2, 7), new Coord(5, 10), 2);
+				g.line(new Coord(5, 10), new Coord(10, 3), 2);
+			}
+			g.chcolor();
+			g.image(label, new Coord(20, 0));
+		}
+
+		public boolean mousedown(Coord c, int button) {
+			if (button != 1) return (false);
+			a = !a;
+			return (true);
+		}
 	}
 
 	private class Pwbox extends Login {
 		TextEntry user, pass;
-		CheckBox savepass;
+		Tick savepass;
+		Button loginb;
+		final Tex ul = dimf.render("Username").tex(), pl = dimf.render("Password").tex();
 
 		private Pwbox(String username, boolean save) {
-			super(new Coord(620, 310), new Coord(150, 150), LoginScreen.this);
+			super(new Coord(560, 290), new Coord(220, 196), LoginScreen.this);
 			setfocustab(true);
-			new Label(new Coord(0, 0), this, "Username:", textf);
-			user = new TextEntry(new Coord(0, 20), new Coord(150, 20), this,
-					username);
-			new Label(new Coord(0, 60), this, "Password:", textf);
-			pass = new TextEntry(new Coord(0, 80), new Coord(150, 20), this, "");
+			user = new TextEntry(new Coord(14, 50), new Coord(192, 18), this, username);
+			pass = new TextEntry(new Coord(14, 98), new Coord(192, 18), this, "");
 			pass.pw = true;
-			savepass = new CheckBox(new Coord(0, 110), this, "Save Login");
-			savepass.a = save;
+			savepass = new Tick(new Coord(14, 130), this, "Save Login", save);
+			loginb = new Button(new Coord(14, 160), 192, this, "Log In");
 			if (user.text.equals(""))
 				setfocus(user);
 			else
 				setfocus(pass);
 		}
 
+		public void draw(GOut g) {
+			super.draw(g);
+			g.image(ul, new Coord(14, 34));
+			g.image(pl, new Coord(14, 82));
+		}
+
 		public void wdgmsg(Widget sender, String name, Object... args) {
+			if (sender == loginb) submit();
 		}
 
 		Object[] data() {
@@ -204,14 +286,14 @@ public class LoginScreen extends Widget {
 	}
 
 	private class Tokenbox extends Login {
-		Text label;
-		Button btn;
+		Tex label;
+		Button loginb, forget;
 
 		private Tokenbox(String username) {
-			super(new Coord(295, 310), new Coord(250, 100), LoginScreen.this);
-			label = textfs.render("Identity is saved for " + username,
-					java.awt.Color.WHITE);
-			btn = new Button(new Coord(75, 30), 100, this, "Forget me");
+			super(new Coord(560, 290), new Coord(220, 124), LoginScreen.this);
+			label = rowf.render("Identity is saved for " + username).tex();
+			loginb = new Button(new Coord(14, 64), 192, this, "Log In");
+			forget = new Button(new Coord(14, 92), 192, this, "Forget Me");
 		}
 
 		Object[] data() {
@@ -223,24 +305,28 @@ public class LoginScreen extends Widget {
 		}
 
 		public void wdgmsg(Widget sender, String name, Object... args) {
-			if (sender == btn) {
+			if (sender == forget) {
 				LoginScreen.this.wdgmsg("forget");
 				return;
 			}
+			if (sender == loginb) { submit(); return; }
 			super.wdgmsg(sender, name, args);
 		}
 
 		public void draw(GOut g) {
-			g.image(label.tex(), new Coord((sz.x / 2) - (label.sz().x / 2), 0));
 			super.draw(g);
+			g.image(label, new Coord(14, 36));
 		}
+	}
+
+	/** Log In pressed (or Enter): sent if the box has what it needs. */
+	private void submit() {
+		if ((cur != null) && cur.enter())
+			wdgmsg("login", cur.data());
 	}
 
 	private void mklogin() {
 		synchronized (ui) {
-			btn = new IButton(new Coord(680, 460), this,
-					Resource.loadimg("gfx/hud/buttons/loginu"),
-					Resource.loadimg("gfx/hud/buttons/logind"));
 			progress(null);
 		}
 	}
@@ -267,19 +353,8 @@ public class LoginScreen extends Widget {
 		if (cur != null) {
 			ui.destroy(cur);
 			cur = null;
-			ui.destroy(btn);
-			btn = null;
 		}
 		progress(null);
-	}
-
-	public void wdgmsg(Widget sender, String msg, Object... args) {
-		if (sender == btn) {
-			if (cur.enter())
-				super.wdgmsg("login", cur.data());
-			return;
-		}
-		super.wdgmsg(sender, msg, args);
 	}
 
 	public void uimsg(String msg, Object... args) {
@@ -306,15 +381,14 @@ public class LoginScreen extends Widget {
 		c = MainFrame.getCenterPoint().sub(400, 300);
 		super.draw(g);
 		if (error != null)
-			g.image(error.tex(), new Coord(420 - (error.sz().x / 2), 500));
+			g.image(error.tex(), new Coord(Math.min(670 - (error.sz().x / 2), 790 - error.sz().x), 500));   // (under the Log In panel)
 		if (progress != null)
 			g.image(progress.tex(), new Coord(420 - (progress.sz().x / 2), 350));
 	}
 
 	public boolean type(char k, java.awt.event.KeyEvent ev) {
 		if (k == 10) {
-			if ((cur != null) && cur.enter())
-				wdgmsg("login", cur.data());
+			submit();
 			return (true);
 		}
 		return (super.type(k, ev));

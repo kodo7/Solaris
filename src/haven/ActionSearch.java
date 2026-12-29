@@ -31,7 +31,7 @@ public class ActionSearch {
     }
 
     /** Opens the window, goes back to it when it is open already, and closes it the second time. */
-    static void toggle(UI ui) {
+    public static void toggle(UI ui) {
         Mine my = Account.here().own(Mine.class);
         SearchWindow wnd = my.wnd;
         if (!linked(wnd, ui.root)) {

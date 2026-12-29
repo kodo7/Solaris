@@ -33,9 +33,9 @@ import javax.media.opengl.GL;
 public class ILM extends TexRT {
     public final static BufferedImage ljusboll;
     OCache oc;
-    TexI lbtex;
+    double offx, offy;	// how far off their gobs' sc the lights go, for a smooth camera (see MapView; nightdawg)
+    TexI lbtex, softtex;
     Color amb;
-    double offx, offy;	// how far off their gobs' sc the lights go, for a smooth camera (see MapView)
 	
     static {
 	int sz = 200, min = 50;
@@ -62,11 +62,28 @@ public class ILM extends TexRT {
 	ljusboll = lb;
     }
 	
+    /** The same light, fading out smoothly (no flat middle with a hard rim): for LightMood. */
+    static BufferedImage softball() {
+	int sz = 200;
+	BufferedImage lb = new BufferedImage(sz, sz, BufferedImage.TYPE_INT_ARGB);
+	for(int y = 0; y < sz; y++) {
+	    for(int x = 0; x < sz; x++) {
+		double d = Math.sqrt((sz / 2 - x) * (sz / 2 - x) + (sz / 2 - y) * (sz / 2 - y)) / (sz / 2.0);
+		double u = Math.max(0, Math.min(1, (d - 0.2) / 0.8));
+		u = u * u * (3 - 2 * u);
+		int gs = (int)(u * 255) / 2;
+		lb.setRGB(x, y, ((128 - gs) << 24) | (gs << 16) | (gs << 8) | gs);
+	    }
+	}
+	return(lb);
+    }
+
     public ILM(Coord sz, OCache oc) {
 	super(sz);
 	this.oc = oc;
 	amb = new Color(0, 0, 0, 0);
 	lbtex = new TexI(ljusboll);
+	softtex = new TexI(softball());
     }
 	
     protected Color setenv(GL gl) {
@@ -90,8 +107,13 @@ public class ILM extends TexRT {
 		Lumin lum = gob.getattr(Lumin.class);
 		if(lum == null)
 		    continue;
-		// rounded as one, or the light of what the camera follows would tremble
+		// rounded as one, or the light of what the camera follows would tremble (nightdawg)
 		Coord sc = gob.sc.add((int) Math.floor(gob.nudgex + offx + 0.5 + 1e-6), (int) Math.floor(gob.nudgey + offy + 0.5 + 1e-6));
+		if (Config.lightMood) {		// (a softer edge, and breathing with the fire: LightMood; the user, 2026-12-29)
+		    int s = (int) Math.round(lum.sz * LightMood.flicker(gob.id));
+		    g.image(softtex, sc.add(lum.off).add(-s, -s), new Coord(s * 2, s * 2));
+		    continue;
+		}
 		sc = sc.add(lum.off).add(-lum.sz, -lum.sz);
 		g.image(lbtex, sc, new Coord(lum.sz * 2, lum.sz * 2));
 	    }

@@ -49,6 +49,8 @@ public class GaussianPlant extends CSprite {
 	    this.strands = strands.toArray(typebarda);
 	}
 	
+	/* A file with an empty spot area (the 2009 Chantrelles: 0 x 0) would crash on nextInt(0):
+	 * its plants are spread over one tile round the spot instead (hnhserver). */
 	private static final Coord EMPTY_BC = new Coord(-5, -5), EMPTY_BS = new Coord(11, 11);
 
 	public Sprite create(Owner owner, Resource res, Message sdt) {

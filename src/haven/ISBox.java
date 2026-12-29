@@ -45,19 +45,21 @@ public class ISBox extends Widget implements DTarget {
         Widget.addtype("isbox", new WidgetFactory() {
             public Widget create(Coord c, Widget parent, Object[] args) {
                 String name = (String)args[0];
-                Resource res = name.isEmpty() ? null : Resource.load(name);
-                if(args.length < 4)
+                Resource res = name.isEmpty() ? null : Resource.load(name);      // (an empty bin: no picture)
+                if(args.length < 4)                                              // two numbers: a bin's, "214/300" (the server's content/Bins)
                     return(new ISBox(c, parent, res, (Integer)args[1], (Integer)args[2]));
                 return(new ISBox(c, parent, res, (Integer)args[1], (Integer)args[2], (Integer)args[3]));
             }
         });
     }
     
+    /** A bin's box: how many are in it, and how many it holds. */
     private void setlabel(int in, int cap) {
         label = lf.renderf("%d/%d", in, cap);
         boxValues = String.valueOf(in)+"/"+String.valueOf(cap);
     }
 
+    /** How many are in it now: the middle number of a signpost's three, the first of a bin's two. */
     private int current() {
         String[] sList = boxValues.split("/");
         return Integer.parseInt(sList.length == 2 ? sList[0] : sList[1]);
@@ -68,6 +70,7 @@ public class ISBox extends Widget implements DTarget {
         boxValues = String.valueOf(rem)+"/"+String.valueOf(av)+"/"+String.valueOf(bi);
     }
     
+    /** A bin's box (two numbers). */
     public ISBox(Coord c, Widget parent, Resource res, int in, int cap) {
         super(c, bg.sz(), parent);
         this.res = res;
@@ -111,6 +114,7 @@ public class ISBox extends Widget implements DTarget {
     	wdgmsg("xfer");
     }
     
+	/** Shift-click as many times as there are (at most 56, a full inventory): Loontick's jTransferBuildItemSuchAll. */
 	public void transferAll()
 	{
 		if(boxValues != null)
@@ -141,6 +145,9 @@ public class ISBox extends Widget implements DTarget {
         	if(boxValues != null)
     		{
         		int current = current();
+        		//big container may cause lag effect
+        		//so 'i' now between 0 and 56
+        		//56 - maximum inventory that u can have
         		if(current < 56)
         			for(int i = 0; i < current; i++)
         				wdgmsg("xfer");
@@ -173,7 +180,7 @@ public class ISBox extends Widget implements DTarget {
     
     public void uimsg(String msg, Object... args) {
         if(msg == "chnum") {
-            if(args.length < 3) setlabel((Integer)args[0], (Integer)args[1]);
+            if(args.length < 3) setlabel((Integer)args[0], (Integer)args[1]);   // (a bin's)
             else setlabel((Integer)args[0], (Integer)args[1], (Integer)args[2]);
         } else {
             super.uimsg(msg, args);

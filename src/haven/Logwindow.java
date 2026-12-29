@@ -26,8 +26,11 @@
 
 package haven;
 
+import java.awt.Color;
+
+/** The Messages channel in the chat panel (ChatPanel): the server's notices and the client's own console lines, no typing. */
 public class Logwindow extends HWindow {
-    Textlog log;
+    ChatLog log;
 	
     static {
 	Widget.addtype("slenlog", new WidgetFactory() {
@@ -42,15 +45,31 @@ public class Logwindow extends HWindow {
     }
 	
     public Logwindow(Widget parent, String title, boolean closable) {
-	super(parent, title, closable);
-	log = new Textlog(Coord.z, sz, this);
+	super((parent.ui.chat instanceof Widget) ? (Widget) parent.ui.chat : parent, title, closable);	// (in the chat panel, wherever the server made it)
+	log = new ChatLog(Coord.z, sz, this);
+    }
+
+    public void setsz(Coord s) {
+	super.setsz(s);
+	if(log != null)
+	    log.sz = s;
+    }
+
+    /** A line of the client's own (the console): in the panel's text colour. */
+    public void append(String line) {
+	log.append(line, null);
+    }
+
+    public boolean mousewheel(Coord c, int amount) {
+	return(log.mousewheel(c, amount));
     }
 	
     public void uimsg(String name, Object... args) {
 	if(name == "log") {
-	    log.append((String)args[0]);
+	    Color col = (args.length > 1 && args[1] instanceof Color) ? ChatHW.readable((Color)args[1]) : null;
+	    log.append((String)args[0], col);
 	    if(args.length > 2)
-		makeurgent((Integer)args[2]);
+		makeurgent((Integer)args[2]);	// (the server marks a new message: the tab turns red until it is looked at)
 	} else {
 	    super.uimsg(name, args);
 	}

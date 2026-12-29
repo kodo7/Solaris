@@ -13,6 +13,7 @@ import union.jsbot.JSGUI_Window;
 
 import haven.*;
 
+/** Windows and buttons a script makes (jGUIWindow ...). They are built and taken away under the UI lock, as the server's windows are: a script runs on its own thread, and the screen must not draw one half made (the user, 2026-12-07). */
 public class JSGUI {
 	private static final Map<Integer, Widget> local_widgets = Collections.synchronizedMap(new TreeMap<Integer, Widget>());
 	private static final AtomicInteger last_index = new AtomicInteger();	// bots of several accounts count here at the same time

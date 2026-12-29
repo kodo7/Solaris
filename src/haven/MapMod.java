@@ -112,6 +112,8 @@ public class MapMod extends Window implements MapView.Grabber {
     }
 
     public void wdgmsg(Widget sender, String msg, Object... args) {
+        // Opened by the server (the developers' tile tool): Accept sends it the box, in tiles;
+        // Cancel closes it. Bots' selectors (JSBotUtils.areaSelector) override all of this.
         if(sender == accept) {
             if(ol != null)
                 wdgmsg("mod", c1, c2);

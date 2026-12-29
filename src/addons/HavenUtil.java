@@ -16,6 +16,10 @@
  * along with this code.  If not, see <http://www.gnu.org/licenses/>.
 */
 
+// Solaris: trimmed from Loontick's Union client (addons/HavenUtil.java) to the
+// helpers the pathfinder and the script commands use. The rest of the library
+// arrives with the add-ons picked in stage 3.
+
 package addons;
 
 import haven.Account;
@@ -36,6 +40,8 @@ public class HavenUtil{
 	public UI m_ui;
 	
 	//main variables
+	// volatile: these are set by one thread (a click, Stop, a script) and read by another (the walker),
+	// so a Stop is seen at once (the user, 2026-12-04)
 	public volatile boolean stop = true;
 	public volatile boolean pathing = false;
 	
@@ -67,6 +73,8 @@ public class HavenUtil{
 		try{
 			Thread.sleep(time);
 		}catch(InterruptedException e){
+			// a script was stopped (Stop All Scripts) while it waited on the pathfinder: end the walk now
+			// (the script engine has its own stop flag; the user, 2026-12-04)
 			stop = true;
 			pathing = false;
 		}
@@ -729,7 +737,7 @@ public class HavenUtil{
 				if(exclude) continue;
 			}
 			
-			int[] ridge = ServerShapes.ridge(name);
+			int[] ridge = ServerShapes.ridge(name);	// a ridge: the ground the server blocks (its edge, and a cliff face's whole tile)
 			if(ridge != null){
 				for(int i = 0; i + 3 < ridge.length; i += 4)
 					negRec.add(new Rectangle(g.getr().x + ridge[i], g.getr().y + ridge[i+1], ridge[i+2], ridge[i+3]));
@@ -835,7 +843,7 @@ public class HavenUtil{
 	}
 	
 	public boolean kritterFix(Gob g, Coord offcet, Coord size){ // fix for those pesky bugs
-		if(g.resname().contains("gfx/kritter/")){
+		if(g.resname().contains("gfx/kritter/")){	// a tamed animal: the same square body the server uses (ServerShapes.box; the user, 2026-12-07)
 			int[] b = ServerShapes.box(g.resnames());
 			if(b != null){
 				offcet.x = b[0];
@@ -881,11 +889,11 @@ public class HavenUtil{
 		int id = getTileID(coordCheck.div(11));
 		
 		if(!boatTravel){
-			if(id >= 254 || MCache.isDeep(id)){
+			if(id >= 254 || MCache.isDeep(id)){   // 254: the void around house rooms (our server), 255: rock; deep water and the sea's deep (31, 32)
 				return false;
 			}
 		}else if(boatTravel){
-			if(id < 0 || !MCache.isWater(id)){
+			if(id < 0 || !MCache.isWater(id)){   // (any water, the sea's too)
 				return false;
 			}
 		}
@@ -914,11 +922,11 @@ public class HavenUtil{
 		int id = getTileID(coordCheck.div(11));
 		
 		if(!boatTravel){
-			if(id >= 254 || MCache.isDeep(id)){
+			if(id >= 254 || MCache.isDeep(id)){   // 254: the void around house rooms (our server), 255: rock; deep water and the sea's deep (31, 32)
 				return false;
 			}
 		}else if(boatTravel){
-			if(id < 0 || !MCache.isWater(id)){
+			if(id < 0 || !MCache.isWater(id)){   // (any water, the sea's too)
 				return false;
 			}
 		}

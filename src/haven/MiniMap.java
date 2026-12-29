@@ -66,11 +66,21 @@ public class MiniMap extends Widget {
 	static Map<String, Coord> gridsHashes = Collections.synchronizedMap(new TreeMap<String, Coord>());
 	static Map<Coord, String> coordHashes = Collections.synchronizedMap(new TreeMap<Coord, String>());
 
-	static final Map<Coord, String> known = new TreeMap<Coord, String>();
+	/*
+	 * The minimap is kept between sessions (the user, 2026-11-27). Every picture fetched from the
+	 * server is saved as map/<server>/<world>/<name>.png, where its name is "gridx_gridy_fingerprint"
+	 * (our server's names: the grid's real place, and a fingerprint of what it shows). On the next
+	 * start they are read back, so everything explored shows at once, wherever one is. A picture
+	 * is fetched again only when the server names a new one for that grid (it changed); the old
+	 * file is then deleted. <world> comes from the server (/mm/world.txt): a new world starts with
+	 * a blank map. Only what this player has seen is ever saved.
+	 */
+	static final Map<Coord, String> known = new TreeMap<Coord, String>();	// grid -> its picture's name, as last seen (TreeMap: Coord has equals but no hashCode, so a HashMap never found a grid by a new Coord: the kept map vanished once out of sight; the user, 2026-12-05)
 	static volatile File keepDir = null;
-	static long keepTried = 0;
+	static long keepTried = 0;	// when it was last looked for (looked for again a minute later while not found: the server may be starting)
 	static final java.util.regex.Pattern KEPT = java.util.regex.Pattern.compile("(-?\\d+)_(-?\\d+)_[0-9a-f]{12}");
 
+	/* The folder for this server's world, made and read the first time (null: not known, nothing is kept). */
 	static final Object keepLock = new Object();
 
 	/** What there is once per account. */
@@ -83,7 +93,7 @@ public class MiniMap extends Widget {
 	}
 
 	static File keepDir() {
-		synchronized (keepLock) {
+		synchronized (keepLock) {	// (the first one asking finds it; any other waits for it: the game itself never asks)
 			long now = System.currentTimeMillis();
 			if (keepDir != null || now - keepTried < 60000)
 				return (keepDir);
@@ -117,7 +127,7 @@ public class MiniMap extends Widget {
 		}
 		if (dir != null && dir.isDirectory()) {
 			File[] files = dir.listFiles();
-			Map<Coord, File> newest = new TreeMap<Coord, File>();
+			Map<Coord, File> newest = new TreeMap<Coord, File>();	// one per grid: the newest (an older one left behind is deleted)
 			if (files != null) {
 				for (File f : files) {
 					String nm = f.getName();
@@ -139,7 +149,7 @@ public class MiniMap extends Widget {
 			}
 			synchronized (known) {
 				for (Map.Entry<Coord, File> e : newest.entrySet()) {
-					if (!known.containsKey(e.getKey()))
+					if (!known.containsKey(e.getKey()))	// (one seen this session already wins)
 						known.put(e.getKey(), e.getValue().getName().replaceFirst("\\.png$", ""));
 				}
 				keepDir = dir;
@@ -148,12 +158,14 @@ public class MiniMap extends Widget {
 		return (keepDir);
 	}
 
+	/* A grid's picture, as the server names it now (it is in view). */
 	static void remember(Coord cg, String nm) {
 		synchronized (known) {
 			known.put(cg, nm);
 		}
 	}
 
+	/* Saves a picture fetched from the server, in place of any older one of the same grid. */
 	static void keep(String nm, byte[] png) {
 		File dir = keepDir;
 		java.util.regex.Matcher m = KEPT.matcher(nm);
@@ -195,22 +207,57 @@ public class MiniMap extends Widget {
 	/* New minimap functions */
 	public Set<Pair<Coord, Color>> profits = new HashSet<Pair<Coord, Color>>();
 	public Set<Pair<Coord, String>> hherbs = new HashSet<Pair<Coord, String>>();
-	public Map<String, Color> hcolors = new java.util.HashMap<String, Color>();
+	public Map<String, Color> hcolors = new java.util.HashMap<String, Color>();	// icon picture -> its circle colour (haven.ini)
 	public Set<Pair<Coord, Color>> players = new HashSet<Pair<Coord, Color>>();
 
 	/* End of new functions */
 
+	/** The zoom as shown: with smooth zooming it glides to the step picked (scale), as the map's does. */
+	private double zshown = -1;
+	private long zlast = 0;
+	/* While it glides after a turn of the wheel, the point turned at (zm, from the middle) stays in place. */
+	private Coord zm = null, zoff;
+	private double zfrom;
+
 	public double getScale() {
-		return scales[scale];
+		return (zshown < 0) ? scales[scale] : zshown;
+	}
+
+	/** Each frame: the shown zoom a step nearer the one picked. */
+	void glideScale() {
+		double t = scales[scale];
+		long now = System.nanoTime();
+		double dt = (zlast == 0) ? 0 : Math.min(0.1, (now - zlast) / 1e9);
+		zlast = now;
+		if (zshown == t)
+			return;
+		if (zshown < 0 || !Config.smoothZoom)
+			zshown = t;
+		else {
+			zshown += (t - zshown) * (1 - Math.pow(500, -dt));
+			if (Math.abs(t - zshown) < 0.001)
+				zshown = t;
+		}
+		if (zm != null)
+			off = new Coord((int) Math.round((zoff.x + zm.x) / zfrom * zshown) - zm.x,
+					(int) Math.round((zoff.y + zm.y) / zfrom * zshown) - zm.y);
+		if (zshown == t)
+			zm = null;
 	}
 
 	public void setScale(int scale) {
 		this.scale = Math.max(0, Math.min(scale, scales.length - 1));
+		zm = null;
 	}
 
 	static class Loader implements Runnable {
 		Thread me = null;
 
+		/*
+		 * A minimap image not saved on this computer: downloaded from our own game server's map
+		 * web server (Config.SERVER, port Config.MAP_PORT), and from nowhere else. Only names the
+		 * server makes (grid x, grid y, fingerprint) are asked for.
+		 */
 		private InputStream getreal(String nm) throws IOException {
 			if (!nm.matches("-?\\d+_-?\\d+_[0-9a-f]{12}"))
 				throw (new FileNotFoundException("no minimap image " + nm));
@@ -225,7 +272,7 @@ public class MiniMap extends Widget {
 
 		private InputStream getcached(String nm) throws IOException {
 			File dir = keepDir();
-			if (dir != null && KEPT.matcher(nm).matches()) {
+			if (dir != null && KEPT.matcher(nm).matches()) {	// kept from before (see keepDir)
 				File f = new File(dir, nm + ".png");
 				if (f.exists())
 					return new FileInputStream(f);
@@ -278,13 +325,15 @@ public class MiniMap extends Widget {
 							} finally {
 								net.close();
 							}
-							keep(grid, got.toByteArray());
+							keep(grid, got.toByteArray());	// (kept for next time: see keepDir)
 							in = new java.io.ByteArrayInputStream(got.toByteArray());
 							cached = false;
 						}
 						BufferedImage img;
 						try {
 							img = ImageIO.read(in);
+							// (the old copy into a dated session folder is gone: every picture is kept by keep() instead,
+							// and a failed copy there used to lose the picture altogether)
 						} finally {
 							Utils.readtileof(in);
 							in.close();
@@ -331,7 +380,7 @@ public class MiniMap extends Widget {
 	public static void newMappingSession() {
 		long newSession = System.currentTimeMillis();
 		String date = Utils.sessdate(newSession);
-		mappingSession = newSession;
+		mappingSession = newSession;	// (no dated session folders any more: the map is kept by world, see keepDir)
 		gridsHashes.clear();
 		coordHashes.clear();
 	}
@@ -342,7 +391,7 @@ public class MiniMap extends Widget {
 		off = new Coord();
 		newMappingSession();
 		ui.minimap = this;
-		Thread kt = new HackThread(new Runnable() { public void run() { keepDir(); } }, "Minimap keep");
+		Thread kt = new HackThread(new Runnable() { public void run() { keepDir(); } }, "Minimap keep");	// (the saved map read back, without holding up the game)
 		kt.setDaemon(true);
 		kt.start();
 	}
@@ -388,14 +437,23 @@ public class MiniMap extends Widget {
 		return new Coord((int)Math.ceil((tile.x - ul.x + 0.5) * scale - 0.5), (int)Math.ceil((tile.y - ul.y + 0.5) * scale - 0.5));
 	}
 
+	/** How far from the character, in tiles, the server sends map grids (its map_range, 50 by default). */
 	public static final int MAP_REACH_TILES = 50;
+	/** And always the grids this many round the character's own (the 3 x 3: the server's MAP_GRIDS_AROUND). */
 	public static final int MAP_GRIDS_AROUND = 1;
 
+	/**
+	 * The grids the server will send: the 3 x 3 round the character's grid, and any within
+	 * MAP_REACH_TILES of the character (as the server's World.mapGrids). Only these are
+	 * asked for; asking for every grid on a big, zoomed-out minimap sent hundreds of requests a
+	 * second while it was dragged, and the server disconnected the client for flooding it (Vatas,
+	 * 2026-12-12). Null: where the character is is not known yet (ask for nothing).
+	 */
 	private int[] reachableGrids() {
 		Gob pl = ui.sess.glob.oc.getgob(mv.playergob);
 		if (pl == null)
 			return null;
-		Coord at = MapView.mapAt(pl);
+		Coord at = MapView.mapAt(pl);	// (where they are drawn: a boat's passenger rides along with it, their own spot stays where they got in: 2026-12-13)
 		int tx = Math.floorDiv(at.x, tileSize.x), ty = Math.floorDiv(at.y, tileSize.y);
 		int gx = Math.floorDiv(tx, cmaps.x), gy = Math.floorDiv(ty, cmaps.y), a = MAP_GRIDS_AROUND;
 		return new int[] {
@@ -404,11 +462,17 @@ public class MiniMap extends Widget {
 	}
 
 	public void draw(GOut og) {
+		glideScale();
 		int[] reach = reachableGrids();
 		double scale = getScale();
 		Coord hsz = sz.div(scale);
 
-		Coord tc = mv.mc.div(tileSize).add(off.div(scale));
+		// Where its middle is, to a fraction of a tile (the camera's exact place: MapView.camf), so it
+		// scrolls smoothly as the character walks rather than a tile at a time (the user, 2026-12-28):
+		// whole tiles here, the fraction moved on the screen below (glTranslated).
+		double tcx = (mv.mc.x + mv.camfx) / tileSize.x + off.x / scale, tcy = (mv.mc.y + mv.camfy) / tileSize.y + off.y / scale;
+		Coord tc = new Coord((int) Math.floor(tcx), (int) Math.floor(tcy));
+		double tfx = tcx - tc.x, tfy = tcy - tc.y;
 		Coord ulg = tc.div(cmaps);
 		while ((ulg.x * cmaps.x) - tc.x + (hsz.x / 2) > 0)
 			ulg.x--;
@@ -427,6 +491,7 @@ public class MiniMap extends Widget {
 		GOut g = og.reclip(og.ul.mul((1 - scale) / scale), hsz);
 		g.gl.glPushMatrix();
 		g.scale(scale);
+		g.gl.glTranslated(-tfx, -tfy, 0);	// (the fraction of a tile: smooth scrolling)
 
 		synchronized (caveTex()) {
 
@@ -438,12 +503,12 @@ public class MiniMap extends Widget {
 						synchronized (ui.sess.glob.map.grids) {
 							grid = ui.sess.glob.map.grids.get(cg);
 							if ((grid == null) && (reach != null) && (x >= reach[0]) && (y >= reach[1]) && (x <= reach[2]) && (y <= reach[3]))
-								ui.sess.glob.map.requestQuiet(cg);
+								ui.sess.glob.map.requestQuiet(cg);	// (only grids the server sends, near the character: see reachableGrids)
 						}
 					}
 					String mnm = null;
 
-					if (grid == null) {
+					if (grid == null) {	// not loaded (out of sight): as it was last seen, if ever (see keepDir)
 						synchronized (known) {
 							mnm = known.get(cg);
 						}
@@ -470,6 +535,7 @@ public class MiniMap extends Widget {
 						}
 						tex = caveTex().get(cg);
 					}
+
 
 					if (tex == null)
 						continue;
@@ -612,6 +678,7 @@ public class MiniMap extends Widget {
 			dm = true;
 			dragged = false;
 			doff = down = c;
+			zm = null;
 		} else if (button == 3 && !hidden) {
 			if (mark(false))
 				return true;
@@ -659,11 +726,13 @@ public class MiniMap extends Widget {
 	public boolean mousewheel(Coord c, int amount) {
 		double was = getScale();
 		setScale(scale - (amount > 0 ? 1 : -1));
-		double now = getScale();
-		if (now != was && !off.equals(Coord.z)) {
-			Coord m = c.sub(sz.div(2));
-			off = new Coord((int)Math.round((off.x + m.x) / was * now) - m.x, (int)Math.round((off.y + m.y) / was * now) - m.y);
+		if (!off.equals(Coord.z)) {
+			zm = c.sub(sz.div(2));
+			zoff = off;
+			zfrom = was;
 		}
+		if (!Config.smoothZoom)
+			glideScale();
 		return true;
 	}
 

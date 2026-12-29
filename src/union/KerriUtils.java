@@ -113,7 +113,7 @@ public class KerriUtils {
 				Coord ptc = arg.fst.div(tileSize).add(tc.inv()).add(hsz.div(2));
 
 				int circleRadiusOuter = 5;
-				int circleRadiusInner = 4;
+				int circleRadiusInner = 4;	// (a thin black ring round it, so a white dot shows on light ground)
 
 				g.chcolor(Color.BLACK);
 				g.fellipse(ptc, new Coord(circleRadiusOuter, circleRadiusOuter));
@@ -125,6 +125,11 @@ public class KerriUtils {
 	}
 
 	//draw profits at minimap
+	/*
+	 * The order minimap icons and dots are drawn in: further down the map last, so on top (as the
+	 * world draws objects), then left to right. The lists they come from have no order of their own
+	 * and are made afresh every frame, so overlapping icons used to swap places and flicker.
+	 */
 	private static final java.util.Comparator<Coord> BY_PLACE = new java.util.Comparator<Coord>() {
 		public int compare(Coord a, Coord b) { return a.y != b.y ? (a.y < b.y ? -1 : 1) : (a.x < b.x ? -1 : (a.x > b.x ? 1 : 0)); }
 	};
@@ -135,7 +140,7 @@ public class KerriUtils {
 		synchronized (UI.getInstance().minimap.profits) {
 			dots = new java.util.ArrayList<Pair<Coord, Color>>(UI.getInstance().minimap.profits);
 		}
-		java.util.Collections.sort(dots, new java.util.Comparator<Pair<Coord, Color>>() {
+		java.util.Collections.sort(dots, new java.util.Comparator<Pair<Coord, Color>>() {	// (a fixed order: see BY_PLACE)
 			public int compare(Pair<Coord, Color> a, Pair<Coord, Color> b) { return BY_PLACE.compare(a.fst, b.fst); }
 		});
 		{
@@ -151,6 +156,8 @@ public class KerriUtils {
 		}
 	}
 	
+	/* Minimap icons, made the way Ender makes them: a 20x20 circle in the highlight colour with a
+	 * dark-grey edge, and the picture smoothly shrunk to fit 16px in the middle. Made once, then reused. */
 	private static final java.util.Map<String, Tex> mmicons = new java.util.HashMap<String, Tex>();
 	private static final java.util.Set<String> mmnoicon = new java.util.HashSet<String>();
 
@@ -176,7 +183,7 @@ public class KerriUtils {
 			t = new TexI(icn);
 			mmicons.put(key, t);
 		} catch (Exception e) {
-			mmnoicon.add(key);
+			mmnoicon.add(key);	// one with no picture gets a plain dot, and is not tried again every frame
 		}
 		return t;
 	}
@@ -188,7 +195,7 @@ public class KerriUtils {
 		synchronized (UI.getInstance().minimap.hherbs) {
 			icons = new java.util.ArrayList<Pair<Coord, String>>(UI.getInstance().minimap.hherbs);
 		}
-		java.util.Collections.sort(icons, new java.util.Comparator<Pair<Coord, String>>() {
+		java.util.Collections.sort(icons, new java.util.Comparator<Pair<Coord, String>>() {	// (a fixed order: see BY_PLACE)
 			public int compare(Pair<Coord, String> a, Pair<Coord, String> b) {
 				int c = BY_PLACE.compare(a.fst, b.fst);
 				return c != 0 ? c : a.snd.compareTo(b.snd);

@@ -41,6 +41,7 @@ public class Textlog extends Widget {
     int margin = 3;
     boolean sdrag = false;
     public boolean drawbg = true;
+    private boolean paneled = false;
     public Color defcolor = Color.BLACK;
 	
     static {
@@ -52,6 +53,13 @@ public class Textlog extends Widget {
     }
 	
     public void draw(GOut g) {
+	if(paneled) {
+	    g.chcolor(ChatPanel.LISTBG);
+	    g.frect(Coord.z, sz);
+	    g.chcolor(ChatPanel.BORDER);
+	    g.rect(Coord.z, sz.add(1, 1));
+	    g.chcolor();
+	}
 	Coord dc = new Coord();
 	if (drawbg)
 	    for (dc.y = 0; dc.y < sz.y; dc.y += texpap.sz().y) {
@@ -85,6 +93,7 @@ public class Textlog extends Widget {
 	super(c, sz, parent);
 	lines = new LinkedList<Text>();
 	maxy = cury = 0;
+	if(Window.panel(this)) { drawbg = false; defcolor = ChatPanel.TEXT; paneled = true; }   // (in a panel window: dark, as the chat panel's log)
     }
     
     public void append(String line, Color col) {

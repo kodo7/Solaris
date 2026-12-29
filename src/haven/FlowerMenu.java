@@ -34,6 +34,7 @@ import addons.PathWalker;
 public class FlowerMenu extends Widget {
 	public static Color pink = new Color(255, 0, 128);
 	public static IBox pbox;
+	/** The original game's petal background (Custom Theme off), as in Ender. */
 	public static Tex pbg = Resource.loadtex("gfx/hud/default/bgtex");
 	static Color ptc = Color.WHITE;			// the text of all options but these three
 	static final Color ptcSteal = new Color(255, 50, 50), ptcInvite = new Color(0, 200, 50),
@@ -43,6 +44,7 @@ public class FlowerMenu extends Widget {
 	static int ph = 30;
 	private static final int off = 3;		// from the click to the top left corner of the options
 	Petal[] menuOptions;
+	/** The object this menu was opened on (for the pathfinder's Ctrl+pick). */
 	Gob target;
 	Anim anim;
 	private int quiet = -2;			// what to answer right away (-1: close it) without showing it; -2: show it
@@ -67,6 +69,7 @@ public class FlowerMenu extends Widget {
 		public String name;
 		public int num;
 		Tex text;
+		private Color colour;
 		double a = 1;
 
 		public Petal(String name, int num) {
@@ -77,12 +80,38 @@ public class FlowerMenu extends Widget {
 			if (name.equals("Steal")) col = ptcSteal;
 			else if (name.equals("Invite")) col = ptcInvite;
 			else if (name.equals("Memorize")) col = ptcMemorize;
+			colour = col;
 			// only what is drawn has the number: bots and auto-select go by the name
 			text = new TexI(Utils.outline2(ptf.render((num + 1) + ". " + name, col).img, Color.BLACK));
 			sz = new Coord(text.sz().x + 25, ph);
 		}
 
+		Text ptext, pgold;
+		boolean hover;
+
+		public void mousemove(Coord c) {
+			hover = c.isect(Coord.z, sz);
+			super.mousemove(c);
+		}
+
 		public void draw(GOut g) {
+			if (Config.panelTheme) {		// flat and dark with a gold edge, light words (the user, 2026-12-29)
+				if (ptext == null) {
+					String label = (num + 1) + ". " + name;
+					ptext = ptf.render(label, colour == ptc ? ChatPanel.TEXT : colour);
+					pgold = ptf.render(label, ChatPanel.GOLD);
+				}
+				int al = (int) (255 * a);
+				Window.themeBg(g, Coord.z, sz, a);			// (the theme's colour or texture, as every panel)
+				if (hover) { g.chcolor(255, 255, 255, (int) (30 * a)); g.frect(Coord.z, sz); }
+				if (hover) g.chcolor(225, 200, 100, al); else g.chcolor(150, 125, 70, (int) (220 * a));
+				g.rect(Coord.z, sz.add(1, 1));
+				g.chcolor(255, 255, 255, al);
+				Text t = hover ? pgold : ptext;
+				g.image(t.tex(), sz.div(2).add(t.sz().div(2).inv()));
+				g.chcolor();
+				return;
+			}
 			int alpha = (int) (255 * a);
 			if (Config.customTheme) {
 				Color bg = Config.uiColor;
@@ -90,7 +119,8 @@ public class FlowerMenu extends Widget {
 				g.frect(Coord.z, sz);
 				g.chcolor(255, 255, 255, alpha);
 			} else {
-				g.chcolor(255, 255, 255, alpha);
+				// The original game's look (as in Ender): the texture, fading in with the petal
+				g.chcolor(new Color(255, 255, 255, (int) (255 * a)));
 				g.image(pbg, new Coord(3, 3), new Coord(3, 3), sz.add(new Coord(-6, -6)));
 			}
 			pbox.draw(g, Coord.z, sz);
@@ -243,11 +273,16 @@ public class FlowerMenu extends Widget {
 		super.wdgmsg(sender, msg, args);
 	}
 
+	/** Finds the object under the menu's spot (the pathfinder's Ctrl+pick walks to it). */
 	void gobpos(Coord c) {
 		if (ui.mainview == null) return;
 		target = ui.mainview.gobatpos(ui.mainview.toview(c));
 	}
 
+	/**
+	 * Loontick's pathfinder: holding Ctrl while picking an option (with the Pathfinder
+	 * button OFF) walks to the object around obstacles, then picks it.
+	 */
 	boolean pathfind(int opt) {
 		if (ui.modflags() != 2 || Config.pathfinder || target == null || ui.mainview == null) return false;
 

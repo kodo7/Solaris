@@ -31,11 +31,37 @@ import java.util.*;
 
 public class Gob implements Sprite.Owner {
 	public Coord rc, sc;
-	double[] exact;			// for a smooth camera: where it moves this frame, to the fraction of a map unit
-	double nudgex, nudgey;		// and how far from sc that has it drawn, in view pixels
 	int clprio = 0;
 	public int id, frame, initdelay = (int) (Math.random() * 3000);
 	public final Glob glob;
+	double[] exact;			// for a smooth camera: where it moves this frame, to the fraction of a map unit (MapView.checkmappos)
+	double nudgex, nudgey;		// and how far from sc that has it drawn, in view pixels (MapView.setsc)
+	private Resource swayres = null;	// (what swaying() was last worked out for)
+	private int sway = 0;
+
+	/** What sways in the wind (MapView.sway): 0 nothing, SWAY_TREE, SWAY_PLANT. */
+	static final int SWAY_TREE = 1, SWAY_PLANT = 2;
+
+	/**
+	 * Standing trees (under gfx/terobjs/trees/, not a stump or a log: every kind and age, cacti
+	 * too), and, a tiny amount, bushes and plants (the user, 2026-12-28): crops (gfx/terobjs/plants/)
+	 * and the ground's own bushes and plants (flavour objects, gfx/tiles/x/flavobjs/: not the
+	 * mountain's, which are stones).
+	 */
+	int swaying() {
+		Resource r = getres();
+		if (r != swayres) {
+			swayres = r;
+			String n = (r == null) ? "" : r.name;
+			if (n.startsWith("gfx/terobjs/trees/") && !n.contains("stump") && !n.contains("log"))
+				sway = SWAY_TREE;
+			else if (n.startsWith("gfx/terobjs/plants/") || (n.startsWith("gfx/tiles/") && n.contains("/flavobjs/") && !n.startsWith("gfx/tiles/mountain/")))
+				sway = SWAY_PLANT;
+			else
+				sway = 0;
+		}
+		return (sway);
+	}
 	public Map<Class<? extends GAttrib>, GAttrib> attr = new HashMap<Class<? extends GAttrib>, GAttrib>();
 	public Collection<Overlay> ols = new LinkedList<Overlay>();
 	public boolean hide;
@@ -210,11 +236,7 @@ public class Gob implements Sprite.Owner {
 			return (rc);
 	}
 
-	public Coord getc() {
-		return (position());
-	}
-
-	/** Its place in map units: to the fraction when it moves and MapView.checkmappos() has taken that. */
+	/** Its place in map units: to the fraction when it moves and MapView.checkmappos() has taken that (nightdawg's smooth camera). */
 	double[] place() {
 		if (exact != null)
 			return (exact);
@@ -222,7 +244,12 @@ public class Gob implements Sprite.Owner {
 		return (new double[] { c.x, c.y });
 	}
 
-	public Coord getr() {
+	/* Pathfinder helpers (from Loontick's client). */
+	public Coord getc() {
+		return (position());
+	}
+
+	public Coord getr() { // real coordinate: where the server has it
 		Moving m = getattr(Moving.class);
 		if (m != null)
 			return (m.getr());

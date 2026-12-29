@@ -93,7 +93,38 @@ public class Button extends Widget {
 		this.cont = cont;
 	}
 
+	/** In a panel window: hovered, and the words in the panel's colour (made again when they change). */
+	private boolean hover = false;
+	private Tex ptext;
+	private Object ptextOf;
+	static final Text.Foundry pf = new Text.Foundry(new Font("SansSerif", Font.PLAIN, 11), ChatPanel.TEXT);
+
+	public void mousemove(Coord c) {
+		hover = c.isect(Coord.z, sz);
+		super.mousemove(c);
+	}
+
+	/** Flat and dark, as the chat panel's parts (Window.panel). */
+	private void drawpanel(GOut g) {
+		g.chcolor(a ? new Color(70, 66, 56, 220) : hover ? new Color(52, 50, 44, 210) : new Color(30, 29, 26, 200));
+		g.frect(Coord.z, sz);
+		g.chcolor(ChatPanel.BORDER);
+		g.rect(Coord.z, sz.add(1, 1));
+		g.chcolor();
+		if (text != null) {
+			if ((ptext == null) || (ptextOf != text)) {
+				ptext = pf.render(text.text, (color == Color.YELLOW) ? ChatPanel.TEXT : color).tex();
+				ptextOf = text;
+			}
+			Coord tc = sz.div(2).add(ptext.sz().div(2).inv());
+			g.image(ptext, a ? tc.add(1, 1) : tc);
+		} else if (cont != null) {
+			g.image(cont, sz.div(2).add(Utils.imgsz(cont).div(2).inv()));
+		}
+	}
+
 	public void draw(GOut g) {
+		if (Window.panel(this)) { drawpanel(g); return; }
 		synchronized (this) {
 			g.image(a ? dt : ut, new Coord(3, 3), new Coord(sz.x - 6, 13));
 			g.image(bl, new Coord());

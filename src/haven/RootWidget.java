@@ -65,6 +65,15 @@ public class RootWidget extends ConsoleHost {
 		return (true);
 	}
 
+	/** The server's messages to the whole screen: "rain", 1 raining or 0 not (the server's weather: Rain; the user, 2026-12-29). */
+	public void uimsg(String msg, Object... args) {
+		if (msg == "rain" || "rain".equals(msg)) {
+			Rain.server = (args.length > 0) && (args[0] instanceof Integer) && ((Integer) args[0]) != 0;
+		} else {
+			super.uimsg(msg, args);
+		}
+	}
+
 	public void draw(GOut g) {
 		boolean screenshot = RootWidget.screenshot && !Account.hidden();
 		if (screenshot && Config.sshot_noui) {

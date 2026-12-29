@@ -31,8 +31,10 @@ import java.awt.Font;
 import java.awt.image.BufferedImage;
 import java.util.ArrayList;
 
+
 public class Window extends Widget implements DTarget {
 	static Tex cl = Resource.loadtex("gfx/hud/cleft");
+	/** The original game's window background (Custom Theme off): the dark green texture, tiled, as in Ender. */
 	static Tex bg = Resource.loadtex("gfx/hud/default/bgtex");
 	static Tex cm = Resource.loadtex("gfx/hud/cmain");
 	static Tex cr = Resource.loadtex("gfx/hud/cright");
@@ -67,6 +69,8 @@ public class Window extends Widget implements DTarget {
 	ArrayList<Widget> wfolded;
 	protected Coord ssz;
 	protected boolean draw_cap = true;
+	/* Window animations (Config.windowAnims; the user, 2026-11-27): it grows and fades in over ANIM_MS
+	 * as it opens, and shrinks and fades away as it closes, as in the Hurricane client. */
 	static final double ANIM_MS = 100;
 	private long born = System.currentTimeMillis();
 
@@ -129,6 +133,7 @@ public class Window extends Widget implements DTarget {
 	public void cdraw(GOut g) {
 	}
 
+	/* How far it has opened (smoothly, as Hurricane does), 1 once it is fully there. */
 	protected double appear() {
 		if (!Config.windowAnims)
 			return (1);
@@ -142,7 +147,7 @@ public class Window extends Widget implements DTarget {
 
 	public void show() {
 		if (!visible)
-			born = System.currentTimeMillis();
+			born = System.currentTimeMillis();	// (opened again: it grows in again)
 		super.show();
 	}
 
@@ -153,6 +158,7 @@ public class Window extends Widget implements DTarget {
 		super.hide();
 	}
 
+	/* Shows it if hidden, hides it if shown, animated either way. */
 	public void toggleShown() {
 		if (visible)
 			hide();
@@ -160,12 +166,14 @@ public class Window extends Widget implements DTarget {
 			show();
 	}
 
+	/* Closed: drawn a moment longer where it was, shrinking away (Ghost), unless animations are off. */
 	public void destroy() {
 		super.destroy();
 		if (Config.windowAnims && visible && (parent != null) && (ui != null))
 			new Ghost(this, true);
 	}
 
+	/* A closed window's last moment: it shrinks and fades away where it stood, and cannot be clicked. */
 	static class Ghost extends Widget {
 		final Window w;
 		final long start = System.currentTimeMillis();
@@ -176,18 +184,18 @@ public class Window extends Widget implements DTarget {
 			super(w.c, w.sz, w.parent);
 			this.w = w;
 			this.closed = closed;
-			this.from = w.appear();
+			this.from = w.appear();	// (closed while still opening: from where it had got to)
 		}
 
 		public void draw(GOut g) {
 			double t = (System.currentTimeMillis() - start) / ANIM_MS;
-			if (t >= 1 || (!closed && w.visible)) {
+			if (t >= 1 || (!closed && w.visible)) {	// (done; or a hidden one shown again: it draws itself)
 				unlink();
 				return;
 			}
 			try {
 				drawGrowing(w, g, smooth(1 - t) * from);
-			} catch (RuntimeException e) {
+			} catch (RuntimeException e) {	// (something in it that cannot be drawn once closed: it just goes)
 				unlink();
 			}
 		}
@@ -208,6 +216,7 @@ public class Window extends Widget implements DTarget {
 			g.frect(new Coord(0, 0), sz); // Fill the entire area with the color
 			g.chcolor(); // Reset the color
 		} else {
+			// The original game's look (as in Ender): the texture tiled inside the frame
 			Coord bgc = new Coord();
 			for (bgc.y = 3; bgc.y < sz.y - 6; bgc.y += bg.sz().y) {
 				for (bgc.x = 3; bgc.x < sz.x - 6; bgc.x += bg.sz().x)
@@ -298,8 +307,82 @@ public class Window extends Widget implements DTarget {
 		}
 	}
 
+	/** Drawn as the chat panel is (the server's "style" "panel": its Developer Tools; the user, 2026-12-28): its buttons, lists, boxes and log flat and dark (see panel()). */
+	public boolean panel = false;
+
+	/** Is this widget in a window drawn as the chat panel? */
+	public static boolean panel(Widget w) {
+		for (Widget p = (w == null) ? null : w.parent; p != null; p = p.parent) {
+			if (p instanceof Panelled)
+				return (true);
+			if (p instanceof Window)
+				return (((Window) p).panel || Config.panelTheme);	// (every window's insides flat, Options > Interface; its frame stays the theme's, as the chat's: the user, 2026-12-29)
+		}
+		return (false);
+	}
+
+	/**
+	 * A widget drawn as the chat panel is, though not a window (the login screen's boxes, the
+	 * character list: the user, 2026-12-29): the buttons, text boxes and lists inside it take
+	 * the panel's look.
+	 */
+	public interface Panelled { }
+
+	static final Text.Foundry PANEL_TITLE = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.BOLD, 12), ChatPanel.GOLD);
+
+	/**
+	 * A panel's background, as the theme says (Options > Interface; the user, 2026-12-29: it must follow
+	 * the theme everywhere): with Use Custom Theme, the Window Color (Config.uiColor, its see-through
+	 * too); without, the original game's texture. 'alpha' fades it (0 to 1: a right-click menu opening).
+	 */
+	public static void themeBg(GOut g, Coord ul, Coord sz, double alpha) {
+		if (Config.customTheme) {
+			Color c = Config.uiColor;
+			g.chcolor(c.getRed(), c.getGreen(), c.getBlue(), (int) (c.getAlpha() * alpha));
+			g.frect(ul, sz);
+		} else {
+			g.chcolor(255, 255, 255, (int) (255 * alpha));
+			Coord bgc = new Coord();
+			for (bgc.y = ul.y; bgc.y < ul.y + sz.y; bgc.y += bg.sz().y)
+				for (bgc.x = ul.x; bgc.x < ul.x + sz.x; bgc.x += bg.sz().x)
+					g.image(bg, bgc, ul, sz);
+		}
+		g.chcolor();
+	}
+
+	public static void themeBg(GOut g, Coord ul, Coord sz) { themeBg(g, ul, sz, 1); }
+
+	/** One square of an inventory or a toolbar (sz: the picture's, 32 x 32), flat in the panel's look. */
+	public static void drawSlot(GOut g, Coord p, Coord sz) {
+		g.chcolor(0, 0, 0, 90);
+		g.frect(p, sz);
+		g.chcolor(90, 80, 60, 200);
+		g.rect(p, sz);
+		g.chcolor();
+	}
+
+	/** A panel box sz big at ul, as the chat panel: dark and see-through, the gold border, and a title bar if there is a title. */
+	public static void drawPanelBox(GOut g, Coord ul, Coord sz, Tex title) {
+		g.chcolor(0, 0, 0, 90);						// (a soft shadow)
+		g.frect(ul.add(3, 4), sz);
+		themeBg(g, ul, sz);
+		if (title != null) {
+			g.chcolor(0, 0, 0, 60);
+			g.frect(ul.add(1, 1), new Coord(sz.x - 2, 22));
+			g.chcolor(ChatPanel.BORDER);
+			g.line(ul.add(1, 23), ul.add(sz.x - 1, 23), 1);
+		}
+		g.chcolor(ChatPanel.BORDER);
+		g.rect(ul, sz.add(1, 1));
+		g.chcolor();
+		if (title != null)
+			g.image(title, ul.add(10, 12 - title.sz().y / 2));
+	}
+
 	public void uimsg(String msg, Object... args) {
-		if (msg == "pack") {
+		if (msg == "style") {
+			panel = (args.length > 0) && "panel".equals(args[0]);
+		} else if (msg == "pack") {
 			pack();
 		} else if (msg == "dt") {
 			dt = (Integer) args[0] != 0;

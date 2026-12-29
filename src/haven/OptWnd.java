@@ -136,12 +136,24 @@ public class OptWnd extends Window {
 		}};
 
 	    heading(new Coord(10, 30), tab, "Chat");
-	    (new CheckBox(new Coord(10, 40), tab, "New Style Chat (Restart Required)") {
-		public void changed(boolean val) {
-		    Config.new_chat = val;
-		    Config.saveOptions();
-		}
-	    }).a = Config.new_chat;
+	    new Label(new Coord(10, 43), tab, "Chat Text Size:");
+	    final Label chatsz = new Label(new Coord(144, 43), tab, String.valueOf(Config.chatFontSize));
+	    new Button(new Coord(114, 39), 24, tab, "-") {
+		public void click() {
+		    if (Config.chatFontSize > Config.CHAT_FONT_MIN) {
+			Config.chatFontSize--;
+			Config.saveOptions();
+			chatsz.settext(String.valueOf(Config.chatFontSize));
+		    }
+		}};
+	    new Button(new Coord(166, 39), 24, tab, "+") {
+		public void click() {
+		    if (Config.chatFontSize < Config.CHAT_FONT_MAX) {
+			Config.chatFontSize++;
+			Config.saveOptions();
+			chatsz.settext(String.valueOf(Config.chatFontSize));
+		    }
+		}};
 	    (new CheckBox(new Coord(10, 65), tab, "Enable Emojis In Chat") {
 		public void changed(boolean val) {
 		    Config.use_smileys = val;
@@ -443,19 +455,22 @@ public class OptWnd extends Window {
 		{ /* AUDIO TAB */
 			tab = body.new Tab(new Coord(124, 0), 48, "Audio");
 
-			new Label(new Coord(150, 40), tab, "Sound");
+			new Label(new Coord(120, 40), tab, "Sound");
 			new Frame(new Coord(10, 65), new Coord(20, 206), tab);
 			new Label(new Coord(10, 40), tab, "Music");
-			new Frame(new Coord(150, 65), new Coord(20, 206), tab);
-			new Label(new Coord(290, 40), tab, "Alerts");
-			new Frame(new Coord(290, 65), new Coord(20, 206), tab);
-			new Label(new Coord(430, 40), tab, "Water Splash");
-			new Frame(new Coord(430, 65), new Coord(20, 206), tab);
-			final Label sfxvol = new Label(new Coord(175, 69 + (int)((100 - Config.sfxVol) * 1.86)),  tab, Config.sfxVol + " %");
+			new Frame(new Coord(120, 65), new Coord(20, 206), tab);
+			new Label(new Coord(230, 40), tab, "Alerts");
+			new Frame(new Coord(230, 65), new Coord(20, 206), tab);
+			new Label(new Coord(340, 40), tab, "Water Splash");
+			new Frame(new Coord(340, 65), new Coord(20, 206), tab);
+			new Label(new Coord(450, 40), tab, "Ambience");
+			new Frame(new Coord(450, 65), new Coord(20, 206), tab);
+			final Label ambvol = new Label(new Coord(475, 69 + (int)((100 - Config.ambVol) * 1.86)),  tab, Config.ambVol + " %");
+			final Label sfxvol = new Label(new Coord(145, 69 + (int)((100 - Config.sfxVol) * 1.86)),  tab, Config.sfxVol + " %");
 			final Label musicvol = new Label(new Coord(35, 69 + (int)((100 - Config.musicVol) * 1.86)),  tab, Config.musicVol + " %");
-			final Label alertvol = new Label(new Coord(315, 69 + (int)((100 - Config.alertVol) * 1.86)),  tab, Config.alertVol + " %");
-			final Label splashvol = new Label(new Coord(455, 69 + (int)((100 - Config.splashVol) * 1.86)),  tab, Config.splashVol + " %");
-			(new Scrollbar(new Coord(165, 70), 196, tab, 0, 100) {{ val = 100 - Config.sfxVol; }
+			final Label alertvol = new Label(new Coord(255, 69 + (int)((100 - Config.alertVol) * 1.86)),  tab, Config.alertVol + " %");
+			final Label splashvol = new Label(new Coord(365, 69 + (int)((100 - Config.splashVol) * 1.86)),  tab, Config.splashVol + " %");
+			(new Scrollbar(new Coord(135, 70), 196, tab, 0, 100) {{ val = 100 - Config.sfxVol; }
 				public void changed() {
 					Config.sfxVol = 100 - val;
 					sfxvol.c.y = 69 + (int) (val * 1.86);
@@ -482,7 +497,7 @@ public class OptWnd extends Window {
 					return (true);
 				}
 			}).changed();
-			(new Scrollbar(new Coord(305, 70), 196, tab, 0, 100) {{ val = 100 - Config.alertVol; }
+			(new Scrollbar(new Coord(245, 70), 196, tab, 0, 100) {{ val = 100 - Config.alertVol; }
 				public void changed() {
 					Config.alertVol = 100 - val;
 					alertvol.c.y = 69 + (int) (val * 1.86);
@@ -495,7 +510,7 @@ public class OptWnd extends Window {
 					return (true);
 				}
 			}).changed();
-			(new Scrollbar(new Coord(445, 70), 196, tab, 0, 100) {{ val = 100 - Config.splashVol; }
+			(new Scrollbar(new Coord(355, 70), 196, tab, 0, 100) {{ val = 100 - Config.splashVol; }
 				public void changed() {
 					Config.splashVol = 100 - val;
 					splashvol.c.y = 69 + (int) (val * 1.86);
@@ -508,7 +523,20 @@ public class OptWnd extends Window {
 					return (true);
 				}
 			}).changed();
-			(new CheckBox(new Coord(150, 270), tab, "Sound On") {
+			(new Scrollbar(new Coord(465, 70), 196, tab, 0, 100) {{ val = 100 - Config.ambVol; }
+				public void changed() {
+					Config.ambVol = 100 - val;
+					ambvol.c.y = 69 + (int) (val * 1.86);
+					ambvol.settext(String.valueOf(100 - val) + " %");
+					Config.saveOptions();
+				}
+				public boolean mousewheel(Coord c, int amount) {
+					val = Utils.clip(val + amount, min, max);
+					changed();
+					return (true);
+				}
+			}).changed();
+			(new CheckBox(new Coord(120, 270), tab, "Sound On") {
 				public void changed(boolean val) {
 					Config.isSoundOn = val;
 					Config.saveOptions();
@@ -521,11 +549,17 @@ public class OptWnd extends Window {
 					Config.saveOptions();
 				}}).a = Config.isMusicOn;
 
-			(new CheckBox(new Coord(290, 270), tab, "Alerts On") {
+			(new CheckBox(new Coord(230, 270), tab, "Alerts On") {
 				public void changed(boolean val) {
 					Config.isAlertOn = val;
 					Config.saveOptions();
 				}}).a = Config.isAlertOn;
+
+			(new CheckBox(new Coord(340, 270), tab, "Outdoor Ambience") {	// (wind and birds above ground: Ambience)
+				public void changed(boolean val) {
+					Config.outdoorAmbience = val;
+					Config.saveOptions();
+				}}).a = Config.outdoorAmbience;
 
 			(new CheckBox(new Coord(10, 300), tab, "House Music") {
 				public void changed(boolean val) {
@@ -545,6 +579,32 @@ public class OptWnd extends Window {
 					Config.saveOptions();
 					Session.stopUnwantedMusic();
 				}}).a = Config.caveMusic;
+
+			// the game's own songs: on or off (not the house, fishing or cave tunes), which one plays, and Skip
+			new Label(new Coord(10, 410), tab, "Game Music");
+			(new CheckBox(new Coord(10, 412), tab, "Game Music On") {
+				public void changed(boolean val) {
+					Config.outdoorMusic = val;
+					Config.saveOptions();
+				}}).a = Config.outdoorMusic;
+			new Label(new Coord(100, 459), tab, "") {
+				String was = null;
+				public void draw(GOut g) {
+					String t;
+					if (!Config.outdoorMusic || !Config.isMusicOn) t = "Now Playing: off";
+					else if (Ambience.nowPlaying != null) t = "Now Playing: " + Ambience.nowPlaying;
+					else {
+						long m = (Ambience.quietLeft / Ambience.RATE + 59) / 60;
+						t = (m > 0) ? "Now Playing: nothing (next in about " + m + " min)" : "Now Playing: nothing";
+					}
+					if (!t.equals(was)) { was = t; settext(t); }
+					super.draw(g);
+				}
+			};
+			new Button(new Coord(10, 455), 80, tab, "Skip") {
+				public void click() {
+					Ambience.skip = true;
+				}};
 		}
 
 	{ /* HIDE OBJECTS TAB */
@@ -692,6 +752,12 @@ public class OptWnd extends Window {
 				Config.customTheme = val;
 				Config.saveOptions();
 			}}).a = Config.customTheme;
+
+		(new CheckBox(new Coord(10, 290), tab, "Panel Look (Menus, Tooltips, Slots)") {
+			public void changed(boolean val) {
+				Config.panelTheme = val;
+				Config.saveOptions();
+			}}).a = Config.panelTheme;
 
 		(new CheckBox(new Coord(10, 265), tab, "Use The Original Health And Speed Bars") {
 			{ tooltip = "The game's own small bars, where they have always been. They can't be moved or resized."; }
@@ -843,7 +909,7 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.clickAuras;
-	    new Label(new Coord(30, 280), tab, "Space Hearthing: swaps the default keys of Hearth Fire travel and panel folding.");
+	    new Label(new Coord(30, 280), tab, "Space Hearthing: swaps the default keys of Hearth Fire travel and hiding the chat.");
 	    new Label(new Coord(30, 295), tab, "Ctrl Lift: Ctrl + right click an object to lift it.");
 	    new Label(new Coord(30, 310), tab, "Land Memorizing off: Ctrl + right click on land is a plain right click.");
 	    heading(new Coord(10, 335), tab, "Helpers");
@@ -956,6 +1022,40 @@ public class OptWnd extends Window {
 		}
 	    }).a = Config.vsync;
 	    new Label(new Coord(10, 185), tab, "VSync waits for the monitor, so no limit goes above its refresh rate.");
+
+	    heading(new Coord(10, 215), tab, "Display");
+	    (new CheckBox(new Coord(10, 225), tab, "Fullscreen (Restart Required)") {
+		public void changed(boolean val) {
+		    Config.fullscreenOpt = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.fullscreenOpt;
+
+	    heading(new Coord(10, 270), tab, "Effects");
+	    (new CheckBox(new Coord(10, 280), tab, "Swaying Trees, Plants & Leaves") {
+		public void changed(boolean val) {
+		    Config.swayTrees = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.swayTrees;
+	    (new CheckBox(new Coord(10, 305), tab, "Water Shimmer") {
+		public void changed(boolean val) {
+		    Config.waterShimmer = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.waterShimmer;
+	    (new CheckBox(new Coord(10, 330), tab, "Rain") {
+		public void changed(boolean val) {
+		    Config.showRain = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.showRain;
+	    (new CheckBox(new Coord(10, 355), tab, "Lighting Mood (Day Colours, Firelight)") {
+		public void changed(boolean val) {
+		    Config.lightMood = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.lightMood;
 	}
 
 	new Frame(new Coord(0, 0), new Coord(0, 0), this);

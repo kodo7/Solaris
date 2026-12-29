@@ -70,12 +70,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	public final MCache map;
 	public final Glob glob;
 	Collection<Gob> plob = null;
+	/** Loontick's pathfinder: the walk in progress, and what it draws (path line, boxes). */
 	public PathWalker walk = null;
 	public ScriptDrawer pathfindDraw = null;
 	boolean plontile;
 	int plrad = 0;
 	public int playergob = -1;
 
+	/** The screen offset of the map (used by the pathfinder's drawing). */
 	public Coord getOC() {
 		return viewoffset(sz, mc);
 	}
@@ -97,6 +99,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	private Coord rawmouse = Coord.z;	// the mouse in the window, whatever the zoom
 	private static final int BLEED = 16;	// how far outside the view a shifted or nudged map may be drawn
 	private double atx, aty;		// what nudge() has the drawing moved by
+	double camfx = 0, camfy = 0;	// the camera past mc, in map units (checkmappos)
 	Map<String, Integer> radiuses;
 	Map<String, Integer> terobjradiuses;
 	int beast_check_delay = 0;
@@ -196,6 +199,46 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		g.gl.glLoadIdentity();
 		g.gl.glTranslated(x, y, 0);
 		g.gl.glMatrixMode(GL.GL_PROJECTION);
+	}
+
+	/** The tree being drawn bends with the wind (TexGL.bend), or nothing does (null). */
+	void bend(Gob gob) {
+		double a = (gob == null) ? 0 : sway(gob);
+		if (a == 0) {
+			TexGL.bendOn = false;
+		} else {
+			boolean plant = gob.swaying() == Gob.SWAY_PLANT;
+			TexGL.bendOn = true;
+			TexGL.bendPx = plant ? a * PLANT_SWAY : a;
+			TexGL.bendH = plant ? PLANT_H : TREE_MIN_H;		// (the least height a picture is bent over: a shadow is not tall)
+			TexGL.bendRef = plant ? PLANT_H : TexGL.BEND_H;	// (the height at which it moves the full amount)
+			TexGL.bendJit = 0.25 / Math.max(0.5, getScale());	// (a quarter of a screen pixel)
+			TexGL.bendFoot = gob.sc.y;
+		}
+	}
+
+	/*
+	 * Trees in the wind (the user, 2026-12-28: "sway a bit, without animating them"; the first,
+	 * leaning one was "very choppy"): each tree's picture bends a little this way and that, its foot
+	 * still, its crown most (TexGL.bend: in thin bands, smoothly, by fractions of a pixel), up to SWAY
+	 * pixels at the top of a big tree. Two slow waves and a slower gust, each tree a little behind
+	 * its neighbour along the wind (the phase runs with its place), so the wind is seen crossing a
+	 * forest. Options > General: Swaying Trees.
+	 */
+	static final double SWAY = 2.0;
+	/** Bushes and plants: a tiny amount (the user, 2026-12-28): a third of a tree's, over a small plant's height (PLANT_H, pixels). */
+	static final double PLANT_SWAY = 0.35, PLANT_H = 20, TREE_MIN_H = 60;
+
+	/** How far this gob's top is moved now, in pixels: 0 unless it is a standing tree. */
+	double sway(Gob gob) {
+		if (!Config.swayTrees || gob.swaying() == 0)
+			return (0);
+		double t = System.currentTimeMillis() / 1000.0;
+		Coord c = gob.rc;
+		double ph = (c.x * 0.9 + c.y * 0.5) * 0.0045 + ((c.x * 7919 + c.y * 104729) & 255) / 255.0 * 0.6;
+		double gust = 0.65 + 0.35 * Math.sin(t * 2 * Math.PI / 19.0 + ph * 0.4);
+		double wave = 0.65 * Math.sin(t * 2 * Math.PI / 4.6 - ph) + 0.35 * Math.sin(t * 2 * Math.PI / 2.9 - ph * 1.7);
+		return (SWAY * gust * wave);
 	}
 
 	/** Where the gob is drawn, to the nearest view pixel. */
@@ -832,6 +875,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return (new Coord((c.x / 4) + (c.y / 2), (c.y / 2) - (c.x / 4)));
 	}
 
+	/* Screen to map for placing freely: s2m rounds x and y separately, so they always come out
+	 * both odd or both even and half the spots can never be reached (a house then often could not
+	 * line up with the tiles). This rounds once, and reaches every spot. */
 	public static Coord s2mExact(Coord c) {
 		return (new Coord((int) Math.floor((c.x + 2 * c.y) / 4.0), (int) Math.floor((2 * c.y - c.x) / 4.0)));
 	}
@@ -859,21 +905,36 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
 				continue;
-			if (d.checkhit(c.add(drawnsc(gob).inv()).add(gob.drawoff().inv())))
+			if (d.checkhit(c.add(drawnsc(gob).inv()).add(gob.drawoff().inv())))   // (where it is drawn: a pulled cart is drawn behind its puller, off its own spot)
 				return (gob);
 		}
 		for (Sprite.Part d : clickable) {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
 				continue;
-			if (d.checkhit(c.add(drawnsc(gob).inv()).add(gob.drawoff().inv())))
+			if (d.checkhit(c.add(drawnsc(gob).inv()).add(gob.drawoff().inv())))   // (where it is drawn: a pulled cart is drawn behind its puller, off its own spot)
 				return (gob);
 		}
 		return (null);
 	}
 
+	/**
+	 * Loontick's pathfinder (from his Union client; pathfinder by Xcom). With the
+	 * Pathfinder button ON, or Ctrl+Shift held, a click walks around obstacles:
+	 * left-click the ground to walk there, right-click an object to walk to it and
+	 * right-click it, Ctrl+Right-click an object to walk to it and lift it, an action
+	 * tool (Dig, Mine, Carry...) walks there first, and so does using a held item
+	 * (button 10). Returns true when it took the click.
+	 */
+	/** Close enough (3 tiles, in map units) that a clear straight walk beats planning a path. */
 	private static final int DIRECT_RANGE = 33;
 
+	/**
+	 * Should a click on this object go straight to the server instead of through the pathfinder?
+	 * Yes while sitting (a chair: feasting at its table, which the pathfinder would stand you up
+	 * for), and when it is close with nothing in the way in a straight line (planning a whole
+	 * path there only made it slow).
+	 */
 	private boolean directClick(Gob hit) {
 		try {
 			Gob me = ui.m_util.getPlayerGob();
@@ -889,6 +950,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public boolean pathfinder(int button, Gob hit, Coord c, int modflag){
+		// a plain right-click (or using the held item) on an object: straight to the server when
+		// sitting, or when it is close and nothing is in the way (directClick)
 		if ((ui.modflags() == 3 || Config.pathfinder) && hit != null && plob == null
 				&& ui.menugrid.pathfindAction == null
 				&& ((button == 3 && modflag == 0 && !ui.m_util.checkPlayerCarry()) || button == 10)
@@ -995,6 +1058,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return false;
 	}
 
+	/** Marks the pathfinder as running and makes w the walk in progress (not started yet). */
 	public void startWalk(PathWalker w) {
 		ui.m_util.PFrunning = true;
 		ui.m_util.pathing = true;
@@ -1002,6 +1066,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		walk = w;
 	}
 
+	/** Sitting in a boat (the pathfinder leaves Ctrl+Left-click alone then). */
 	boolean boatTest(){
 		Gob boat = ui.m_util.findClosestObject("boat");
 		Gob player = ui.m_util.getPlayerGob();
@@ -1137,8 +1202,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		// before the pathfinder, which drops a pending action
 		boolean holdable = button == 1 && Config.holdToWalk && ui.modflags() == 0 && walkMode();
 		int modflag = ui.modflags();
-		if(modflag == 5) modflag = 0;
-		if(Config.landMemo && modflag == 2 && button == 3) modflag = 0;
+		if(modflag == 5) modflag = 0; // (Loontick) Shift+Alt clicks count as plain clicks
+		if(Config.landMemo && modflag == 2 && button == 3) modflag = 0; // "Disable Land Memorizing": Ctrl+Right-click counts as a plain right-click
 		if (button != 1 || !ui.modctrl || !boatTest()) {
 			if (hit != null && hit.resname().contains("gfx/terobjs/herbs/flotsam") && button == 3) {
 				if (pathfinder(1, null, c, modflag)) {
@@ -1152,6 +1217,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 		}
 
+		// "Enable Ctrl Lift" (Loontick): Ctrl+Right-click an object lifts it.
 		boolean liftClick = false;
 		if(hit != null && ui.modflags() == 2 && button == 3 && Config.enableLiftClick){
 			liftClick = true;
@@ -1646,6 +1712,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		g.chcolor();
 	}
 
+	/* Ender's beasts: the animal, its minimap picture and its colour (haven.ini's colour wins when listed there). */
 	private static final String[][] BEASTS = {
 		{"kritter/bear", "mmap/bear", "0xff797c"},
 		{"kritter/boar", "mmap/boar", "0xff797c"},
@@ -1685,6 +1752,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return name;
 	}
 
+	/**
+	 * True for a dead animal's body (no map icon, no danger ring): its picture is the animal's cdv,
+	 * or for the fox its dead / skinned / bone pictures (players saw dead foxes on the map, 2026-12-13).
+	 */
 	static boolean deadBody(String name) {
 		int k = name.indexOf("kritter/");
 		if (k < 0) return false;
@@ -1695,8 +1766,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				|| part.endsWith("-dead");
 	}
 
+	/**
+	 * Where to put something's mark on the map: where it is drawn. Something carried, or riding in
+	 * a boat, is drawn on whoever carries it, but its own spot stays where it was picked up, so its
+	 * mark would stay behind (players saw it, 2026-12-13).
+	 */
 	static Coord mapAt(Gob g) {
-		return (g.getattr(Following.class) != null) ? g.position() : g.rc;
+		return (g.position());	// (where it is now, also part way along a walk or a flight: rc is only where its last move began; the user 2026-12-28)
 	}
 
 	private Gob lit = null;			// the mouse is in its circle
@@ -1730,20 +1806,49 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		g.chcolor();
 	}
 
+	/* A herb's minimap icon: its inventory picture (gfx/terobjs/herbs/x -> gfx/invobjs/herbs/x),
+	 * but for those whose picture lives elsewhere. */
 	private static String herbIcon(String name) {
-		if (name.contains("mussel")) return name.replace("terobjs/herbs", "invobjs");
+		if (name.contains("mussel")) return name.replace("terobjs/herbs", "invobjs");     // gfx/invobjs/mussel
+		if (name.endsWith("/seaoyster")) return "gfx/invobjs/seaoyster";                  // (Sea Oyster: the user, 2026-12-27)
 		if (name.endsWith("/caveclay")) return "gfx/invobjs/clay-cave";
 		if (name.endsWith("/grayclay")) return "gfx/invobjs/clay-gray";
 		if (name.endsWith("/feldspar")) return "gfx/invobjs/stone-feldspar";
 		return name.replace("terobjs", "invobjs");
 	}
 
+	/**
+	 * A minimap icon for highlighted things that are neither one of Ender's beasts nor a herb (the
+	 * user, 2026-12-28): ant hills (their mound: the client's own gfx/hud/mmap/anthill, as the hill's
+	 * first picture is only its ants) and the small creatures, as their inventory pictures. Drawn as
+	 * icons always, as the beasts are. Null for anything else.
+	 */
+	static String extraIcon(String name) {
+		if (name.contains("terobjs/anthill")) return "gfx/hud/mmap/anthill";
+		if (name.contains("kritter/ladybug")) return "gfx/invobjs/ladybug";
+		if (name.contains("kritter/dragonfly")) return "gfx/invobjs/dragonfly-emerald";	// (the ruby looks the same)
+		if (name.contains("kritter/moth")) return "gfx/invobjs/silkmoth";
+		return null;
+	}
+
+	/** A raided ant hill (no ants come back to it): no mark, as a dead animal. */
+	static boolean raidedHill(String name) { return name.contains("terobjs/anthill-r"); }
+
+	/**
+	 * Ways up and down: cave entrances and exits, mineholes and ladders. Always on the minimap (with
+	 * "Show objects on minimap"), as their own picture in a grey circle, as Ender (the user, 2026-12-23).
+	 */
 	static boolean wayDown(String name) {
 		return name.startsWith("gfx/terobjs/ridges/cavein") || name.startsWith("gfx/terobjs/ridges/caveout")
 				|| name.equals("gfx/terobjs/mining/minehole") || name.equals("gfx/terobjs/mining/ladder");
 	}
 	static final Color WAY_COLOUR = Color.GRAY;
 
+	/**
+	 * What one kind of object (by its resource name) is for the minimap and the alerts: the highlights
+	 * it matches (Config.minimap_highlights) and what each shows, worked out once per kind rather
+	 * than every frame for every object.
+	 */
 	private static final class Look {
 		final List<Pair<String, Color>> hits = new ArrayList<Pair<String, Color>>();
 		String picture;
@@ -1752,15 +1857,18 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		boolean herbs, player;
 	}
 	private final Map<String, Look> looks = new HashMap<String, Look>();
-	private int looksFor = 0;
-	private static final long CURIO_SCAN_MS = 100;
+	private int looksFor = 0;	// (the highlight list and icon setting the looks were worked out for)
+	/** How often the objects are looked over for the minimap and the alerts (ms): 10 times a second, not every frame. */
+	private static final long CURIO_SCAN_MS = 33;	// (30 times a second: icons of moving animals keep up with them; was 100, the user 2026-12-28)
 	private long nextCurioScan = 0;
+	/** Highlighted herbs on screen, circled every frame (found by the last look-over). */
 	private final List<Gob> circled = new ArrayList<Gob>();
 
 	/** The picture for this line of the highlights. */
 	static String iconFor(String key) {
 		if (key.equals(MapIcons.WAYS)) return "gfx/terobjs/mining/minehole";
 		String p = picture(key);
+		if (p == null) p = extraIcon(key);
 		return p != null ? p : herbIcon("gfx/terobjs/" + key);
 	}
 
@@ -1771,7 +1879,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		l = new Look();
 		l.herbs = name.contains("herbs");
 		l.player = name.contains("gfx/borka");
-		if (!deadBody(name)) {
+		if (!deadBody(name) && !raidedHill(name)) {	// (a dead animal, a raided ant hill: no mark)
 			for (Pair<String, Color> pp : Config.minimap_highlights) {
 				if (name.contains(pp.fst))
 					l.hits.add(pp);
@@ -1781,6 +1889,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			l.picture = picture(name);
 			if (l.picture == null && l.herbs)
 				l.herbIcon = herbIcon(name);
+			else if (l.picture == null)
+				l.herbIcon = extraIcon(name);	// (ant hills; the small creatures are in SMALL)
 		}
 		if (wayDown(name))
 			l.way = name;
@@ -1810,9 +1920,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 	}
 
+	/** Every object the client knows (on screen or not, as Ender's minimap): the minimap's markers and the alerts. */
 	private void scanCurioses() {
 		int ver = System.identityHashCode(Config.minimap_highlights) * 31 + Config.minimap_highlights.size() * 7 + (Config.drawIcons ? 1 : 0);
-		if (ver != looksFor) {
+		if (ver != looksFor) {	// (the highlights or the icon setting changed: work the looks out again)
 			looks.clear();
 			looksFor = ver;
 		}
@@ -1839,7 +1950,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 						ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.picture));
 						ui.minimappanel.mm.hcolors.put(l.picture, pp.snd);
 					}
-					else if (l.herbs && Config.drawIcons) {
+					else if ((l.herbIcon != null) && (!l.herbs || Config.drawIcons)) {	// (herbs as icons with "Draw Highlighted Herbs As Icons"; ant hills and the small creatures always)
 						ui.minimappanel.mm.hherbs.add(new Pair<Coord, String>(mapAt(tg), l.herbIcon));
 						ui.minimappanel.mm.hcolors.put(l.herbIcon, pp.snd);
 					}
@@ -1870,6 +1981,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					}
 					if (!included)
 						continue;
+					// a dot in their colour in your kin list; white if you have not memorized them, or have them in white (the user, 2026-11-27)
 					KinInfo k = tg.getattr(KinInfo.class);
 					Alerts.see(tg, k);
 					if (!Config.show_minimap_players)
@@ -2038,6 +2150,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		tc.x += -(sz.x / (2 * stw)) - (sz.y / (2 * sth)) - 2;
 		tc.y += (sz.x / (2 * stw)) - (sz.y / (2 * sth));
 		// one tile more on every side than seems needed: the edges came up short, and zoom magnifies it
+		Water.begin(this);
+		Mist.begin(this);
+		Fireflies.begin(this);
 		for (y = 0; y < (sz.y / sth) + 4; y++) {
 			for (x = 0; x < (sz.x / stw) + 5; x++) {
 				for (i = 0; i < 2; i++) {
@@ -2046,6 +2161,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					sc.x -= tileSize.x * 2;
 					drawtile(g, ctc, sc);
 					sc.x += tileSize.x * 2;
+					Water.tile(g, map, ctc, sc);		// (ripples on water, now and then a glint: the user, 2026-12-28)
+					Mist.tile(map, ctc);			// (morning mist over lakes and rivers: the user, 2026-12-29)
+					Fireflies.tile(map, ctc);		// (fireflies on dark nights: the user, 2026-12-29)
 					if (!Config.newclaim) {
 						drawol(g, ctc, sc);
 					}
@@ -2055,6 +2173,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 			}
 		}//for
+		Water.glints(g, oc);
+		Mist.draw(g, oc);
 		// for JSRect
 		if(JSBotUtils.my().rectOffset != null && JSBotUtils.my().rectSize != null){
 			if(JSBotUtils.my().rectSize.x > 0 && JSBotUtils.my().rectSize.y > 0){
@@ -2115,6 +2235,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			g.chcolor();
 		}
+		// Shift+G (Loontick): the server's grid around you
 		if(Config.serverGrid){
 			g.chcolor();
 			Coord c1, c2, c;
@@ -2354,11 +2475,15 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				curf.tick("obsc");
 			for (Sprite.Part part : sprites) {
 				nudge(g, (Gob) part.owner);
+				bend((Gob) part.owner);
 				if (part.effect != null)
 					part.draw(part.effect.apply(g));
 				else
 					part.draw(g);
 			}
+			bend(null);
+			Leaves.frame(g, this, sprites);		// (now and then a leaf falls from a tree: the user, 2026-12-28)
+			nudge(g, null);
 			for (Sprite.Part part : obscured) {
 				nudge(g, (Gob) part.owner);
 				GOut g2 = new GOut(g);
@@ -2377,8 +2502,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			nudge(g, null);
 			// the light map is the screen's (see ILM), so it is not shifted with the ground
 			g.gl.glTranslated(-shift[0] / getScale(), -shift[1] / getScale(), 0);
-			g.image(mask, Coord.z);
+			// the darkness, over the whole view (Darkness: the old light map, ILM, could not reach past the screen's first size)
+			if (!Config.nightvision) Darkness.draw(g, new Coord(-32, -32), sz.add(64, 64), mask.amb, glob.oc, mask.offx, mask.offy);
+			if (mask.amb != null) LightMood.glows(g, glob.oc, mask.offx, mask.offy, mask.amb.getAlpha() / 255.0);	// (firelight, warm, in the dark)
+			Embers.frame(g, this, glob.oc, mask.offx, mask.offy, (mask.amb == null) ? 0 : mask.amb.getAlpha() / 255.0);	// (sparks rising from fires: the user, 2026-12-29)
 			g.gl.glTranslated(shift[0] / getScale(), shift[1] / getScale(), 0);
+			Fireflies.draw(g, oc);		// (glowing, so after the darkness; where the tiles are)
 			// its lights are placed for the next frame, so a smooth camera has them told where that is
 			mask.offx = smooth() ? shift[0] / getScale() : 0;
 			mask.offy = smooth() ? shift[1] / getScale() : 0;
@@ -2426,7 +2555,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				curf.fin();
 				curf = null;
 			}
-			if (Config.showCropStages) {
+			if (Config.showCropStages) {                // each crop's stage over it: 2/4, green when fully grown (Options > General)
 				for (Gob gob : glob.oc) {
 					ResDrawable rd = gob.getattr(ResDrawable.class);
 					if (rd == null || !(rd.spr instanceof haven.resutil.GrowingPlant))
@@ -2437,7 +2566,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					boolean done = p.stage >= p.stages - 1;
 					String txt = (p.stage + 1) + "/" + p.stages;
 					nudge(g, gob);
-					g.chcolor(java.awt.Color.BLACK);
+					g.chcolor(java.awt.Color.BLACK);           // (a shadow, to read on bright ground)
 					g.atext(txt, gob.sc.add(1, -7), 0.5, 1);
 					g.chcolor(done ? new java.awt.Color(120, 255, 120) : java.awt.Color.WHITE);
 					g.atext(txt, gob.sc.add(0, -8), 0.5, 1);
@@ -2564,6 +2693,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		Gob player = glob.oc.getgob(playergob);
 		if (player != null)
 			cam.setpos(this, player, sz);
+		// the camera's place to a fraction of a unit, beyond mc (for the minimap: MiniMap)
+		camfx = cam.panx / 4 + cam.pany / 2;
+		camfy = cam.pany / 2 - cam.panx / 4;
 	}
 	
 	Coord lastWASD = new Coord(0, 0);
@@ -2688,6 +2820,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		checkplmove();
 		if (((mask.amb = glob.amblight) == null) || Config.nightvision)
 			mask.amb = new Color(0, 0, 0, 0);
+		else
+			mask.amb = LightMood.night(mask.amb);		// (outdoors at night: deep blue, as dark as before: LightMood)
 		drawmap(g);
 		
 		// movement highlight
@@ -2725,6 +2859,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		} catch (Exception ex) {
 			
 		}
+		// Loontick's pathfinder: its path line and boxes (Options > General).
 		ScriptDrawer pfd = pathfindDraw;
 		if (pfd != null) {
 			synchronized (pfd) {
@@ -2734,6 +2869,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		// these have their place on the screen, not on the ground: no shift
 		g.gl.glPopMatrix();
 		g.gl.glPushMatrix();
+		{	// rain over the whole screen, unzoomed (:rain in the console, to see how it looks; the user, 2026-12-29); its splashes kept to the ground
+			double[] rsh = shift();
+			double rsc = getScale();
+			Coord roc = viewoffset(sz, mc);
+			LightMood.screen(g, hsz, glob);		// (the time of day's colour, the edges a little darker; under the rain)
+			Rain.frame(g, hsz, rsh[0] + rsc * roc.x, rsh[1] + rsc * roc.y, rsc);
+		}
 		g.scale(getScale());
 		drawarrows(g);
 		g.chcolor(Color.WHITE);
@@ -2796,8 +2938,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		Gob hit = gobatpos(cc);
 		Coord mc = s2m(cc.add(viewoffset(sz, this.mc).inv()));
 		if (Config.assign_to_tile) mc = tilify(mc);
+		// Loontick's pathfinder: when ON, using a held item walks there around obstacles first.
 		if (hit == null) {
-			if (ui.modflags() == 1) mc = tilify(mc);
+			if (ui.modflags() == 1) mc = tilify(mc); // (Loontick) Shift: on the tile's centre
 			if (!pathfinder(10, null, mc, ui.modflags()))
 				wdgmsg("itemact", cc0, mc, ui.modflags());
 		} else {

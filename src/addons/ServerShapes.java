@@ -3,19 +3,27 @@ package addons;
 import java.util.HashMap;
 import java.util.Map;
 
+/**
+ * Shapes the server blocks that the picture files do not show (the user, 2026-12-07), so the
+ * pathfinder avoids exactly what the server does. MADE FROM THE SERVER'S CODE: do not edit by hand.
+ * Rewrite it from hnhserver (tests/src/hnhserver/content/SolarisShapesTest.java, "write") after
+ * changing tamed animals' boxes or ridges there; that test fails while this copy is out of date.
+ */
 public final class ServerShapes {
 	private ServerShapes() { }
 
+	/** A tamed animal's square body, {left, top, width, height} from where it stands, by the start of its pictures' names (hnhserver content/Creatures.box). */
 	static final Map<String, int[]> BOX = new HashMap<String, int[]>();
+	/** The ground a ridge piece blocks: boxes of four numbers each (left, top, width, height from where it stands; hnhserver content/Ridges.footprint). */
 	static final Map<String, int[]> RIDGE = new HashMap<String, int[]>();
 
 	static {
-		BOX.put("gfx/kritter/cow/bull/", new int[] { -6, -6, 12, 12 });
-		BOX.put("gfx/kritter/cow/cow/", new int[] { -6, -6, 12, 12 });
-		BOX.put("gfx/kritter/pig/hog/", new int[] { -4, -4, 7, 7 });
-		BOX.put("gfx/kritter/sheep/ram/", new int[] { -4, -4, 7, 7 });
-		BOX.put("gfx/kritter/sheep/body/", new int[] { -4, -4, 7, 7 });
-		BOX.put("gfx/kritter/pig/sow/", new int[] { -4, -4, 7, 7 });
+		BOX.put("gfx/kritter/cow/bull/", new int[] { -6, -6, 12, 12 });   // bull
+		BOX.put("gfx/kritter/cow/cow/", new int[] { -6, -6, 12, 12 });   // cow
+		BOX.put("gfx/kritter/pig/hog/", new int[] { -4, -4, 7, 7 });   // hog
+		BOX.put("gfx/kritter/sheep/ram/", new int[] { -4, -4, 7, 7 });   // ram
+		BOX.put("gfx/kritter/sheep/body/", new int[] { -4, -4, 7, 7 });   // sheep
+		BOX.put("gfx/kritter/pig/sow/", new int[] { -4, -4, 7, 7 });   // sow
 		RIDGE.put("gfx/terobjs/ridges/n", new int[] { -12, -2, 24, 4, -11, 0, 11, 11, 0, 0, 11, 11 });
 		RIDGE.put("gfx/terobjs/ridges/s", new int[] { -12, -2, 24, 4 });
 		RIDGE.put("gfx/terobjs/ridges/w", new int[] { -2, -12, 4, 24, 0, -11, 11, 11, 0, 0, 11, 11 });
@@ -78,6 +86,7 @@ public final class ServerShapes {
 		RIDGE.put("gfx/terobjs/ridges/mountain/se", new int[] { -2, -2, 14, 4 });
 	}
 
+	/** A tamed animal's square body from its picture names (Gob.resnames), or null for any other. */
 	public static int[] box(String[] names) {
 		if (names == null) return null;
 		for (String n : names) {
@@ -87,5 +96,6 @@ public final class ServerShapes {
 		return null;
 	}
 
+	/** The boxes a ridge piece blocks, or null if this is not one. */
 	public static int[] ridge(String name) { return name == null ? null : RIDGE.get(name); }
 }
