@@ -51,6 +51,7 @@ public class UI {
 	final Hands hands;
 	final FirstOption firstOption;
 	final AutoStore autoStore;
+	final AutoFill autoFill;
 	public Makewindow make_window;
 	CraftWindow craftwnd;
 	/** The recipe last asked for, until the server's crafting widget comes. */
@@ -147,6 +148,7 @@ public class UI {
 		hands = new Hands(this);
 		firstOption = new FirstOption(this);
 		autoStore = new AutoStore(this);
+		autoFill = new AutoFill(this);
 		root = new RootWidget(this, sz);
 		widgets.put(0, root);
 		rwidgets.put(root, 0);
@@ -213,6 +215,7 @@ public class UI {
 			bind(wdg, id);
 			wdg.binded();
 			autoStore.added(wdg);
+			autoFill.added(wdg);
 			if (wdg instanceof MapView) {
 				mainview = mapview = (MapView) wdg;
 			} 
@@ -287,7 +290,7 @@ public class UI {
 		int id;
 		synchronized (this) {
 			if (!rwidgets.containsKey(sender)) return;
-			if (sender == root && msg.equals("gk") && args.length > 0 && Integer.valueOf(9).equals(args[0]) && Drink.showBag(this)) return;
+			if (sender == root && msg.equals("gk") && args.length > 0 && Integer.valueOf(9).equals(args[0]) && HiddenBag.show(this)) return;
 			if (sender == root && msg.equals("gk") && args.length > 0 && Integer.valueOf(5).equals(args[0]) && hands.show()) return;
 			id = rwidgets.get(sender);
 		}
@@ -300,6 +303,7 @@ public class UI {
 		CraftWindow.sending(this, sender, msg, args);
 		FepLog.sending(sender, msg, args);
 		autoStore.sending(sender, msg);
+		autoFill.sending(sender, msg, args);
 		if (rcvr != null)
 			rcvr.rcvmsg(id, msg, args);
 	}
@@ -417,6 +421,7 @@ public class UI {
 		hands.tick();
 		firstOption.tick();
 		autoStore.tick();
+		autoFill.tick();
 	}
 
 	public void mousedown(MouseEvent ev, Coord c, int button) {

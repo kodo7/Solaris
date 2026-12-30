@@ -65,6 +65,12 @@ public class ISBox extends Widget implements DTarget {
         return Integer.parseInt(sList.length == 2 ? sList[0] : sList[1]);
     }
 
+    /** How many a build sign still needs, the first of its three numbers; -1 for a bin's box. */
+    int needed() {
+        String[] sList = boxValues.split("/");
+        return sList.length == 3 ? Integer.parseInt(sList[0]) : -1;
+    }
+
     private void setlabel(int rem, int av, int bi) {
         label = lf.renderf("%d/%d/%d", rem, av, bi);
         boxValues = String.valueOf(rem)+"/"+String.valueOf(av)+"/"+String.valueOf(bi);

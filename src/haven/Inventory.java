@@ -146,18 +146,7 @@ public class Inventory extends Widget implements DTarget {
 				}
 			}
 		} else if (msg.equals("transfer_such_all_ql")) {
-			List<Item> il = new ArrayList<Item>();
-			Item.ItemQualityComparator comp = new Item.ItemQualityComparator();
-			for (Widget wdg = lchild; wdg != null; wdg = wdg.prev) {
-				if (wdg.visible && wdg instanceof Item) {
-					if (((Item) wdg).GetResName().equals((String) args[0]))
-						il.add((Item) wdg);
-				}
-			}
-			Collections.sort(il, comp);
-			for (int i = 0; i < il.size(); i++) {
-				il.get(i).wdgmsg("transfer", Coord.z);
-			}
+			transferBest((String) args[0], Integer.MAX_VALUE);
 		} else if (msg.equals("transfer_such_all_qldesc")) {
 			List<Item> il = new ArrayList<Item>();
 			Item.ItemQualityComparator comp = new Item.ItemQualityComparator(
@@ -177,6 +166,21 @@ public class Inventory extends Widget implements DTarget {
 		}
 	}
 
+
+	/** Sends "transfer" for at most n items of this kind, the best quality first. */
+	void transferBest(String res, int n) {
+		List<Item> il = new ArrayList<Item>();
+		for (Widget wdg = lchild; wdg != null; wdg = wdg.prev) {
+			if (wdg.visible && wdg instanceof Item) {
+				if (((Item) wdg).GetResName().equals(res))
+					il.add((Item) wdg);
+			}
+		}
+		Collections.sort(il, new Item.ItemQualityComparator());
+		for (int i = 0; i < il.size() && i < n; i++) {
+			il.get(i).wdgmsg("transfer", Coord.z);
+		}
+	}
 
 	private String getmsg() {
 		if (parent instanceof Window) {

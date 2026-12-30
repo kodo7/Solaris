@@ -16,9 +16,6 @@ public class Drink extends Errand {
 	/** What there is once per account. */
 	static class Mine {
 		long looked = 0, notBefore = 0;
-		volatile int bag = NONE;
-		volatile Window hidden = null, leaving = null;
-		boolean own = false;
 		volatile long menuUntil = 0;
 		volatile int answer = 0;		// 1: Drink was chosen, -1: it has no Drink
 	}
@@ -35,7 +32,7 @@ public class Drink extends Errand {
 	}
 
 	public static void drink(UI ui) {
-		if (ui.mainview == null || my().bag != NONE || current() instanceof Drink) return;
+		if (ui.mainview == null || HiddenBag.inUse() || current() instanceof Drink) return;
 		new Drink(ui, true).begin();
 	}
 
@@ -44,7 +41,7 @@ public class Drink extends Errand {
 		long now = System.currentTimeMillis();
 		if (!Config.autoDrink || now - my().looked < 1000) return;
 		my().looked = now;
-		if (now < my().notBefore || ui.mainview == null || ui.menugrid == null || current() != null || my().bag != NONE || ui.popupMenu != null) return;
+		if (now < my().notBefore || ui.mainview == null || ui.menugrid == null || current() != null || HiddenBag.inUse() || ui.popupMenu != null) return;
 		int stamina = stamina();
 		if (stamina <= 0 || stamina >= LOW || busy() || scriptRuns()) return;
 		Drink d = new Drink(ui, false);
@@ -66,9 +63,10 @@ public class Drink extends Errand {
 	}
 
 	protected void work() throws InterruptedException {
+		boolean opened = false;
 		try {
-			for (int t = 0; t < 1000 && my().leaving != null && ActionSearch.linked(my().leaving, ui.root); t += 20) if (!pause(20)) return;
-			boolean opened = openBag();
+			for (int t = 0; t < 1000 && (HiddenBag.inUse() || HiddenBag.closing(ui)); t += 20) if (!pause(20)) return;
+			opened = openBag();
 			if (!going()) return;
 			List<Item> tried = new ArrayList<Item>();
 			boolean any = false;
@@ -76,7 +74,7 @@ public class Drink extends Errand {
 			while (going()) {
 				Item from = next(tried);
 				if (from == null) {
-					if (!opened || any || waited >= (loading() ? 1500 : 300)) break;	// the items come after the bag
+					if (!opened || any || waited >= (HiddenBag.loading(ui) ? 1500 : 300)) break;	// the items come after the bag
 					if (!pause(20)) return;
 					waited += 20;
 					continue;
@@ -89,77 +87,24 @@ public class Drink extends Errand {
 			}
 			if (!any && going()) say("You have no water to drink.");
 		} finally {
-			closeBag();
+			if (opened) closeBag();
 			if (!asked && stamina() >= LOW) my().notBefore = 0;
 		}
 	}
 
-	// The bag: when it is closed it is opened without showing it, and closed again afterwards.
-
-	private static final int NONE = 0, OPENING = 1, HIDDEN = 2;
-
 	/** Returns whether it had to be opened. */
 	private boolean openBag() throws InterruptedException {
 		synchronized (ui) {
-			if (stopped || ui.m_util.getInventory("Inventory") != null) return false;
-			my().bag = OPENING;
-			toggleBag();
+			if (stopped || !HiddenBag.open(ui)) return false;
 		}
 		for (int t = 0; t < 2000 && ui.m_util.getInventory("Inventory") == null; t += 20) if (!pause(20)) break;
 		return true;
 	}
 
 	private void closeBag() throws InterruptedException {
-		for (int t = 0; t < 3000 && my().bag == OPENING && UI.getInstance() == ui; t += 20) Thread.sleep(20);	// it is still on its way
+		for (int t = 0; t < 3000 && HiddenBag.opening() && UI.getInstance() == ui; t += 20) Thread.sleep(20);	// it is still on its way
 		synchronized (ui) {
-			if (my().bag == HIDDEN && UI.getInstance() == ui && ActionSearch.linked(my().hidden, ui.root)) {
-				my().leaving = my().hidden;
-				toggleBag();
-			}
-			my().bag = NONE;
-			my().hidden = null;
-		}
-	}
-
-	private void toggleBag() {
-		my().own = true;
-		try {
-			ui.root.wdgmsg("gk", 9);
-		} finally {
-			my().own = false;
-		}
-	}
-
-	/** A new window: is it the bag that nobody should see? */
-	static boolean hides(Window w, String cap) {
-		if (my().bag != OPENING || !"Inventory".equals(cap)) return false;
-		my().bag = HIDDEN;
-		my().hidden = w;
-		return true;
-	}
-
-	/** The player opens the bag, but it is open already and only hidden: then just show it. */
-	static boolean showBag(UI ui) {
-		if (my().own || my().bag == NONE) return false;
-		Window w = my().hidden;
-		boolean there = my().bag == OPENING || ActionSearch.linked(w, ui.root);
-		my().bag = NONE;						// not ours any more, so it stays open
-		my().hidden = null;
-		if (there && w != null) {
-			w.show();
-			w.raise();
-			ui.root.setfocus(w);
-		}
-		return there;
-	}
-
-	/** Are there items whose picture, and so their name, is not loaded yet? */
-	private boolean loading() {
-		synchronized (ui) {
-			Inventory inv = ui.m_util.getInventory("Inventory");
-			for (Widget w = inv == null ? null : inv.child; w != null; w = w.next)
-				if (w instanceof Item && ((Item) w).GetResName().length() == 0) return true;
-			return false;
+			HiddenBag.close(ui);
 		}
 	}
 

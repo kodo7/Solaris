@@ -1217,8 +1217,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			Errand.cancel();
 			ui.firstOption.forget();
 		}
-		if (button == 3)
+		if (button == 3) {
 			ui.autoStore.rightClick();
+			ui.autoFill.rightClick();
+		}
 		Coord c0 = c;
 		rawmouse = c;
 		c = toview(c);

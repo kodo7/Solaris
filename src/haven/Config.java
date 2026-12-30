@@ -136,6 +136,7 @@ public class Config {
 	public static boolean autoStore = true;	// a carried object goes into a window that opens (see AutoStore)
 	public static int autoStoreDelay = 100;	// ms after the last slot of that window has arrived
 	public static final int STORE_DELAY_STEP = 50, MAX_STORE_DELAY = 1000;
+	public static boolean autoFill = true;	// materials go into a build sign that opens (see AutoFill)
 	public static boolean autoMenu = false;
 	public static boolean showDamage = true;
 	public static boolean critterAuras = true;
@@ -563,6 +564,7 @@ public class Config {
 		autoDrink = options.getProperty("autoDrink", "false").equals("true");
 		autoDropLeeches = options.getProperty("autoDropLeeches", "true").equals("true");
 		autoStore = options.getProperty("autoStore", "true").equals("true");
+		autoFill = options.getProperty("autoFill", "true").equals("true");
 		autoMenu = options.getProperty("autoMenu", "false").equals("true");
 		autoOptions = options.getProperty("autoOptions", "");
 		showDamage = options.getProperty("showDamage", "true").equals("true");
@@ -741,6 +743,7 @@ public class Config {
 		options.setProperty("autoDropLeeches", autoDropLeeches ? "true" : "false");
 		options.setProperty("autoStore", autoStore ? "true" : "false");
 		options.setProperty("autoStoreDelay", String.valueOf(autoStoreDelay));
+		options.setProperty("autoFill", autoFill ? "true" : "false");
 		options.setProperty("autoMenu", autoMenu ? "true" : "false");
 		options.setProperty("autoOptions", autoOptions);
 		options.setProperty("showDamage", showDamage ? "true" : "false");

@@ -713,6 +713,7 @@ public class MiniMap extends Widget {
 				MapUse.use(ui, gob);
 				ui.firstOption.click(true);	// after use, which forgets the click before
 				ui.autoStore.rightClick();
+				ui.autoFill.rightClick();
 			} else if ((m = MapMarks.at(this, c)) != null)
 				MapMarks.MarkWindow.open(ui, this, c, m);
 		}

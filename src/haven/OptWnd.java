@@ -951,7 +951,7 @@ public class OptWnd extends Window {
 	    final Label delay = new Label(new Coord(260, 380), tab, "Click after " + Config.autoStoreDelay + " ms");
 	    new HSlider(new Coord(260, 400), 180, tab, 1, Config.MAX_STORE_DELAY / Config.STORE_DELAY_STEP,
 		    Config.autoStoreDelay / Config.STORE_DELAY_STEP) {
-		{ tooltip = "How fast the object goes in. Raise it if nothing gets stored on a slow connection."; }
+		{ tooltip = "How fast the object goes in. Raise it if nothing gets stored on a slow connection. Build signs are filled after the same wait."; }
 
 		public void changed() {
 		    Config.autoStoreDelay = val * Config.STORE_DELAY_STEP;
@@ -959,6 +959,14 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    };
+	    (new CheckBox(new Coord(260, 420), tab, "Auto-Fill Build Signs") {
+		{ tooltip = "Puts what a build sign still needs from your inventory into it as you open it, best quality first."; }
+
+		public void changed(boolean val) {
+		    Config.autoFill = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.autoFill;
 	    (new CheckBox(new Coord(10, 370), tab, "Drink By Itself When Stamina Is Low") {
 		public void changed(boolean val) {
 		    Config.autoDrink = val;
