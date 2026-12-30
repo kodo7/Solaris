@@ -198,6 +198,8 @@ public class Config {
 	public static boolean show_minimap_players = true;
 	public static volatile Set<String> hiddenMapIcons = new LinkedHashSet<String>();	// highlights without an icon on the map
 	public static boolean show_minimap_radius = true;
+	/** Gray the parts of the minimap not had in sight since the client started (FogOfWar; Options > General). */
+	public static boolean minimap_fog = false;
 	public static boolean show_gob_health = true;
 	public static boolean no_scent_smoke = true;
 	public static boolean use_wasd = true;
@@ -586,6 +588,7 @@ public class Config {
 				"true").equals("true");
 		show_minimap_radius = options.getProperty("show_minimap_radius",
 				"false").equals("true");
+		minimap_fog = options.getProperty("minimap_fog", "false").equals("true");
 		sfxVol = Integer.parseInt(options.getProperty("sfx_vol", "10"));
 		musicVol = Integer.parseInt(options.getProperty("music_vol", "10"));
 		try { alertVol = Integer.parseInt(options.getProperty("alert_vol", "50").trim()); }   // (the user's default, 2026-12-29)
@@ -755,6 +758,7 @@ public class Config {
 		options.setProperty("show_gob_health", show_gob_health ? "true" : "false");
 		options.setProperty("show_minimap_players", show_minimap_players ? "true" : "false");
 		options.setProperty("show_minimap_radius", show_minimap_radius ? "true" : "false");
+		options.setProperty("minimap_fog", minimap_fog ? "true" : "false");
 		options.setProperty("fps_limit", fps == 0 ? "none" : String.valueOf(fps));
 		options.setProperty("fps_limit_bg", bgfps == 0 ? "none" : String.valueOf(bgfps));
 		options.setProperty("vsync", vsync ? "true" : "false");

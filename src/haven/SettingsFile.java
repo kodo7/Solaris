@@ -121,6 +121,7 @@ public final class SettingsFile {
 		{ "show_minimap_profits", "true", "Show highlighted herbs, animals and objects on the map (also circles herbs in the world)." },
 		{ "hiddenMapIcons", "", "Those of them without an icon on the map (the list button above the minimap sets this)." },
 		{ "show_minimap_radius", "false", "Show your vision radius on the map." },
+		{ "minimap_fog", "false", "Fog of war: gray the parts of the map your characters have not had in sight since the client started." },
 		{ "show_minimap_players", "true", "Show other characters on the map, as dots in their kin-list colour (white if unknown)." },
 		{ "showBeast", "true", "Ring dangerous animals (the Animal button)." },
 	};

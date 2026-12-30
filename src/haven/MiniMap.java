@@ -515,6 +515,8 @@ public class MiniMap extends Widget {
 		g.scale(scale);
 		g.gl.glTranslated(-tfx, -tfy, 0);	// (the fraction of a tile: smooth scrolling)
 
+		boolean fog = Config.minimap_fog && FogOfWar.surface(ui.sess.glob.map, ui.sess.glob.oc.getgob(mv.playergob)) != null;
+
 		synchronized (caveTex()) {
 
 			for (int y = ulg.y; (y * cmaps.y) - tc.y + (hsz.y / 2) < hsz.y; y++) {
@@ -559,12 +561,13 @@ public class MiniMap extends Widget {
 					}
 
 
-					if (tex == null)
+					if (hidden)
 						continue;
 
-					if (!hidden)
-						g.image(tex, cg.mul(cmaps).add(tc.inv())
-								.add(hsz.div(2)));
+					Coord at = cg.mul(cmaps).add(tc.inv()).add(hsz.div(2));
+					g.image(tex, at);	// (none: nothing drawn)
+					if (fog && (grid == null || grid.mnm != null))
+						FogOfWar.draw(g, cg, at);
 				}
 			}
 		}

@@ -2756,6 +2756,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 		}
 		myLastCoord = myCurrentCoord;
+		FogOfWar.record(map, pl);	// (here, not where the minimap is drawn: also with it folded, and for accounts not on the screen)
 		glide(dt);
 		tickHold();
 	}

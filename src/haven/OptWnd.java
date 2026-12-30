@@ -260,6 +260,13 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.show_minimap_radius;
+	    (new CheckBox(new Coord(390, 195), tab, "Fog Of War") {	// (beside: no room below, above "World")
+		{ tooltip = "Grays what your characters have not had in sight since the client started."; }
+		public void changed(boolean val) {
+		    Config.minimap_fog = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.minimap_fog;
 
 	    heading(new Coord(220, 240), tab, "World");
 	    (new CheckBox(new Coord(220, 250), tab, "Show All Mob Paths") {
