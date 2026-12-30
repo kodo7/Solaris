@@ -17,7 +17,7 @@ import union.CustomMenu.MenuTree;
 public class APXUtils {
 	static {
 		// Load Accounts Data
-		accounts = new HashMap<String, AccountInfo>();
+		accounts = new LinkedHashMap<String, AccountInfo>();
 		_sa_load_data();
 	}
 
@@ -44,18 +44,50 @@ public class APXUtils {
 		}
 	}
 
-	public static HashMap<String, AccountInfo> accounts;
+	/** In the order of the Saved Logins list. */
+	public static LinkedHashMap<String, AccountInfo> accounts;
 
-	public static void _sa_add_data(Object[] data) {
-		// Object[] { user.text, pass.text, savepass.a }
-		String login = (String) data[0];
-		if (!accounts.containsKey(login)) {
-			accounts.put(login, new AccountInfo(login, (String) data[1]));
-			_sa_save_data();
-		}
+	/** Goes up with every change to the saved logins, so that the login screen knows its list is old. */
+	private static volatile int changes;
+
+	public static int _sa_changes() {
+		return changes;
 	}
 
-	public static void _sa_save_data() {
+	/** The saved logins in their order. (A copy: they are changed from several threads.) */
+	public static synchronized List<AccountInfo> _sa_accounts() {
+		return new ArrayList<AccountInfo>(accounts.values());
+	}
+
+	/** Saves a login that worked: a new one at the bottom, a saved one where it is, with this password. */
+	public static synchronized void _sa_save_account(String login, String password) {
+		AccountInfo info = accounts.get(login);
+		if (info == null)
+			accounts.put(login, new AccountInfo(login, password));
+		else
+			info.password = password;
+		_sa_save_data();
+	}
+
+	/** Moves a saved login to just above another one (before == null: to the bottom). */
+	public static synchronized void _sa_move_account(String name, String before) {
+		AccountInfo info = accounts.get(name);
+		if (info == null || name.equals(before))
+			return;
+		LinkedHashMap<String, AccountInfo> moved = new LinkedHashMap<String, AccountInfo>();
+		for (Map.Entry<String, AccountInfo> e : accounts.entrySet()) {
+			if (e.getKey().equals(before))
+				moved.put(name, info);
+			if (!e.getKey().equals(name))
+				moved.put(e.getKey(), e.getValue());
+		}
+		moved.put(name, info);		// (to the bottom, unless it is in already)
+		accounts = moved;
+		_sa_save_data();
+	}
+
+	public static synchronized void _sa_save_data() {
+		changes++;
 		try {
 			File file = haven.ClientFiles.data("logins.bin");   // (saved logins: data/logins.bin)
 			if (!file.exists()) {
@@ -73,18 +105,18 @@ public class APXUtils {
 		}
 	}
 
-	public static void _sa_delete_account(String name) {
+	public static synchronized void _sa_delete_account(String name) {
 		accounts.remove(name);
 		_sa_save_data();
 	}
 
 	@SuppressWarnings("unchecked")
-	public static void _sa_load_data() {
+	public static synchronized void _sa_load_data() {
 		accounts.clear();
 		try {
 			FileInputStream file = new FileInputStream(haven.ClientFiles.data("logins.bin"));
 			ObjectInputStream sstream = new ObjectInputStream(file);
-			accounts = (HashMap<String, AccountInfo>) sstream.readObject();
+			accounts = ordered((HashMap<String, AccountInfo>) sstream.readObject());
 			sstream.close();
 		} catch (FileNotFoundException e) {
 			// Just no save file
@@ -93,6 +125,18 @@ public class APXUtils {
 		} catch (ClassNotFoundException e) {
 			HandleException(e);
 		}
+	}
+
+	/** A file from before the order was kept holds a plain HashMap: it starts as the list showed it, by name. */
+	private static LinkedHashMap<String, AccountInfo> ordered(HashMap<String, AccountInfo> read) {
+		if (read instanceof LinkedHashMap)
+			return (LinkedHashMap<String, AccountInfo>) read;
+		List<Map.Entry<String, AccountInfo>> byName = new ArrayList<Map.Entry<String, AccountInfo>>(read.entrySet());
+		byName.sort((a, b) -> a.getValue().login.compareToIgnoreCase(b.getValue().login));
+		LinkedHashMap<String, AccountInfo> ret = new LinkedHashMap<String, AccountInfo>();
+		for (Map.Entry<String, AccountInfo> e : byName)
+			ret.put(e.getKey(), e.getValue());
+		return ret;
 	}
 
 	/* Add elements to menugrid */

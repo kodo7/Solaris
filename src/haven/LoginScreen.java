@@ -28,9 +28,6 @@ package haven;
 
 import java.awt.Color;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Comparator;
-import java.util.Iterator;
 import java.util.List;
 
 import union.APXUtils;
@@ -40,7 +37,8 @@ import union.APXUtils.AccountInfo;
  * The login screen. Drawn as the chat panel is (the user, 2026-12-29: "less clunky buttons and
  * more smooth windows"): the login box is a dark see-through panel, "Log In", bottom right, with
  * flat text boxes, a small Save Login tick and a flat Log In button; the saved logins are a
- * panel of their own, "Saved Logins", top left: click a name to log in, x to forget it.
+ * panel of their own, "Saved Logins", top left: click a name to log in, drag it up or down to
+ * move it, x to forget it.
  *
  * The picture behind keeps its own size, in the middle of the window, with black around it (a
  * narrower window cuts its sides), and the panels keep clear of the faces, the names and
@@ -76,37 +74,54 @@ public class LoginScreen extends Widget {
 
 	/** The Saved Logins panel (none if nothing is saved). */
 	Saved saved;
+	/** APXUtils._sa_changes() when that panel was made. */
+	private int made;
 
-	static Comparator<AccountInfo> comparator = new Comparator<AccountInfo>() {
-	    public int compare(AccountInfo c1, AccountInfo c2) {
-	        return c1.login.compareToIgnoreCase(c2.login);
-	    }
-	};
-
-	/** The Saved Logins panel, made again (after a login is saved or forgotten). */
+	/** The Saved Logins panel, made again (after a login is saved, forgotten or moved). It stays scrolled. */
 	public static void spawnLoginButtons() {
 		final LoginScreen instance = Account.here().own(Mine.class).instance;
 		if (instance == null) return;
-		if (instance.saved != null) {
-			instance.saved.unlink();
-			instance.saved.destroy();
-			instance.saved = null;
+		synchronized (instance.ui) {
+			int from = 0;
+			if (instance.saved != null) {
+				from = instance.saved.from;
+				instance.saved.unlink();
+				instance.saved.destroy();
+				instance.saved = null;
+			}
+			instance.made = APXUtils._sa_changes();
+			List<AccountInfo> accList = APXUtils._sa_accounts();
+			if (accList.isEmpty()) return;
+			instance.saved = instance.new Saved(accList);
+			instance.saved.scroll(from);
 		}
-		List<AccountInfo> accList = new ArrayList<AccountInfo>(APXUtils.accounts.values());
-		if (accList.isEmpty()) return;
-		Collections.sort(accList, comparator);
-		instance.saved = instance.new Saved(accList);
 	}
 
-	/** The saved logins, as a list on a panel: a name logs in, its x forgets it. */
+	public void update(long dt) {
+		if (made != APXUtils._sa_changes() && (saved == null || saved.held < 0))
+			spawnLoginButtons();		// (a login was saved meanwhile, or changed on another login screen)
+		super.update(dt);
+	}
+
+	/** The saved logins, as a list on a panel: a name logs in, its x forgets it, dragging it moves it. */
 	class Saved extends Widget implements Window.Panelled {
 		/* No bigger: wider reaches "Dodoe" (top left), an eighth row "Trevhaven" (top right). */
 		static final int WIDTH = 168, ROW = 24, SHOWN = 7, TOP = 32;
+		/** A press that goes further than this is a drag, not a click. */
+		static final int DRAG_PX = 4;
+		/** From one step of scrolling to the next, while a name is dragged above or below the list. */
+		static final int SCROLL_MS = 150;
 		final List<AccountInfo> accs;
 		final List<Text> names, golds;
 		final Tex x = dimf.render("x").tex(), hint = dimf.render("Click a name to log in.").tex();
 		int hover = -1, from = 0;
 		boolean hoverX;
+		/** The name the button went down on (-1: none). */
+		int held = -1;
+		/** Where it went down, and where the mouse is once that is a drag (until then null). */
+		private Coord pressed, drag;
+		private long waited;
+		private int focus;			// HavenPanel.focusLosses at the press
 
 		Saved(List<AccountInfo> accs) { this(accs, render(accs, rowf), render(accs, rowg)); }
 
@@ -121,14 +136,21 @@ public class LoginScreen extends Widget {
 		public void draw(GOut g) {
 			Window.drawPanelBox(g, Coord.z, sz, SAVED_TITLE);
 			if (accs == null || golds == null) return;			// (not filled in yet)
+			int to = (drag == null) ? -1 : target();
 			for (int i = 0; i < SHOWN && i + from < golds.size(); i++) {
 				int y = TOP + i * ROW, n = i + from;
-				g.chcolor(n == hover ? ChatPanel.SELBG : new Color(255, 255, 255, 18));
+				int who = (to < 0) ? n : inRow(n, to);		// (a dragged name is shown where it would land)
+				boolean lit = n == ((to < 0) ? hover : to);
+				g.chcolor(lit ? ChatPanel.SELBG : new Color(255, 255, 255, 18));
 				g.frect(new Coord(8, y), new Coord(sz.x - 16, ROW - 4));
+				if (n == to) {								// and marked
+					g.chcolor(ChatPanel.GOLD);
+					g.rect(new Coord(8, y), new Coord(sz.x - 16, ROW - 4));
+				}
 				g.chcolor();
-				Tex name = (n == hover ? golds : names).get(n).tex();
+				Tex name = (lit ? golds : names).get(who).tex();
 				g.reclip(new Coord(16, y + 3), new Coord(sz.x - 42, name.sz().y)).image(name, Coord.z);	// (a long one stops short of the x)
-				if (n == hover && hoverX) g.chcolor(ChatPanel.GOLD);
+				if (lit && hoverX && to < 0) g.chcolor(ChatPanel.GOLD);
 				g.image(x, new Coord(sz.x - 22, y + 3));
 				g.chcolor();
 			}
@@ -141,28 +163,85 @@ public class LoginScreen extends Widget {
 			return ((i < SHOWN && i + from < accs.size() && (c.y - TOP) % ROW < ROW - 4) ? i + from : -1);
 		}
 
+		/** The row a dragged name would land in: the one under the mouse, or the last one shown that way. */
+		private int target() {
+			int i = (drag.y - TOP) / ROW;
+			return (from + Math.max(0, Math.min(i, Math.min(SHOWN, accs.size()) - 1)));
+		}
+
+		/** Which login is in row n when the held one is put in row 'to'. */
+		private int inRow(int n, int to) {
+			if (n == to) return (held);
+			int i = (n < to) ? n : n - 1;			// which one of the others
+			return ((i < held) ? i : i + 1);
+		}
+
 		public void mousemove(Coord c) {
 			hover = row(c);
 			hoverX = c.x >= sz.x - 28;
+			if (held >= 0 && (drag != null || c.dist(pressed) > DRAG_PX))
+				drag = c;
 		}
 
 		public boolean mousedown(Coord c, int button) {
+			letGo();							// (another button calls a drag off)
 			int n = row(c);
 			if (n < 0 || button != 1) return (super.mousedown(c, button));
-			AccountInfo info = accs.get(n);
 			if (c.x >= sz.x - 28) {				// x: forgotten
-				APXUtils._sa_delete_account(info.login);
+				APXUtils._sa_delete_account(accs.get(n).login);
 				LoginScreen.spawnLoginButtons();
-			} else {
-				LoginScreen.this.wdgmsg("forget");
-				LoginScreen.this.wdgmsg(LoginScreen.this, "login", new Object[] { info.login, info.password, false });
+			} else {							// a name: a click or a drag, as it turns out
+				held = n;
+				pressed = c;
+				focus = HavenPanel.focusLosses;
+				ui.grabmouse(this);
 			}
 			return (true);
 		}
 
-		public boolean mousewheel(Coord c, int amount) {
-			if (accs != null) from = Math.max(0, Math.min(accs.size() - SHOWN, from + amount));
+		public boolean mouseup(Coord c, int button) {
+			if (held < 0 || button != 1) return (super.mouseup(c, button));
+			mousemove(c);
+			int n = held, to = (drag == null) ? -1 : target();
+			letGo();
+			if (to < 0) {						// not dragged: a click, which logs in
+				AccountInfo info = accs.get(n);
+				LoginScreen.this.wdgmsg("forget");
+				LoginScreen.this.wdgmsg(LoginScreen.this, "login", new Object[] { info.login, info.password, false });
+			} else if (to != n) {
+				int below = (to < n) ? to : to + 1;	// the one it ends up above
+				APXUtils._sa_move_account(accs.get(n).login, (below < accs.size()) ? accs.get(below).login : null);
+				LoginScreen.spawnLoginButtons();
+			}
 			return (true);
+		}
+
+		/** No name is held or dragged any more. */
+		private void letGo() {
+			if (ui.grabbingmouse(this))
+				ui.grabmouse(null);
+			held = -1;
+			drag = null;
+		}
+
+		private void scroll(int by) {
+			from = Math.max(0, Math.min(accs.size() - SHOWN, from + by));
+		}
+
+		public boolean mousewheel(Coord c, int amount) {
+			if (accs != null) scroll(amount);
+			return (true);
+		}
+
+		public void update(long dt) {
+			if (held >= 0 && HavenPanel.focusLosses != focus)
+				letGo();						// (after Alt+Tab the release may never come)
+			int way = (drag == null) ? 0 : (drag.y < TOP) ? -1 : (drag.y >= TOP + SHOWN * ROW) ? 1 : 0;
+			waited = (way == 0) ? 0 : waited + dt;
+			if (waited >= SCROLL_MS) {			// held above or below the list, which moves on
+				waited = 0;
+				scroll(way);
+			}
 		}
 	}
 	/** Each saved login's name, in this font. */
@@ -185,9 +264,7 @@ public class LoginScreen extends Widget {
 	public static boolean login(String charname) {
 		LoginScreen instance = Account.here().own(Mine.class).instance;
 		if (instance == null) return false;
-		Iterator<APXUtils.AccountInfo> iterator = APXUtils.accounts.values().iterator();
-		while (iterator.hasNext()) {
-			APXUtils.AccountInfo info = iterator.next();
+		for (AccountInfo info : APXUtils._sa_accounts()) {
 			if (info.login.equals(charname)) {
 				instance.wdgmsg("forget");
 				instance.wdgmsg(instance, "login", new Object[] { info.login, info.password, false });
@@ -275,9 +352,7 @@ public class LoginScreen extends Widget {
 		}
 
 		Object[] data() {
-			Object[] data = new Object[] { user.text, pass.text, savepass.a };
-			APXUtils._sa_add_data(data);
-			return data;
+			return (new Object[] { user.text, pass.text, savepass.a });
 		}
 
 		boolean enter() {

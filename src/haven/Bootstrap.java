@@ -29,6 +29,8 @@ package haven;
 import java.net.*;
 import java.util.*;
 
+import union.APXUtils;
+
 public class Bootstrap implements UI.Receiver {
     UI ui;
     Session sess;
@@ -244,6 +246,7 @@ public class Bootstrap implements UI.Receiver {
 		    }
 		    cookie = auth.cookie;
 		    if(savepw) {
+			APXUtils._sa_save_account(username, password);
 			if(auth.gettoken())
 			    Utils.setpref("savedtoken", Utils.byte2hex(auth.token));
 		    }
