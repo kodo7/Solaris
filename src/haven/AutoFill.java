@@ -133,6 +133,7 @@ class AutoFill {
 
 	/** The resource names of the items that may go into a box showing this one. */
 	private static Pattern kinds(String box) {
+		box = box.replace("/invobjs/small/", "/invobjs/");	// for what takes several squares, a box shows a one-square picture
 		for (String[] k : KINDS) {
 			String shown = "gfx/invobjs/" + k[0];
 			if (box.matches(shown)) return Pattern.compile(box.replaceFirst(shown, "gfx/invobjs/" + k[1]));
