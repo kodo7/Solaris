@@ -358,7 +358,7 @@ public class UI {
 		if (swallow)
 			return;
 		if (keygrab == null && ev.getKeyCode() == KeyEvent.VK_ESCAPE && (minimappanel != null && minimappanel.mm != null && minimappanel.mm.mark(false) || Errand.halt())) {
-			swallow = true;			// stopped walking, picking up or drinking; closes nothing
+			swallow = true;			// stopped walking or picking up; closes nothing
 			return;
 		}
 		if (keygrab == null) {
@@ -417,7 +417,6 @@ public class UI {
 		if (mapview == null)
 			last_newwidget_time = System.currentTimeMillis();
 		root.update(dt);
-		Drink.tick(this);
 		hands.tick();
 		firstOption.tick();
 		autoStore.tick();

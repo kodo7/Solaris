@@ -214,7 +214,28 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		errtime = System.currentTimeMillis();
 	}
 
+	/** When the auto-drink last asked the server for a drink (ms). */
+	private long lastAutoDrink = 0;
+
+	/*
+	 * Auto drink (Options > Controls; the user, 2026-12-30): stamina below the player's number, the
+	 * server is asked for a drink from the first water in the inventory (quietly: nothing said if
+	 * there is none); it drinks until stamina is full. Asked at most every 3 seconds.
+	 */
+	private void autoDrink() {
+		if (!Config.autoDrink) return;
+		union.JSBotUtils.Mine meters = union.JSBotUtils.my();	// this account's
+		if (meters.currentMeters.isEmpty()) return;
+		long now = System.currentTimeMillis();
+		if (now - lastAutoDrink < 3000) return;
+		if (meters.playerStamina < Config.autoDrinkAt) {
+			lastAutoDrink = now;
+			wdgmsg("drink", 1);
+		}
+	}
+
 	public void draw(GOut g) {
+		autoDrink();
 		// The bar itself is no longer drawn: it held only the chat, now in its own panel (ChatPanel).
 		// It stays, out of sight at the bottom of the screen, for the error line and the command line above it.
 		c.x = (MainFrame.innerSize.width - sz.x) / 2;

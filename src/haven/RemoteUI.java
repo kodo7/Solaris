@@ -93,7 +93,11 @@ public class RemoteUI implements UI.Receiver {
 				}
 			}
 			synchronized (sess) {
-				sess.wait();
+				/* Looked at again under the lock, and never waited for for good (the user, 2026-12-29:
+				 * logging out, or dying, sometimes left the old screen up for ever): the session's
+				 * end came while the last messages were being handled, and its one wake-up was missed. */
+				if (sess.alive())
+					sess.wait(250);
 			}
 		}
 	}

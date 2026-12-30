@@ -967,7 +967,7 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.autoFill;
-	    (new CheckBox(new Coord(10, 370), tab, "Drink By Itself When Stamina Is Low") {
+	    (new CheckBox(new Coord(10, 370), tab, "Auto Drink Water Below") {
 		public void changed(boolean val) {
 		    Config.autoDrink = val;
 		    Config.saveOptions();
@@ -1020,8 +1020,38 @@ public class OptWnd extends Window {
 		}
 	    };
 	    new Label(new Coord(30, 495), tab, "Minimap off: only Ctrl + click walks there. Esc or a click in the world stops the walk.");
-	    new Label(new Coord(30, 509), tab, "Drinking: below 40% stamina, while you stand still and nothing else is going on.");
+	    new Label(new Coord(30, 509), tab, "Drinking: from the first water in your inventory, until your stamina is full.");
 	    new Label(new Coord(30, 523), tab, "Menus: hold Shift while you right click to see the menu anyway.");
+
+	    // the stamina auto drink starts below, on its checkbox's row (added last, so that it does not get the focus first)
+	    Label percent = new Label(new Coord(186, 370), tab, "% Stamina");
+	    percent.c.y = 370 + CheckBox.box.sz().y - percent.sz.y;
+	    new TextEntry(new Coord(150, percent.c.y - 2), new Coord(30, 18), tab, String.valueOf(Config.autoDrinkAt)) {
+		{ live = true; }
+
+		public void wdgmsg(String msg, Object... args) {
+		    if (!msg.equals("typed")) {
+			super.wdgmsg(msg, args);
+			return;
+		    }
+		    try {
+			int v = Integer.parseInt(text.trim());
+			if (v >= 1 && v <= 99) {
+			    Config.autoDrinkAt = v;
+			    Config.saveOptions();
+			}
+		    } catch (NumberFormatException e) {
+		    }
+		}
+
+		public boolean type(char c, java.awt.event.KeyEvent ev) {
+		    return parent.visible && super.type(c, ev);
+		}
+
+		public boolean keydown(java.awt.event.KeyEvent ev) {
+		    return parent.visible && super.keydown(ev);
+		}
+	    };
 	}
 
 	{

@@ -9,7 +9,7 @@ import union.JSThread;
 
 /**
  * Something the character does by itself for a while after one click or key: walking to a place on the
- * map, picking up everything of a kind, drinking. Only one at a time; a click in the world ends it.
+ * map, picking up everything of a kind. Only one at a time; a click in the world ends it.
  */
 public abstract class Errand extends Thread {
 	static final int TILE = 11;

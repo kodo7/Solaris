@@ -94,7 +94,7 @@ class AutoFill {
 		Map<String, Integer> needed = needed(sign);
 		if (Config.autoFill && !handled && !needed.isEmpty() && ui.rwidgets.containsKey(sign) && !Errand.scriptRuns()) {
 			if (!opened) {
-				if (HiddenBag.inUse() || HiddenBag.closing(ui)) {	// somebody drinks: after that
+				if (HiddenBag.inUse() || HiddenBag.closing(ui)) {	// still closing from before: after that
 					until = now + WAIT;
 					return;
 				}

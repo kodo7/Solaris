@@ -2,7 +2,7 @@ package haven;
 
 /**
  * The inventory when it is closed: the client then does not know what is in it. So it is opened without showing
- * it, and closed again afterwards. One at a time for each account (see Drink and AutoFill).
+ * it, and closed again afterwards. One at a time for each account (see AutoFill).
  */
 class HiddenBag {
 	private static final int NONE = 0, OPENING = 1, HIDDEN = 2;

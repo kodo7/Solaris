@@ -781,12 +781,6 @@ public abstract class KeyBinding {
 			}
 		};
 
-		new KeyBinding("nightvision", TOGGLES, "Night vision", KeyEvent.VK_N, CTRL, SHIFT | ALT) {
-			boolean act(UI ui) {
-				Config.nightvision = !Config.nightvision;
-				return true;
-			}
-		};
 		new KeyBinding("grid", TOGGLES, "Ground grid", KeyEvent.VK_G, CTRL, SHIFT | ALT) {
 			boolean act(UI ui) {
 				Config.grid = !Config.grid;

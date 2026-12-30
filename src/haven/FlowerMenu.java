@@ -231,8 +231,7 @@ public class FlowerMenu extends Widget {
 			menuOptions[i] = new Petal(options[i], i);
 		organize();
 		if (gameMenu()) {
-			quiet = Drink.choice(options);
-			if (quiet == -2) quiet = RepeatOption.choice(options);
+			quiet = RepeatOption.choice(options);
 			if (quiet == -2) quiet = automatic(options);
 			if (quiet != -2) {
 				visible = false;
