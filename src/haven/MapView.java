@@ -900,7 +900,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			this.grab = null;
 	}
 
+	/** What is at this point of the view: what has a sprite there, else a hidden object by its box. */
 	public Gob gobatpos(Coord c) {
+		Gob gob = spriteatpos(c);
+		return (gob != null) ? gob : boxatpos(c);
+	}
+
+	Gob spriteatpos(Coord c) {
 		for (Sprite.Part d : obscured) {
 			Gob gob = (Gob) d.owner;
 			if (gob == null)
@@ -916,6 +922,52 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				return (gob);
 		}
 		return (null);
+	}
+
+	/**
+	 * The boxes of a hidden object (Hide tab), as {corner, size} in map units. It has no sprites
+	 * (Gob.drawsetup), so these are both what is drawn of it and what is clicked.
+	 */
+	private static List<Coord[]> hideboxes(Gob gob) {
+		Resource res = gob.hide ? gob.getres() : null;
+		if (res == null || res.skiphighlight)
+			return Collections.emptyList();
+		List<Coord[]> boxes = new ArrayList<Coord[]>(2);
+		if (res.name.contains("gfx/arch/sign"))
+			boxes.add(new Coord[] { gob.position(), new Coord(2, 2) });
+		Resource.Neg neg = gob.getneg();
+		if (neg != null && neg.bs.x > 0 && neg.bs.y > 0)
+			boxes.add(new Coord[] { gob.position().add(neg.bc), neg.bs });
+		return boxes;
+	}
+
+	/** The hidden object with a box on screen at this point of the view, the frontmost if several, or null. */
+	private Gob boxatpos(Coord c) {
+		if (!Config.showHidden || !Config.hide || !ui.account.render
+				|| !c.isect(new Coord(-BLEED, -BLEED), sz.add(2 * BLEED, 2 * BLEED)))
+			return null;
+		Coord at = s2mExact(c.add(viewoffset(sz, mc).inv()));
+		Gob front = null;
+		int depth = 0;
+		synchronized (glob.oc) {
+			for (Gob gob : glob.oc) {
+				if (ui.modctrl && gob.id == 0 || KerriUtils.iObj.contains(gob.id))
+					continue;	// drawmap gives these no sprites either: clicks go through them
+				for (Coord[] box : hideboxes(gob)) {
+					Coord p = gob.position();
+					if (at.isect(box[0], box[1]) && (front == null || p.x + p.y > depth)) {
+						front = gob;
+						depth = p.x + p.y;	// how low on the screen it stands, as sprites are sorted
+					}
+				}
+			}
+		}
+		return front;
+	}
+
+	/** Whose aura circle takes a right click here: from a hidden object's box or the ground, not from a sprite. */
+	Gob auraatpos(Coord c) {
+		return (auraClicks() && spriteatpos(c) == null) ? Auras.at(this, c, circled) : null;
 	}
 
 	/**
@@ -1186,12 +1238,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 		}
 
-		if (hit == null && button == 3 && auraClicks()) {
-			Gob near = Auras.at(this, c, circled);
-			if (near != null) {
-				hit = near;
-				mc = near.position();
-			}
+		Gob near = (button == 3) ? auraatpos(c) : null;
+		if (near != null) {
+			hit = near;
+			mc = near.position();
 		}
 
 		if (button == 3 && ui.modflags() == 1 && plob == null && PickAll.wants(hit) && !ui.m_util.checkPlayerCarry()) {
@@ -2398,23 +2448,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 						Random r = new Random();
 						g.chcolor(r.nextInt(20), r.nextInt(20), r.nextInt(20), r.nextInt(20));
 					}
-					Resource res = gob.getres();
-					if (!gob.hide || ((res != null) && (res.skiphighlight)))
-						continue;
-					if (res.name != null && res.name.contains("gfx/arch/sign")) {
-						Coord c1 = gob.position();
-						Coord c2 = c1.add(new Coord(2, 2));
-						g.frect(m2s(c1).add(oc), m2s(new Coord(c2.x, c1.y))
-								.add(oc), m2s(c2).add(oc),
-								m2s(new Coord(c1.x, c2.y)).add(oc));
-					}
-					Resource.Neg neg = gob.getneg();
-					if (neg == null) {
-						continue;
-					}
-					if ((neg.bs.x > 0) && (neg.bs.y > 0)) {
-						Coord c1 = gob.position().add(neg.bc);
-						Coord c2 = c1.add(neg.bs);
+					for (Coord[] box : hideboxes(gob)) {
+						Coord c1 = box[0];
+						Coord c2 = c1.add(box[1]);
 						g.frect(m2s(c1).add(oc), m2s(new Coord(c2.x, c1.y))
 								.add(oc), m2s(c2).add(oc),
 								m2s(new Coord(c1.x, c2.y)).add(oc));

@@ -276,7 +276,9 @@ public class FlowerMenu extends Widget {
 	/** Finds the object under the menu's spot (the pathfinder's Ctrl+pick walks to it). */
 	void gobpos(Coord c) {
 		if (ui.mainview == null) return;
-		target = ui.mainview.gobatpos(ui.mainview.toview(c));
+		Coord at = ui.mainview.toview(c);
+		// null in an aura circle: that click was not for a hidden object's box under it
+		target = (ui.mainview.auraatpos(at) == null) ? ui.mainview.gobatpos(at) : null;
 	}
 
 	/**

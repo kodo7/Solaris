@@ -76,7 +76,7 @@ public final class SettingsFile {
 		{ "fullscreen", "false", "Start the client in full screen (Options > Video; restart the client after changing)." },
 		{ "simple_plants", "true", "Draw crops in a simpler way (the Simple Plants button)." },
 		{ "showRadius", "true", "Show radius rings (the Radius button)." },
-		{ "showHidden", "true", "Draw a box where hidden objects stand (the Hidden button)." },
+		{ "showHidden", "true", "Draw a box where hidden objects stand, to click them by (the Hidden button)." },
 		{ "hide_objects_on", "false", "Ctrl + H: hide the objects listed under Hidden Objects (off until you turn it on)." },
 		{ "hcolor", "0,0,0,128", "Colour of those boxes: red,green,blue,opacity (each 0-255; default black at 50%)." },
 		{ "uicolor", "0,0,0,220", "Background colour of windows and right-click menus: red,green,blue,opacity (each 0-255). Used with the Custom Theme." },

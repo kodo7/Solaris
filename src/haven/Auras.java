@@ -55,7 +55,7 @@ public class Auras {
 		g.chcolor();
 	}
 
-	/** What a right click at this point of the view would use, when nothing is right under the mouse. The nearest, or null. */
+	/** What a right click at this point of the view would use, when no sprite is right under the mouse. The nearest, or null. */
 	static Gob at(MapView mv, Coord c, List<Gob> herbs) {
 		return Config.clickAuras && c != null ? small(mv, c, herbs) : null;
 	}
@@ -74,7 +74,7 @@ public class Auras {
 	/** Whose circle is brighter, because the mouse is in it. The big rings of animals stay as they are. */
 	static Gob lit(MapView mv, Coord c, List<Gob> herbs) {
 		if (c == null) return null;
-		Gob hit = mv.gobatpos(c);
+		Gob hit = mv.spriteatpos(c);	// a circle wins over a hidden object's box
 		if (hit != null && (Config.critterAuras && critter(hit) != null || Config.show_minimap_profits && herbs.contains(hit))) return hit;
 		return hit == null ? small(mv, c, herbs) : null;
 	}
