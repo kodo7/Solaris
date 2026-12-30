@@ -13,8 +13,8 @@ import javax.media.opengl.GL;
 
 /**
  * The minimap's fog of war (Options > General > Map): what our characters have not had in sight since the client
- * started is grayed. Recorded also while the option is off. In memory only, and one for all accounts (static on
- * purpose, as MiniMap.known).
+ * started, or since it was reset (a key, Options > Keys), is grayed. Recorded also while the option is off. In memory
+ * only, and one for all accounts (static on purpose, as MiniMap.known).
  */
 class FogOfWar {
 	static final int SIGHT = 60;	// tiles to each side (KerriUtils.drawVisSquare)
@@ -39,6 +39,15 @@ class FogOfWar {
 				}
 			}
 			g.gl.glTexImage2D(GL.GL_TEXTURE_2D, 0, GL.GL_ALPHA, tdim.x, tdim.y, 0, GL.GL_ALPHA, GL.GL_UNSIGNED_BYTE, alpha);
+		}
+	}
+
+	/** Forgets all that was seen. What is in sight now is recorded again on the next tick. */
+	static void reset() {
+		synchronized (shades) {
+			for (Shade s : shades.values())
+				s.dispose();
+			shades.clear();
 		}
 	}
 

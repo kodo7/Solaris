@@ -649,6 +649,16 @@ public abstract class KeyBinding {
 		recenter("recenter2", "Recenter the camera (2nd key)", KeyEvent.VK_F, CTRL | SHIFT, ALT);
 		recenterMinimap("recenterBoth", "Recenter the camera and minimap", true);
 		recenterMinimap("recenterMinimap", "Recenter the minimap", false);
+		new KeyBinding("resetFog", VIEW, "Reset the fog of war", KeyEvent.VK_UNDEFINED, 0, 0) {	// no key until the player gives it one
+			boolean act(UI ui) {
+				if (ui.minimap == null)
+					return false;
+				FogOfWar.reset();
+				if (ui.slenhud != null)
+					ui.slenhud.error("Fog of war reset.");	// (nothing else shows it while the option is off)
+				return true;
+			}
+		};
 		new KeyBinding("screenshot", VIEW, "Take a screenshot", KeyEvent.VK_END, 0, ANY) {
 			boolean act(UI ui) {
 				RootWidget.screenshot = true;
