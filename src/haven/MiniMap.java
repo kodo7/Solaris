@@ -55,6 +55,7 @@ import java.util.TreeMap;
 import java.util.WeakHashMap;
 
 import javax.imageio.ImageIO;
+import javax.media.opengl.GL;
 
 import union.KerriUtils;
 
@@ -469,7 +470,20 @@ public class MiniMap extends Widget {
 			Math.max(gx + a, Math.floorDiv(tx + MAP_REACH_TILES, cmaps.x)), Math.max(gy + a, Math.floorDiv(ty + MAP_REACH_TILES, cmaps.y)) };
 	}
 
+	/* GOut clips only images to a widget: the GL scissor keeps lines, boxes and dots on the map too. */
 	public void draw(GOut og) {
+		int[] view = new int[4];	// (for the canvas's height: in fullscreen og.root().sz.y is less than it)
+		og.gl.glGetIntegerv(GL.GL_VIEWPORT, view, 0);
+		og.gl.glEnable(GL.GL_SCISSOR_TEST);
+		try {
+			og.gl.glScissor(og.ul.x, view[3] - og.ul.y - sz.y, sz.x, sz.y);	// (counted from the bottom left)
+			drawClipped(og);
+		} finally {
+			og.gl.glDisable(GL.GL_SCISSOR_TEST);
+		}
+	}
+
+	private void drawClipped(GOut og) {
 		glideScale();
 		int[] reach = reachableGrids();
 		double scale = getScale();
