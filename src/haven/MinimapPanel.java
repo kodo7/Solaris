@@ -88,8 +88,7 @@ public class MinimapPanel extends Window {
 
 		new IButton(new Coord(62, 8), this, Resource.loadimg("gfx/hud/buttons/centeru"), Resource.loadimg("gfx/hud/buttons/centerd")) {
 			public void click() {
-				mm.off = new Coord();
-				UI.getInstance().mapview.resetcam();
+				mm.recenter(true);
 			}
 		}.tooltip = "Focus minimap and character";
 

@@ -250,6 +250,14 @@ public class MiniMap extends Widget {
 		zm = null;
 	}
 
+	/** Back onto the character; with camera, the view is recentred too. */
+	void recenter(boolean camera) {
+		off = new Coord();
+		zm = null;		// or a running zoom glide puts the offset back
+		if (camera)
+			ui.mapview.resetcam();
+	}
+
 	static class Loader implements Runnable {
 		Thread me = null;
 

@@ -508,6 +508,18 @@ public abstract class KeyBinding {
 		};
 	}
 
+	/** Puts the minimap back onto the character, with camera the view too. No key until the player gives it one. */
+	private static void recenterMinimap(String id, String name, final boolean camera) {
+		new KeyBinding(id, VIEW, name, KeyEvent.VK_UNDEFINED, 0, 0) {
+			boolean act(UI ui) {
+				if (ui.minimap == null)
+					return false;
+				ui.minimap.recenter(camera);
+				return true;
+			}
+		};
+	}
+
 	/** Swaps what is on the mouse with what that hand holds. No key until the player gives it one. */
 	private static void hand(String id, String name, final int square) {
 		new KeyBinding(id, ACTIONS, name, KeyEvent.VK_UNDEFINED, 0, 0) {
@@ -635,6 +647,8 @@ public abstract class KeyBinding {
 
 		recenter("recenter", "Recenter the camera", KeyEvent.VK_HOME, 0, ANY);
 		recenter("recenter2", "Recenter the camera (2nd key)", KeyEvent.VK_F, CTRL | SHIFT, ALT);
+		recenterMinimap("recenterBoth", "Recenter the camera and minimap", true);
+		recenterMinimap("recenterMinimap", "Recenter the minimap", false);
 		new KeyBinding("screenshot", VIEW, "Take a screenshot", KeyEvent.VK_END, 0, ANY) {
 			boolean act(UI ui) {
 				RootWidget.screenshot = true;
