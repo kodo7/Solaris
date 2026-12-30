@@ -262,6 +262,10 @@ public class OptWnd extends Window {
 	    }).a = Config.show_minimap_radius;
 	    (new CheckBox(new Coord(390, 195), tab, "Fog Of War") {	// (beside: no room below, above "World")
 		{ tooltip = "Grays what your characters have not had in sight since the client started. Options > Keys can give its reset a key."; }
+		public void draw(GOut g) {
+		    a = Config.minimap_fog;	// (the map's button switches it too)
+		    super.draw(g);
+		}
 		public void changed(boolean val) {
 		    Config.minimap_fog = val;
 		    Config.saveOptions();

@@ -18,8 +18,10 @@ public class MinimapPanel extends Window {
 	IButton btncave;
 	private final IButton btnmark;
 	private final IButton btnsize;
+	private final IButton btnfog;
 	private boolean large;					// each of the two states has its own size and place
 	private final BufferedImage markup = MapMarks.icon(false), markdown = MapMarks.icon(true);
+	private final BufferedImage fogup = FogOfWar.icon(false), fogdown = FogOfWar.icon(true);
 
 	public MinimapPanel(Coord c, Coord sz, Widget parent) {
 		super(c, sz, parent, "Map");
@@ -122,6 +124,15 @@ public class MinimapPanel extends Window {
 				mm.saveCaveMaps();
 			}
 		};
+
+		// shares the save button's place: that shows underground and indoors, where there is no fog
+		btnfog = new IButton(new Coord(146, 8), this, fogup, fogdown) {
+			public void click() {
+				Config.minimap_fog = !Config.minimap_fog;
+				Config.saveOptions();
+			}
+		};
+		btnfog.tooltip = "Show fog of war";
 
 		// in the title strip, next to the fold button: the button row is full
 		btnsize = new IButton(Coord.z, this, enlarge[0], enlarge[1], enlarge[2]) {
@@ -254,8 +265,14 @@ public class MinimapPanel extends Window {
 			btnmark.up = btnmark.hover = now;
 			btnmark.render();
 		}
+		now = Config.minimap_fog ? fogdown : fogup;
+		if (btnfog.up != now) {				// pressed while the fog is on, however it was switched
+			btnfog.up = btnfog.hover = now;
+			btnfog.render();
+		}
 		super.draw(g);
 		btncave.visible = !folded && mm.isCave();
+		btnfog.visible = !folded && !btncave.visible;
 		if(!folded)
 			g.image(grip, sz.sub(gzsz));
 	}

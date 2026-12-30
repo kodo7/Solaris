@@ -3,7 +3,15 @@ package haven;
 import static haven.MCache.cmaps;
 import static haven.MCache.tileSize;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
+import java.awt.geom.Area;
+import java.awt.geom.Ellipse2D;
+import java.awt.geom.Rectangle2D;
+import java.awt.image.BufferedImage;
 import java.nio.ByteBuffer;
 import java.util.BitSet;
 import java.util.Map;
@@ -12,9 +20,9 @@ import java.util.TreeMap;
 import javax.media.opengl.GL;
 
 /**
- * The minimap's fog of war (Options > General > Map): what our characters have not had in sight since the client
- * started, or since it was reset (a key, Options > Keys), is grayed. Recorded also while the option is off. In memory
- * only, and one for all accounts (static on purpose, as MiniMap.known).
+ * The minimap's fog of war (a button on the map, or Options > General > Map): what our characters have not had in
+ * sight since the client started, or since it was reset (a key, Options > Keys), is grayed. Recorded also while it is
+ * off. In memory only, and one for all accounts (static on purpose, as MiniMap.known).
  */
 class FogOfWar {
 	static final int SIGHT = 60;	// tiles to each side (KerriUtils.drawVisSquare)
@@ -40,6 +48,32 @@ class FogOfWar {
 			}
 			g.gl.glTexImage2D(GL.GL_TEXTURE_2D, 0, GL.GL_ALPHA, tdim.x, tdim.y, 0, GL.GL_ALPHA, GL.GL_UNSIGNED_BYTE, alpha);
 		}
+	}
+
+	/** The picture of the map's button: a misty cloud on a disc like those of the buttons beside it. */
+	static BufferedImage icon(boolean on) {
+		BufferedImage img = new BufferedImage(18, 19, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D g = img.createGraphics();
+		g.setPaint(on ? new Color(168, 134, 72) : new GradientPaint(2, 2, new Color(226, 188, 116), 15, 17, new Color(184, 140, 72)));
+		g.fillOval(1, 1, 15, 16);
+		g.setColor(new Color(120, 86, 40));
+		g.drawOval(1, 1, 15, 16);
+		g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+		Area cloud = new Area(new Ellipse2D.Double(4, 6, 5, 4));
+		cloud.add(new Area(new Ellipse2D.Double(6, 4, 5, 6)));
+		cloud.add(new Area(new Ellipse2D.Double(9, 6, 4, 4)));
+		cloud.add(new Area(new Rectangle2D.Double(6, 8, 5, 2)));
+		if (on) {
+			g.setStroke(new BasicStroke(2));
+			g.setColor(new Color(90, 60, 25));
+			g.draw(cloud);		// an outline, or the yellow is lost in the disc
+		}
+		g.setColor(on ? new Color(255, 235, 120) : new Color(60, 66, 84));
+		g.fill(cloud);
+		g.fillRect(4, 12, 9, 1);
+		g.fillRect(6, 14, 6, 1);
+		g.dispose();
+		return img;
 	}
 
 	/** Forgets all that was seen. What is in sight now is recorded again on the next tick. */
