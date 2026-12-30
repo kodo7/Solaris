@@ -120,6 +120,7 @@ public class Shopbox extends Widget implements DTarget{
 
     public boolean mousewheel(Coord coord, int i)
     {
+        i = ui.xferwheel(i);
         if(coord.isect(itemc, Inventory.invsq.sz()))
         {
             if(i < 0)

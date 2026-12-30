@@ -455,6 +455,11 @@ public class UI {
 			mousegrab.mousewheel(wdgxlate(c, mousegrab), amount);
 	}
 
+	/** The wheel move over a container: turned around while Shift is held, if "Reverse Shift + Scroll" is on. */
+	public int xferwheel(int amount) {
+		return ((Config.reverseShiftScroll && modshift) ? -amount : amount);
+	}
+
 	public int modflags() {
 		return ((modshift ? 1 : 0) | (modctrl ? 2 : 0) | (modmeta ? 4 : 0) | (modsuper ? 8
 				: 0));

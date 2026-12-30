@@ -61,6 +61,7 @@ public final class SettingsFile {
 		{ "autoOptions", "", "Menu options to take right away when a right-click menu has them, for example: Pick, Harvest (hold Shift to see the menu)." },
 		{ "ctrlFirstOption", "true", "Ctrl+Right-click an item or object to take the first option of its menu. Turning on Ctrl Lift or the pathfinder switches this off." },
 		{ "repeatOption", "true", "Ctrl+Shift+Right-click an item and pick from its menu: the same is done to all of that kind in that window." },
+		{ "reverseShiftScroll", "false", "Reverse Shift + Scroll: with Shift held, scrolling over an inventory, stockpile or barter stand moves items the other way." },
 		{ "autoDrink", "false", "Drink water by itself when stamina is below 40% and your character stands still." },
 		{ "autoDropLeeches", "true", "Drop leeches on your character on the ground (the checkbox in the Equipment window)." },
 		{ "autoStore", "true", "Put a carried object into the first empty slot of a window that opens, such as a Cart's. After a click on a slot, not again until you right-click in the world." },

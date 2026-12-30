@@ -871,6 +871,16 @@ public class OptWnd extends Window {
 		}
 	    };
 
+	    heading(new Coord(260, 112), tab, "Containers");
+	    (new CheckBox(new Coord(260, 122), tab, "Reverse Shift + Scroll") {
+		{ tooltip = "With Shift held, scrolling up moves items the way scrolling down did, and the other way round."; }
+
+		public void changed(boolean val) {
+		    Config.reverseShiftScroll = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.reverseShiftScroll;
+
 	    heading(new Coord(10, 160), tab, "Keys");
 	    (new CheckBox(new Coord(10, 170), tab, "Enable Space Hearthing") {
 		public void changed(boolean val) {

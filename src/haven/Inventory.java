@@ -84,6 +84,7 @@ public class Inventory extends Widget implements DTarget {
 	}
 
 	public boolean mousewheel(Coord c, int amount) {
+		amount = ui.xferwheel(amount);
 		int mod = ui.modflags();
 		if ((mod & 6) == 6) {
 			mod = 7;
