@@ -31,6 +31,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.regex.Pattern;
 
 public class Inventory extends Widget implements DTarget {
 	public static final Tex invsq; // InvisibleSquare = 1x1 cell
@@ -146,7 +147,9 @@ public class Inventory extends Widget implements DTarget {
 				}
 			}
 		} else if (msg.equals("transfer_such_all_ql")) {
-			transferBest((String) args[0], Integer.MAX_VALUE);
+			for (Item item : bestFirst(Pattern.compile((String) args[0], Pattern.LITERAL))) {
+				item.wdgmsg("transfer", Coord.z);
+			}
 		} else if (msg.equals("transfer_such_all_qldesc")) {
 			List<Item> il = new ArrayList<Item>();
 			Item.ItemQualityComparator comp = new Item.ItemQualityComparator(
@@ -167,19 +170,17 @@ public class Inventory extends Widget implements DTarget {
 	}
 
 
-	/** Sends "transfer" for at most n items of this kind, the best quality first. */
-	void transferBest(String res, int n) {
+	/** The items whose resource name matches, the best quality first. */
+	List<Item> bestFirst(Pattern res) {
 		List<Item> il = new ArrayList<Item>();
 		for (Widget wdg = lchild; wdg != null; wdg = wdg.prev) {
 			if (wdg.visible && wdg instanceof Item) {
-				if (((Item) wdg).GetResName().equals(res))
+				if (res.matcher(((Item) wdg).GetResName()).matches())
 					il.add((Item) wdg);
 			}
 		}
 		Collections.sort(il, new Item.ItemQualityComparator());
-		for (int i = 0; i < il.size() && i < n; i++) {
-			il.get(i).wdgmsg("transfer", Coord.z);
-		}
+		return il;
 	}
 
 	private String getmsg() {

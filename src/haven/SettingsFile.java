@@ -66,7 +66,7 @@ public final class SettingsFile {
 		{ "autoDropLeeches", "true", "Drop leeches on your character on the ground (the checkbox in the Equipment window)." },
 		{ "autoStore", "true", "Put a carried object into the first empty slot of a window that opens, such as a Cart's. After a click on a slot, not again until you right-click in the world." },
 		{ "autoStoreDelay", "100", "How long that (and autoFill) waits after the window's last part has arrived, in ms: 50 to 1000. Raise it if nothing gets stored on a slow connection." },
-		{ "autoFill", "true", "Put materials from your inventory into a build sign that opens, as many as it still needs, best quality first. Then not again until you right-click in the world." },
+		{ "autoFill", "true", "Put materials from your inventory into a build sign that opens, as many as it still needs, best quality first (any kind of bough, wax, metal, brick, clay or stone). Then not again until you right-click in the world." },
 		{ "objMouseHLight", "false", "Highlight the object under the mouse." },
 		{ "objectBlink", "false", "Highlight objects while holding Alt." },
 		{ "window_animations", "true", "Windows grow and fade in as they open, and shrink away as they close." },

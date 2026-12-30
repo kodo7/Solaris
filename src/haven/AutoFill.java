@@ -1,9 +1,12 @@
 package haven;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Puts the materials a build sign still needs into it as its window opens: from the inventory, no more than are
@@ -14,6 +17,19 @@ import java.util.Map;
 class AutoFill {
 	private static final int WAIT = 3000;			// ms to wait for the boxes of a new window
 	private static final int BAG = 5000, SETTLE = 300;	// ms to wait for the bag, and after its last item
+
+	/** Materials that come in kinds with names of their own: { what a box shows, what may go into it }. */
+	private static final String[][] KINDS = {
+		{ "bough", ".*bough" },
+		{ "wax", "(bees|berry)?wax" },
+		{ "(unit-)?brick", "brick(-.*)?" },
+		{ "(unit-)?clay", "clay(-.*)?" },
+		{ "unit-wool", "wool" },
+		{ "stone", "stone(-.*)?" },
+		{ "(bar|nugget)-metal", "$1-.*" },
+		{ "(bar|nugget)-hardmetal", "$1-(bronze|iron|wroughtiron|steel)" },
+		{ "(bar|nugget)-toolmetal", "$1-(copper|tin|bronze|castiron|iron|wroughtiron|steel)" },	// no gold, silver
+	};
 
 	private final UI ui;
 	private final Map<Window, Long> fresh = new HashMap<Window, Long>();	// new windows, and when they last grew
@@ -91,8 +107,7 @@ class AutoFill {
 			}
 			Inventory bag = ui.m_util.getInventory("Inventory");
 			if (now < until && (bag == null || opened && now - grew < SETTLE || HiddenBag.loading(ui))) return;
-			if (bag != null)
-				for (Map.Entry<String, Integer> e : needed.entrySet()) bag.transferBest(e.getKey(), e.getValue());
+			if (bag != null) send(bag, needed);
 		}
 		if (opened) {
 			if (HiddenBag.opening() && now < until) return;		// still on its way: closed once it is here
@@ -100,6 +115,29 @@ class AutoFill {
 			opened = false;
 		}
 		sign = null;
+	}
+
+	/** No more of each material than is needed, the best quality first, whatever its kind. */
+	private static void send(Inventory bag, Map<String, Integer> needed) {
+		Set<Item> sent = new HashSet<Item>();
+		for (Map.Entry<String, Integer> e : needed.entrySet()) {
+			int left = e.getValue();
+			for (Item item : bag.bestFirst(kinds(e.getKey()))) {
+				if (left > 0 && sent.add(item)) {
+					item.wdgmsg("transfer", Coord.z);
+					left--;
+				}
+			}
+		}
+	}
+
+	/** The resource names of the items that may go into a box showing this one. */
+	private static Pattern kinds(String box) {
+		for (String[] k : KINDS) {
+			String shown = "gfx/invobjs/" + k[0];
+			if (box.matches(shown)) return Pattern.compile(box.replaceFirst(shown, "gfx/invobjs/" + k[1]));
+		}
+		return Pattern.compile(box, Pattern.LITERAL);
 	}
 
 	private static boolean signpost(Gob gob) {
