@@ -38,9 +38,13 @@ import union.APXUtils.AccountInfo;
 
 /**
  * The login screen. Drawn as the chat panel is (the user, 2026-12-29: "less clunky buttons and
- * more smooth windows"): the login box is a dark see-through panel, "Log In", on the right, with
+ * more smooth windows"): the login box is a dark see-through panel, "Log In", bottom right, with
  * flat text boxes, a small Save Login tick and a flat Log In button; the saved logins are a
- * panel of their own, "Saved Logins", on the left: click a name to log in, x to forget it.
+ * panel of their own, "Saved Logins", top left: click a name to log in, x to forget it.
+ *
+ * The picture behind keeps its own size, in the middle of the window, with black around it (a
+ * narrower window cuts its sides), and the panels keep clear of the faces, the names and
+ * "Trevhaven" in it (the user, 2026-12-30).
  */
 public class LoginScreen extends Widget {
 	Login cur;
@@ -49,6 +53,10 @@ public class LoginScreen extends Widget {
 	Tex bg = Resource.loadtex("gfx/loginscr");
 	Tex logo = Resource.loadtex("gfx/logo");
 	Text progress = null;
+	/** Between a panel and the edge of the picture or of the window. */
+	static final int MARGIN = 6;
+	/** The Log In panel with a username and a password. */
+	static final int PWBOX_HEIGHT = 196;
 	/** The panels' small grey labels, their text, and their titles. */
 	static final Text.Foundry dimf = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 11), new Color(160, 155, 140));
 	static final Text.Foundry rowf = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12), ChatPanel.TEXT);
@@ -92,7 +100,8 @@ public class LoginScreen extends Widget {
 
 	/** The saved logins, as a list on a panel: a name logs in, its x forgets it. */
 	class Saved extends Widget implements Window.Panelled {
-		static final int ROW = 24, SHOWN = 8, TOP = 32;
+		/* No bigger: wider reaches "Dodoe" (top left), an eighth row "Trevhaven" (top right). */
+		static final int WIDTH = 168, ROW = 24, SHOWN = 7, TOP = 32;
 		final List<AccountInfo> accs;
 		final List<Text> names, golds;
 		final Tex x = dimf.render("x").tex(), hint = dimf.render("Click a name to log in.").tex();
@@ -103,7 +112,7 @@ public class LoginScreen extends Widget {
 
 		/** (Its names are made before it is: it is drawn as soon as it is made, from another thread. A crash on logging out, 2026-12-29.) */
 		private Saved(List<AccountInfo> accs, List<Text> names, List<Text> golds) {
-			super(new Coord(20, 300), new Coord(190, TOP + Math.min(SHOWN, accs.size()) * ROW + 26), LoginScreen.this);
+			super(Coord.z, new Coord(WIDTH, TOP + Math.min(SHOWN, accs.size()) * ROW + 26), LoginScreen.this);
 			this.accs = accs;
 			this.names = names;
 			this.golds = golds;
@@ -117,7 +126,8 @@ public class LoginScreen extends Widget {
 				g.chcolor(n == hover ? ChatPanel.SELBG : new Color(255, 255, 255, 18));
 				g.frect(new Coord(8, y), new Coord(sz.x - 16, ROW - 4));
 				g.chcolor();
-				g.image((n == hover ? golds : names).get(n).tex(), new Coord(16, y + 3));
+				Tex name = (n == hover ? golds : names).get(n).tex();
+				g.reclip(new Coord(16, y + 3), new Coord(sz.x - 42, name.sz().y)).image(name, Coord.z);	// (a long one stops short of the x)
 				if (n == hover && hoverX) g.chcolor(ChatPanel.GOLD);
 				g.image(x, new Coord(sz.x - 22, y + 3));
 				g.chcolor();
@@ -164,11 +174,9 @@ public class LoginScreen extends Widget {
 	/* End of login saving */
 
 	public LoginScreen(Widget parent) {
-		super(Coord.z, new Coord(800, 600), parent);
+		super(Coord.z, MainFrame.getInnerSize(), parent);	// (the whole window: a panel outside of it gets no clicks)
 		setfocustab(true);
 		parent.setfocus(this);
-		new Img(Coord.z, bg, this);
-		new Img(new Coord(420, 215).add(logo.sz().div(2).inv()), logo, this);   // (where Ender puts it)
 		Account.here().own(Mine.class).instance = this;
 		spawnLoginButtons();
 	}
@@ -189,7 +197,7 @@ public class LoginScreen extends Widget {
 		return false;
 	}
 
-	/** The login box: a panel, "Log In", at the right. */
+	/** The login box: a panel, "Log In", bottom right. */
 	private static abstract class Login extends Widget implements Window.Panelled {
 		private Login(Coord c, Coord sz, Widget parent) {
 			super(c, sz, parent);
@@ -243,7 +251,7 @@ public class LoginScreen extends Widget {
 		final Tex ul = dimf.render("Username").tex(), pl = dimf.render("Password").tex();
 
 		private Pwbox(String username, boolean save) {
-			super(new Coord(560, 290), new Coord(220, 196), LoginScreen.this);
+			super(Coord.z, new Coord(220, PWBOX_HEIGHT), LoginScreen.this);
 			setfocustab(true);
 			user = new TextEntry(new Coord(14, 50), new Coord(192, 18), this, username);
 			pass = new TextEntry(new Coord(14, 98), new Coord(192, 18), this, "");
@@ -290,7 +298,7 @@ public class LoginScreen extends Widget {
 		Button loginb, forget;
 
 		private Tokenbox(String username) {
-			super(new Coord(560, 290), new Coord(220, 124), LoginScreen.this);
+			super(Coord.z, new Coord(220, 124), LoginScreen.this);
 			label = rowf.render("Identity is saved for " + username).tex();
 			loginb = new Button(new Coord(14, 64), 192, this, "Log In");
 			forget = new Button(new Coord(14, 92), 192, this, "Forget Me");
@@ -336,7 +344,7 @@ public class LoginScreen extends Widget {
 			if (this.error != null)
 				this.error = null;
 			if (error != null)
-				this.error = textf.render(error, java.awt.Color.RED);
+				this.error = textf.render(error, new Color(255, 110, 100));
 		}
 	}
 
@@ -378,12 +386,50 @@ public class LoginScreen extends Widget {
 	}
 
 	public void draw(GOut g) {
-		c = MainFrame.getCenterPoint().sub(400, 300);
+		if (bg == null) return;			// (still being made, on another thread)
+		sz = MainFrame.getInnerSize();
+		Coord mid = MainFrame.getCenterPoint();
+		Coord pic = mid.sub(bg.sz().div(2));
+		// the bottom right of the picture, or of what of it is in the window
+		Coord corner = new Coord(Math.min(pic.x + bg.sz().x, sz.x), pic.y + bg.sz().y).sub(MARGIN, MARGIN);
+		layout(pic, corner);
+		g.image(bg, pic);
+		g.image(logo, mid.add(20, -85).sub(logo.sz().div(2)));   // (where Ender puts it)
 		super.draw(g);
-		if (error != null)
-			g.image(error.tex(), new Coord(Math.min(670 - (error.sz().x / 2), 790 - error.sz().x), 500));   // (under the Log In panel)
+		if (error != null) {			// (above the Log In panel)
+			int top = corner.y - ((cur != null) ? cur.sz.y : PWBOX_HEIGHT);
+			boxed(g, error, new Coord(Math.max(MARGIN * 2, corner.x - 6 - error.sz().x), top - 7 - error.sz().y));
+		}
 		if (progress != null)
-			g.image(progress.tex(), new Coord(420 - (progress.sz().x / 2), 350));
+			boxed(g, progress, mid.add(20 - (progress.sz().x / 2), 50));
+	}
+
+	/** The panels' places: in the picture's corners, and inside of the window. */
+	private void layout(Coord pic, Coord corner) {
+		if (cur != null)
+			cur.c = corner.sub(cur.sz);
+		if (saved == null)
+			return;
+		if (pic.x < 0) {
+			// the picture's left is cut off, so the window's left is over "Dodoe": top right instead
+			saved.c = new Coord(sz.x - MARGIN - saved.sz.x, pic.y + MARGIN);
+		} else {
+			int x = pic.x + MARGIN, y = pic.y + MARGIN;
+			if (x + saved.sz.x > AccountBar.HOME.x)		// (below the account portraits, where they start out)
+				y = Math.max(y, AccountBar.HOME.y + AccountBar.size().y + MARGIN);
+			saved.c = new Coord(x, y);
+		}
+	}
+
+	/** A line of text on a dark box of its own, to be read over any picture. */
+	private static void boxed(GOut g, Text t, Coord c) {
+		Coord ul = c.sub(6, 3), bsz = t.sz().add(12, 6);
+		g.chcolor(0, 0, 0, 200);
+		g.frect(ul, bsz);
+		g.chcolor(ChatPanel.BORDER);
+		g.rect(ul, bsz.add(1, 1));
+		g.chcolor();
+		g.image(t.tex(), c);
 	}
 
 	public boolean type(char k, java.awt.event.KeyEvent ev) {
