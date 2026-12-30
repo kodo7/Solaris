@@ -91,7 +91,6 @@ public class RootWidget extends ConsoleHost {
 		if (name.equals("nearest")) JSBotUtils.doClick(JSBotUtils.findNearestMapObject(110), 3, 0);
 		else if (name.equals("render")) Config.render_enable = !Config.render_enable;
 		else if (name.equals("tilecenter")) Config.assign_to_tile = !Config.assign_to_tile;
-		else if (name.equals("nightvision")) Config.nightvision = !Config.nightvision;
 		else if (name.equals("xray")) Config.xray = !Config.xray;
 		else if (name.equals("debug")) Config.showDebug = !Config.showDebug;
 		else if (name.equals("hide")) {
@@ -99,6 +98,7 @@ public class RootWidget extends ConsoleHost {
 			Config.saveOptions();		// (remembered for next time: off by default, the user 2026-12-28)
 		} else if (name.equals("search")) ActionSearch.toggle(ui);	// Search: craft and build by name (the user, 2026-12-28)
 		else if (name.equals("recenter")) UI.instance.mapview.resetcam();
+		else if (name.equals("drink")) { if (ui.slenhud != null) ui.slenhud.wdgmsg("drink"); }	// the server drinks from the first water in the inventory (the user, 2026-12-30)
 		else if (name.equals("crawl")) ui.speedget.setspeed(0, true);
 		else if (name.equals("walk")) ui.speedget.setspeed(1, true);
 		else if (name.equals("run")) ui.speedget.setspeed(2, true);

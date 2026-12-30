@@ -47,6 +47,12 @@ public class LightMood {
 
 	static boolean outdoors() { return (!Rain.indoors()); }
 
+	/** In a cave or a mine (the server's tune for it: Ambience.CAVE_TUNE). */
+	static boolean underground() { return (Ambience.CAVE_TUNE.equals(Session.serverMusic)); }
+
+	/** Below ground, always a little darker than the surface at midnight (the user, 2026-12-30), with the darker edges; houses have none. */
+	static final double[] UNDERGROUND = { 0.54, 0.555, 0.615 };	// (midnight's 0.72, 0.74, 0.82, 25% darker: the user, 2026-12-30)
+
 	/** The colour now, from the game time (0 to 1 from midnight). */
 	static double[] tint(double dayTime) {
 		double h = ((dayTime % 1) + 1) % 1 * 24;
@@ -136,10 +142,11 @@ public class LightMood {
 
 	/** Over the whole screen (sz), after the world and its darkness: the time of day's colour, and the darker edges. */
 	static void screen(GOut g, Coord sz, Glob glob) {
-		if (!on() || !outdoors() || glob == null) return;
+		boolean below = underground();
+		if (!on() || glob == null || (!outdoors() && !below)) return;
 		Astronomy ast = glob.ast;
-		if (ast != null) {
-			double[] c = tint(ast.dt);
+		if (below || ast != null) {
+			double[] c = below ? UNDERGROUND : tint(ast.dt);
 			GL gl = g.gl;
 			g.texsel(-1);
 			gl.glBlendFunc(GL.GL_DST_COLOR, GL.GL_ZERO);		// (multiplied: the world's colours shifted, not covered)

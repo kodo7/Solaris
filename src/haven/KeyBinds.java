@@ -37,7 +37,7 @@ public final class KeyBinds {
 		}
 
 		/** "Ctrl+T", "End", or "(none)". */
-		public String keyText() { return text(code, mods); }
+		public String keyText() { load(); return text(code, mods); }	// (the saved keys read in first: the Controls tab showed the defaults until a key had been pressed, the user 2026-12-30)
 	}
 
 	/** Every shortcut, in the order the Controls tab lists them. */
@@ -46,6 +46,7 @@ public final class KeyBinds {
 		new Bind("walk", "Walk", KeyEvent.VK_W, ALT),
 		new Bind("run", "Run", KeyEvent.VK_E, ALT),
 		new Bind("sprint", "Sprint", KeyEvent.VK_R, ALT),
+		new Bind("drink", "Drink Water", KeyEvent.VK_UNDEFINED, 0),	// (none until the player sets one: the first water in the inventory, the user 2026-12-30)
 		new Bind("charsheet", "Character Sheet", KeyEvent.VK_T, CTRL),
 		new Bind("kin", "Kin List", KeyEvent.VK_B, CTRL),
 		new Bind("search", "Search (Craft & Build)", KeyEvent.VK_S, CTRL),
@@ -55,7 +56,6 @@ public final class KeyBinds {
 		new Bind("nearest", "Nearest Object's Menu", KeyEvent.VK_ENTER, 0),
 		new Bind("nextenemy", "Next Enemy (Fight)", KeyEvent.VK_TAB, CTRL),
 		new Bind("logout", "Log Out", KeyEvent.VK_L, ALT),
-		new Bind("nightvision", "Night Vision", KeyEvent.VK_N, CTRL),
 		new Bind("grid", "Ground Grid", KeyEvent.VK_G, CTRL),
 		new Bind("xray", "X-Ray (Outlines Only)", KeyEvent.VK_X, CTRL),
 		new Bind("hide", "Hide Objects", KeyEvent.VK_H, CTRL),

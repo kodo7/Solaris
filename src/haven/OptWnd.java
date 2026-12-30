@@ -165,6 +165,29 @@ public class OptWnd extends Window {
 		.box("Display Hearthling Names", "showNames")
 		.box("Always Display Kin Names", "showOtherNames")
 		.box("Kin Online/Offline Notifications", "onlineNotifier");
+	    Col water = new Col(tab, 270, 30)		// (the user, 2026-12-30: a key for it is in Controls, "Drink Water")
+		.head("Water")
+		.box("Auto Drink Water", "autoDrink");
+	    int wr = water.row();
+	    // (lined up as a box's label is: beside where its box would be, as low in the row: the user, 2026-12-30, "needs cleaned up")
+	    Label at = new Label(new Coord(270 + CheckBox.box.sz().x, wr), tab, "Start drinking at");
+	    at.c.y = wr + CheckBox.box.sz().y - at.sz.y;
+	    int ex = at.c.x + at.sz.x + 8;
+	    new TextEntry(new Coord(ex, at.c.y - 2), new Coord(30, 18), tab, String.valueOf(Config.autoDrinkAt)) {
+		{ live = true; }
+		public void wdgmsg(String msg, Object... args) {
+		    if ((msg.equals("typed") || msg.equals("activate")) && args.length > 0) {
+			try {
+			    int v = Integer.parseInt(String.valueOf(args[0]).trim());
+			    if (v >= 1 && v <= 99) { Config.autoDrinkAt = v; Config.saveOptions(); }
+			} catch (NumberFormatException e) {
+			}
+			return;
+		    }
+		    super.wdgmsg(msg, args);
+		}
+	    };
+	    new Label(new Coord(ex + 36, at.c.y), tab, "% stamina");
 	    new Button(new Coord(130, 525), 125, tab, "Log out") {
 		public void click() {
 		    ui.sess.close();

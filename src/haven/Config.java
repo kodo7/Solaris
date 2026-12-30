@@ -91,7 +91,7 @@ public class Config {
 	public static boolean aimacrazyman = false;
 	public static Set<String> hideObjectList;
 	public static HashMap<Pattern, String> smileys;
-	public static boolean nightvision;
+	public static final boolean nightvision = true;	// the old darkness is gone: night is only Lighting Mood's colours (LightMood), which players can turn off (the user, 2026-12-30)
 	public static String currentCharName;
 	public static Properties options, window_props;
 	public static int sfxVol;
@@ -135,6 +135,8 @@ public class Config {
 	public static boolean fastFlowerAnim = true;
 	public static boolean objectBlink;
 	public static boolean windowAnims;	// windows grow in and shrink away (Window; the user, 2026-11-27)
+	public static boolean autoDrink;	// drink by itself when stamina falls below autoDrinkAt (SlenHud; the user, 2026-12-30)
+	public static int autoDrinkAt = 30;	// (%, 1 to 99)
 	public static boolean useSimpleMap;
 	public static boolean showMyAvatar = true;
 	public static boolean toggleCA;
@@ -220,7 +222,6 @@ public class Config {
 			hide = false;			// (Ctrl + H: off until the player turns it on; then remembered: hide_objects_on, the user 2026-12-28)
 			grid = false;
 			timestamp = false;
-			nightvision = true;
 			zoom = false;
 			currentCharName = "";
 			options = new Properties();
@@ -505,6 +506,9 @@ public class Config {
 		showDayTime = options.getProperty("showDayTime", "false").equals("true");
 		objectBlink = options.getProperty("objectBlink", "false").equals("true");
 		windowAnims = options.getProperty("window_animations", "true").equals("true");
+		autoDrink = options.getProperty("auto_drink", "false").equals("true");
+		try { autoDrinkAt = Math.max(1, Math.min(99, Integer.parseInt(options.getProperty("auto_drink_at", "30").trim()))); }
+		catch (NumberFormatException e) { autoDrinkAt = 30; }
 		sshot_compress = options.getProperty("sshot_compress", "false").equals("true");
 		sshot_noui = options.getProperty("sshot_noui", "false").equals("true");
 		sshot_nonames = options.getProperty("sshot_nonames", "false").equals("true");
@@ -628,6 +632,8 @@ public class Config {
 		options.setProperty("showDayTime", showDayTime ? "true" : "false");
 		options.setProperty("objectBlink", objectBlink ? "true" : "false");
 		options.setProperty("window_animations", windowAnims ? "true" : "false");
+		options.setProperty("auto_drink", autoDrink ? "true" : "false");
+		options.setProperty("auto_drink_at", String.valueOf(autoDrinkAt));
 		options.setProperty("toggleCA", toggleCA ? "true" : "false");
 		options.setProperty("toggleTR", toggleTR ? "true" : "false");
 		options.setProperty("toggleCL", toggleCL ? "true" : "false");

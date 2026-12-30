@@ -250,7 +250,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	 * its neighbour along the wind (the phase runs with its place), so the wind is seen crossing a
 	 * forest. Options > General: Swaying Trees.
 	 */
-	static final double SWAY = 2.0;
+	static final double SWAY = 2.6;	// (2.0 -> 2.6, "a tad more noticeable": the user, 2026-12-30)
 	/** Bushes and plants: a tiny amount (the user, 2026-12-28): a third of a tree's, over a small plant's height (PLANT_H, pixels). */
 	static final double PLANT_SWAY = 0.35, PLANT_H = 20, TREE_MIN_H = 60;
 
@@ -260,10 +260,17 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return (0);
 		double t = System.currentTimeMillis() / 1000.0;
 		Coord c = gob.rc;
-		double ph = (c.x * 0.9 + c.y * 0.5) * 0.0045 + ((c.x * 7919 + c.y * 104729) & 255) / 255.0 * 0.6;
-		double gust = 0.65 + 0.35 * Math.sin(t * 2 * Math.PI / 19.0 + ph * 0.4);
-		double wave = 0.65 * Math.sin(t * 2 * Math.PI / 4.6 - ph) + 0.35 * Math.sin(t * 2 * Math.PI / 2.9 - ph * 1.7);
-		return (SWAY * gust * wave);
+		/* Each tree its own (the user, 2026-12-30: "so that they all dont sway at once"): from where it
+		 * stands, the same every time, a place in the swing anywhere in it, a pace a little faster or
+		 * slower, and a swing a little bigger or smaller. The wind still crosses a forest (the first part of ph). */
+		int h = c.x * 73856093 ^ c.y * 19349663;
+		h ^= h >>> 13; h *= 0x5bd1e995; h ^= h >>> 15;
+		double r1 = (h & 1023) / 1023.0, r2 = ((h >>> 10) & 1023) / 1023.0, r3 = ((h >>> 20) & 1023) / 1023.0;
+		double ph = (c.x * 0.9 + c.y * 0.5) * 0.0045 + r1 * 2 * Math.PI;
+		double pace = 0.75 + 0.5 * r2, size = 0.8 + 0.4 * r3;	// (pace 0.85-1.15 -> 0.75-1.25: they still looked in step, the user 2026-12-30)
+		double gust = 0.65 + 0.35 * Math.sin(t * 2 * Math.PI / 19.0 + ph * 0.4 + r3 * 2 * Math.PI);	// (its gusts its own too)
+		double wave = 0.65 * Math.sin(t * pace * 2 * Math.PI / 4.6 - ph) + 0.35 * Math.sin(t * pace * 2 * Math.PI / 2.9 - ph * 1.7);
+		return (SWAY * size * gust * wave);
 	}
 
 	/** Where the gob is drawn, to the nearest view pixel. */
@@ -2360,8 +2367,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			g.gl.glTranslated(-shift[0] / getScale(), -shift[1] / getScale(), 0);
 			// the darkness, over the whole view (Darkness: the old light map, ILM, could not reach past the screen's first size)
 			if (!Config.nightvision) Darkness.draw(g, new Coord(-32, -32), sz.add(64, 64), mask.amb, glob.oc, mask.offx, mask.offy);
-			if (mask.amb != null) LightMood.glows(g, glob.oc, mask.offx, mask.offy, mask.amb.getAlpha() / 255.0);	// (firelight, warm, in the dark)
-			Embers.frame(g, this, glob.oc, mask.offx, mask.offy, (mask.amb == null) ? 0 : mask.amb.getAlpha() / 255.0);	// (sparks rising from fires: the user, 2026-12-29)
+			double night = (glob.amblight == null) ? 0 : glob.amblight.getAlpha() / 255.0;	// (how dark the server says it is: no darkness is drawn any more, the user 2026-12-30, but fires still glow and spark brighter at night)
+			LightMood.glows(g, glob.oc, mask.offx, mask.offy, night);	// (firelight, warm, at night)
+			Embers.frame(g, this, glob.oc, mask.offx, mask.offy, night);	// (sparks rising from fires: the user, 2026-12-29)
 			g.gl.glTranslated(shift[0] / getScale(), shift[1] / getScale(), 0);
 			Fireflies.draw(g, oc);		// (glowing, so after the darkness; where the tiles are)
 			// its lights are placed for the next frame, so a smooth camera has them told where that is
