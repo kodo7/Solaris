@@ -33,7 +33,7 @@ import java.util.*;
  * The character list, drawn as the chat panel is (the user, 2026-12-29): one panel, "Your
  * Characters", a dark card for each character (portrait, name, a flat Play button), and the
  * server's New Character button at its foot. Up and Down in the title bar (or the mouse wheel)
- * when there are more than fit. Log Out, in the window's bottom left corner, comes and goes with it.
+ * when there are more than fit. Log Out, in the picture's bottom left corner, comes and goes with it.
  */
 public class Charlist extends Widget implements Window.Panelled {
     public static final int W = 330, TOP = 32, CARD = 96, GAP = 8, PAD = 10, FOOT = 40;
@@ -100,14 +100,14 @@ public class Charlist extends Widget implements Window.Panelled {
 		}
 	    };
 	sau.visible = sad.visible = false;
-	logout = new LogOutCorner(parent);
+	logout = new LogOutCorner(MainFrame.getCenterPoint().add(-400, 300), parent);	// (gfx/ccscr's, where RemoteUI puts it)
 	Account.here().own(Mine.class).instance = this;
     }
 
     /** Centred in the space under the logo, as tall as it is now (the user, 2026-12-29), but never down onto Log Out. */
     private void centre() {
 	int y = spaceTop + Math.max(0, (SPACE - sz.y) / 2);
-	this.c = new Coord(this.c.x, Math.min(y, LogOutCorner.top() - 4 - sz.y));
+	this.c = new Coord(this.c.x, Math.min(y, spaceTop + SPACE - LogOutCorner.ROOM - sz.y));
     }
 
     public void scroll(int amount) {
@@ -123,7 +123,6 @@ public class Charlist extends Widget implements Window.Panelled {
     private int cardY(int i) { return(TOP + i * (CARD + GAP)); }
 
     public void draw(GOut g) {
-	centre();		// (the window may have been resized)
 	Window.drawPanelBox(g, Coord.z, sz, TITLE);
 	synchronized(chars) {
 	    for(Char c : chars) {
@@ -170,29 +169,17 @@ public class Charlist extends Widget implements Window.Panelled {
      *  Panelled, so that its button is flat as the list's are. */
     static class LogOutCorner extends Widget implements Window.Panelled {
 	static final int WIDTH = 100, HEIGHT = 19, EDGE = 6;
+	/** What it takes of the picture's bottom, with a little space above it. */
+	static final int ROOM = EDGE + HEIGHT + 4;
 
-	LogOutCorner(Widget parent) {
-	    super(Coord.z, new Coord(WIDTH, HEIGHT), parent);
+	/** 'corner': the picture's bottom left. */
+	LogOutCorner(Coord corner, Widget parent) {
+	    super(corner.add(EDGE, -EDGE - HEIGHT), new Coord(WIDTH, HEIGHT), parent);
 	    new Button(Coord.z, WIDTH, this, "Log Out") {
 		public void click() {
 		    ui.sess.close();
 		}
 	    };
-	    place();
-	}
-
-	/** Its top, in the window as it is now. */
-	static int top() { return(MainFrame.getInnerSize().y - EDGE - HEIGHT); }
-
-	private void place() {
-	    if(parent != ui.root)
-		parent.sz = MainFrame.getInnerSize();	// (the server's screen: as big as the window, or clicks get lost)
-	    c = new Coord(EDGE, top());
-	}
-
-	public void draw(GOut g) {
-	    place();
-	    super.draw(g);
 	}
     }
 
