@@ -34,6 +34,7 @@ import java.awt.Graphics;
 import java.awt.Color;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
+import java.awt.datatransfer.StringSelection;
 import java.awt.datatransfer.Transferable;
 import java.awt.datatransfer.UnsupportedFlavorException;
 import java.awt.image.BufferedImage;
@@ -103,6 +104,17 @@ public class Utils {
 		} catch (IOException e) {
 		}
 		return "";
+	}
+
+	/** False: the clipboard could not be had (another program may be holding it). */
+	public static boolean setClipboard(String text) {
+		try {
+			Toolkit.getDefaultToolkit().getSystemClipboard()
+					.setContents(new StringSelection(text), null);
+			return true;
+		} catch (IllegalStateException e) {
+			return false;
+		}
 	}
 
 	public static void defer(Runnable r) {

@@ -40,6 +40,8 @@ public class TextEntry extends Widget {
 	public Color bgcolor;
 	boolean live = false;
 	static Text.Foundry pfnd = new Text.Foundry(new Font("SansSerif", Font.PLAIN, 12), ChatPanel.TEXT);
+	/** Behind selected text: under light text on the dark fields, under black text on the white ones. */
+	static final Color SELDARK = new Color(50, 100, 190), SELLIGHT = new Color(160, 200, 255);
 
 	static {
 		Widget.addtype("text", new WidgetFactory() {
@@ -93,8 +95,10 @@ public class TextEntry extends Widget {
 			tpanel = panel;
 		}
 		int cx = tcache.advance(Math.min(buf.point, dtext.length()));	// a bot may change the text meanwhile
+		sx = Math.min(sx, Math.max(0, tcache.advance(dtext.length()) - (sz.x - 1)));	// scroll back if the text got shorter
 		if(cx < sx) sx = cx;
 		if(cx > sx + (sz.x - 1)) sx = cx - (sz.x - 1);
+		if(buf.allsel) drawsel(g, panel ? SELDARK : SELLIGHT, sz.x, sz.y);
 		g.image(tcache.tex(), new Coord(-sx, 0));
 		if(hasfocus && ((System.currentTimeMillis() % 1000) > 500)) {
 			if(panel) g.chcolor(ChatPanel.TEXT); else g.chcolor(0, 0, 0, 255);
@@ -105,6 +109,14 @@ public class TextEntry extends Widget {
 			g.chcolor(bgcolor);
 			g.rect(Coord.z, sz.add(1,1));
 		}
+		g.chcolor();
+	}
+
+	/** The highlight behind all of the text, in a field w wide (frect does not clip by itself). */
+	void drawsel(GOut g, Color col, int w, int h) {
+		int l = Math.max(0, -sx), r = Math.min(w, tcache.advance(tcache.text.length()) - sx);
+		g.chcolor(col);
+		g.frect(new Coord(l, 0), new Coord(r - l, h));
 		g.chcolor();
 	}
 
@@ -120,8 +132,17 @@ public class TextEntry extends Widget {
 				if(live)
 					wdgmsg("typed", line);
 			}
+
+			protected boolean secret() {
+				return(pw);
+			}
 		};
 		setcanfocus(true);
+	}
+
+	public void lostfocus() {
+		super.lostfocus();
+		buf.allsel = false;
 	}
 
 	public void activate(String text) {
@@ -142,6 +163,7 @@ public class TextEntry extends Widget {
 
 	public boolean mousedown(Coord c, int button) {
 		parent.setfocus(this);
+		buf.allsel = false;
 		if(tcache != null) {
 			buf.point = Math.min(tcache.charat(c.x + sx), buf.line.length());	// the text drawn last may have been longer
 		}

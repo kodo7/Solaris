@@ -32,6 +32,8 @@ import java.awt.event.*;
 public class LineEdit {
     public String line = "";
     public int point = 0;
+    /** All of the line is selected (PCMode's Ctrl+A). */
+    public boolean allsel = false;
     private static Text tcache = null;
     private static final int C = 1;
     private static final int M = 2;
@@ -43,6 +45,32 @@ public class LineEdit {
 
     public class PCMode extends KeyHandler {
 	public boolean key(char c, int code, int mod) {
+	    if(((c == 'a') || (c == 'A')) && (mod == C)) {
+		point = line.length();
+		allsel = point > 0;
+		return(true);
+	    }
+	    if(allsel && ((mod & M) == 0)) {
+		if((mod == C) && ((c == 'c') || (c == 'C') || (c == 'x') || (c == 'X'))) {
+		    if(!secret() && Utils.setClipboard(line) && ((c == 'x') || (c == 'X')))
+			clear();
+		    return(true);
+		} else if((c == 8) || (c == 127)) {
+		    clear();
+		    return(true);
+		} else if((code == KeyEvent.VK_LEFT) || (code == KeyEvent.VK_UP) || (code == KeyEvent.VK_HOME)) {
+		    allsel = false;
+		    point = 0;
+		    return(true);
+		} else if((code == KeyEvent.VK_RIGHT) || (code == KeyEvent.VK_DOWN) || (code == KeyEvent.VK_END)) {
+		    allsel = false;
+		    point = line.length();
+		    return(true);
+		} else if(((c >= 32) && (mod == 0))
+			  || (((c == 'v') || (c == 'V')) && (mod == C) && (Utils.getClipboard().length() > 0))) {
+		    clear();	// what is typed or pasted below takes its place
+		}
+	    }
 	    if((c == 8) && (mod == 0)) {
 		if(point > 0) {
 		    line = line.substring(0, point - 1) + line.substring(point);
@@ -267,8 +295,16 @@ public class LineEdit {
 	this.line = line;
 	if(point > line.length())
 	    point = line.length();
-	if(!prev.equals(line))
+	if(!prev.equals(line)) {
+	    allsel = false;
 	    changed();
+	}
+    }
+
+    private void clear() {
+	line = "";
+	point = 0;
+	allsel = false;
     }
 
     public boolean key(char c, int code, int mod) {
@@ -326,6 +362,8 @@ public class LineEdit {
 
     protected void done(String line) {}
     protected void changed() {}
+    /** True: the line is a password, never to be copied or cut. */
+    protected boolean secret() { return(false); }
     
     public Text render(Text.Foundry f) {
 	if((tcache == null) || (tcache.text != line))

@@ -187,8 +187,8 @@ public class ActionSearch {
 
                 public boolean keydown(KeyEvent ev) {
                     switch (ev.getKeyCode()) {
-                    case KeyEvent.VK_UP:        list.move(-1); return true;
-                    case KeyEvent.VK_DOWN:      list.move(1); return true;
+                    case KeyEvent.VK_UP:        buf.allsel = false; list.move(-1); return true;
+                    case KeyEvent.VK_DOWN:      buf.allsel = false; list.move(1); return true;
                     case KeyEvent.VK_PAGE_UP:   list.move(-ROWS); return true;
                     case KeyEvent.VK_PAGE_DOWN: list.move(ROWS); return true;
                     }

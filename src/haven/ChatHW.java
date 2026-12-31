@@ -71,9 +71,11 @@ public class ChatHW extends HWindow {
 			}
 			int cx = tcache.advance(Math.min(buf.point, dtext.length()));	// a bot may change the text meanwhile
 			int w = sz.x - 6;
+			sx = Math.min(sx, Math.max(0, tcache.advance(dtext.length()) - (w - 1)));	// scroll back if the text got shorter
 			if (cx < sx) sx = cx;
 			if (cx > sx + (w - 1)) sx = cx - (w - 1);
 			GOut tg = g.reclip(new Coord(3, (sz.y - tcache.sz().y) / 2), new Coord(w, sz.y));
+			if (buf.allsel) drawsel(tg, SELDARK, w, tcache.sz().y);
 			tg.image(tcache.tex(), new Coord(-sx, 0));
 			if (hasfocus && ((System.currentTimeMillis() % 1000) > 500)) {
 				tg.chcolor(ChatPanel.TEXT);

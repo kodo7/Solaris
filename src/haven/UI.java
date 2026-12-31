@@ -426,6 +426,8 @@ public class UI {
 	public void mousedown(MouseEvent ev, Coord c, int button) {
 		setmods(ev);
 		lcc = mc = c;
+		if (keygrab instanceof ConsoleHost)
+			((ConsoleHost) keygrab).deselect();
 		if (mousegrab == null)
 			root.mousedown(c, button);
 		else

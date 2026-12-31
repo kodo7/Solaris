@@ -68,12 +68,14 @@ public abstract class ConsoleHost extends Widget {
 	    } else if((c == 8) && (mod == 0) && (line.length() == 0) && (point == 0)) {
 		cancel();
 	    } else if(code == KeyEvent.VK_UP) {
+		allsel = false;
 		if(hpos > 0) {
 		    if(hpos == history.size())
 			hcurrent = line;
 		    cmdline = new CommandLine(history.get(--hpos));
 		}
 	    } else if(code == KeyEvent.VK_DOWN) {
+		allsel = false;
 		if(hpos < history.size()) {
 		    if(++hpos == history.size())
 			cmdline = new CommandLine(hcurrent);
@@ -99,12 +101,24 @@ public abstract class ConsoleHost extends Widget {
 	if(cmdline != null) {
 	    if((cmdtext == null) || (cmdtext.text != cmdline.line))
 		cmdtext = cmdfoundry.render(":" + cmdline.line);
+	    if(cmdline.allsel) {
+		int x = cmdtext.advance(1);	// after the ':'
+		g.chcolor(TextEntry.SELDARK);
+		g.frect(c.add(x, 0), new Coord(cmdtext.advance(cmdtext.text.length()) - x, cmdtext.sz().y));
+		g.chcolor();
+	    }
 	    g.image(cmdtext.tex(), c);
 	    int lx = cmdtext.advance(cmdline.point + 1);
 	    g.line(c.add(lx + 1, 2), c.add(lx + 1, 14), 1);
 	}
     }
     
+    /** A click: the command line has no cursor to move, but it lets go of its selection. */
+    void deselect() {
+	if(cmdline != null)
+	    cmdline.allsel = false;
+    }
+
     public void entercmd() {
 	ui.grabkeys(this);
 	hpos = history.size();
