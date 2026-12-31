@@ -24,6 +24,7 @@ class MapIcons extends Window {
 	private static final String[][] NAMES = {
 		{WAYS, "Caves, mineholes, ladders"},
 		{"kritter/hen", "Chicken"}, {"kritter/moth", "Silkmoth"},
+		{"kritter/aurochs", "Aurochs"}, {"kritter/mufflon", "Mouflon"},
 		{"herbs/amberinsect", "Amber Insect"}, {"herbs/bloatedbolete", "Bloated Bolete"},
 		{"herbs/bottle-message", "Message in a Bottle"}, {"herbs/cavebulb", "Cave Bulb"},
 		{"herbs/caveclay", "Cave Clay"}, {"herbs/chantrelle", "Chantrelle"},

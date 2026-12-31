@@ -1772,11 +1772,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	/* Ender's beasts: the animal, its minimap picture and its colour (haven.ini's colour wins when listed there). */
 	private static final String[][] BEASTS = {
+		{"kritter/aurochs", "mmap/aurochs", "0x7BAF8E"},
 		{"kritter/bear", "mmap/bear", "0xff797c"},
 		{"kritter/boar", "mmap/boar", "0xff797c"},
 		{"kritter/deer", "mmap/deer", "0x7BAF8E"},
 		{"kritter/fox", "mmap/fox", "0xAF8E5B"},
 		{"kritter/hare", "mmap/rabbit", "0x8E8E8E"},
+		{"kritter/mufflon", "mmap/mouflon", "0x7BAF8E"},	// (spelled so by the game)
 		{"kritter/wolf", "mmap/wolf", "0xff797c"},
 	};
 

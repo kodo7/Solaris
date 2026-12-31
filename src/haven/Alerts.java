@@ -130,6 +130,7 @@ public class Alerts {
 		while (k.endsWith("/"))
 			k = k.substring(0, k.length() - 1);
 		k = k.substring(k.lastIndexOf('/') + 1);
+		if (k.equals("mufflon")) return "Mouflon";	// (the Alerts tab; the game's picture names spell it mufflon)
 		return k.length() == 0 ? key : Character.toUpperCase(k.charAt(0)) + k.substring(1);
 	}
 

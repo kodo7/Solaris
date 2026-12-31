@@ -165,6 +165,8 @@ public final class SettingsFile {
 		{ "kritter/frog", "0x8E8E8E" },
 		{ "kritter/rat", "0x8E8E8E" },
 		{ "kritter/boat", "0x4F86C6" },
+		{ "kritter/aurochs", "0x8E8E8E" },	// Aurochs and mouflon (mufflon to the game), grey as the deer (the user, 2026-12-31)
+		{ "kritter/mufflon", "0x8E8E8E" },
 	};
 	/** The setting that remembers which of ADDED_HIGHLIGHTS a player has been given (comma-separated). */
 	static final String HIGHLIGHTS_ADDED = "highlightsAdded";
