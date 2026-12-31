@@ -28,6 +28,14 @@ public class JSThread extends Thread {
 	public static HashMap<String, JSThread> threads() {
 		return Account.here().own(Mine.class).scriptThreads;
 	}
+
+	/** Set on a script's thread, and so on the ones it starts, such as its pathfinder. */
+	private static final InheritableThreadLocal<Boolean> script = new InheritableThreadLocal<Boolean>();
+
+	/** Is it a script that does this? */
+	public static boolean inScript() {
+		return script.get() != null;
+	}
 	/* End of static */
 	public JSScriptInfo scriptInfo;
 	public StoppableContext jsContext;
@@ -39,6 +47,7 @@ public class JSThread extends Thread {
 
 	@Override
 	public synchronized void run() {
+		script.set(true);
 		// For commits
 		jsContext = new StoppableContext();
 		jsContext.setGeneratingDebug(true);

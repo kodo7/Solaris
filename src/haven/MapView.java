@@ -1226,7 +1226,6 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 		if (button == 3) {
 			ui.autoStore.rightClick();
-			ui.autoFill.rightClick();
 		}
 		Coord c0 = c;
 		rawmouse = c;
