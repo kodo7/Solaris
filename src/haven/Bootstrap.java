@@ -128,6 +128,9 @@ public class Bootstrap implements UI.Receiver {
 					case 5:
 						error = "Authentication token expired";
 						break;
+					case 6:
+						error = "Connection limit refusal";	// too many characters online from one address (the server's ERR_LIMIT; the user, 2026-12-30)
+						break;
 					default:
 						error = "Connection failed";
 						break;
@@ -280,6 +283,9 @@ public class Bootstrap implements UI.Receiver {
 			break;
 		    case 5:
 			error = "Authentication token expired";
+			break;
+		    case 6:
+			error = "Connection limit refusal";	// too many characters online from one address (the server's ERR_LIMIT; the user, 2026-12-30)
 			break;
 		    default:
 			error = "Connection failed";
