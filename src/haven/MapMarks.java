@@ -154,13 +154,18 @@ class MapMarks {
 
 	private static final Text HINT = Text.render("Click where the marker goes");
 
+	/** A line of text on a dark box at the top middle of the map, y below its top. */
+	static void banner(GOut g, MiniMap mm, Tex text, int y) {
+		Coord at = new Coord((mm.sz.x - text.sz().x) / 2, y);
+		g.chcolor(0, 0, 0, 160);
+		g.frect(at.sub(3, 1), text.sz().add(6, 2));
+		g.chcolor();
+		g.image(text, at);
+	}
+
 	/** While the button is pressed: the marker goes along with the mouse. */
 	static void drawPlacing(GOut g, MiniMap mm, Coord c) {
-		Coord at = new Coord((mm.sz.x - HINT.sz().x) / 2, 4);
-		g.chcolor(0, 0, 0, 160);
-		g.frect(at.sub(3, 1), HINT.sz().add(6, 2));
-		g.chcolor();
-		g.image(HINT.tex(), at);
+		banner(g, mm, HINT.tex(), 4);
 		if (!c.isect(Coord.z, mm.sz)) return;
 		g.chcolor(0, 0, 0, 255);
 		g.frect(c.sub(4, 4), new Coord(9, 9));

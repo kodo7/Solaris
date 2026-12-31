@@ -610,6 +610,7 @@ public class MiniMap extends Widget {
 			MapMarks.draw(og, this);
 			drawWalk(og);
 			PartyMarks.draw(og, this, mv);
+			MapBiome.draw(og, this, mv);
 			if (marking)
 				MapMarks.drawPlacing(og, this, ui.mc.sub(parent.rootpos().add(this.c)));
 		}

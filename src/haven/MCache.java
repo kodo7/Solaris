@@ -474,6 +474,7 @@ public class MCache {
                 msg.off += 2;
             }
         }
+        Grid got = null;
         synchronized (req) {
             synchronized (grids) {
                 if (req.containsKey(c)) {
@@ -529,9 +530,12 @@ public class MCache {
                     }
                     grids.put(c, g);
                     g.render();
+                    got = g;
                 }
             }
         }
+        if (got != null && got.mnm != null)		// (above ground: caves and houses have no picture)
+            MapBiome.keep(c, got.tiles, setnames);
     }
 
 	public void mapdata(Message msg) {
