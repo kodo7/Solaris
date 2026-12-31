@@ -461,6 +461,16 @@ public class OptWnd extends Window {
 		new Label(new Coord(10, 405), tab, "WARNING: Disabling camera borders can cause issues when entering a house or cave.");
 		new Label(new Coord(10, 425), tab, "Check and uncheck this option if you need to fix this issue.");
 
+	    final Label edge = new Label(new Coord(10, 460), tab, "Get Closer To The Screen Edge: " + Config.cameraEdge + "%");
+	    new HSlider(new Coord(10, 480), 180, tab, 0, 20, Config.cameraEdge / 5) {
+		{ tooltip = "With The Fixators and The Borderizer: how far you can drag the view. Not for King's Quest, Pan-O-Rama or The Predictor."; }
+
+		public void changed() {
+		    Config.cameraEdge = val * 5;
+		    edge.settext("Get Closer To The Screen Edge: " + Config.cameraEdge + "%");
+		    Config.saveOptions();
+		}
+	    };
 	}
 
 		{ /* AUDIO TAB */

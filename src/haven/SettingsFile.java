@@ -96,6 +96,7 @@ public final class SettingsFile {
 		{ "zoom", "true", "Zoom with the mouse wheel." },
 		{ "smoothZoom", "false", "Zoom glides to the new level. false: it jumps there at once." },
 		{ "noborders", "false", "Let the camera move past the screen's edges (can cause trouble entering a house or cave)." },
+		{ "camera_edge", "0", "How close to the screen's edge your character can get before the camera follows: 0 (as usual) to 100 (almost at the edge)." },
 		{ "defcam", "fixed", "Camera type (the options window sets this)." },
 		{ "camargs", "", "That camera's own settings (the options window sets this)." },
 		{ "clicktgtarg1", "10", "Speed of the click-to-move camera, 0 (fast) to 20 (slow)." },

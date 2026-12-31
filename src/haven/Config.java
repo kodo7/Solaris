@@ -88,6 +88,8 @@ public class Config {
 	public static boolean zoom;
 	public static boolean smoothZoom;
 	public static boolean noborders;
+	/** How much closer to the screen's edges the character may get before the camera follows, in % (MapView.Camera.borderize). */
+	public static int cameraEdge = 0;
 	public static boolean simple_plants = true;
 	public static boolean aimacrazyman = false;
 	public static Set<String> hideObjectList;
@@ -504,6 +506,8 @@ public class Config {
 		zoom = options.getProperty("zoom", "true").equals("true");
 		smoothZoom = options.getProperty("smoothZoom", "false").equals("true");
 		noborders = options.getProperty("noborders", "false").equals("true");
+		try { cameraEdge = Utils.clip(Integer.parseInt(options.getProperty("camera_edge", "0").trim()), 0, 100); }
+		catch (NumberFormatException e) { cameraEdge = 0; }
 		new_chat = options.getProperty("new_chat", "false").equals("true");
 		use_smileys = options.getProperty("use_smileys", "true").equals("true");
 		try { chatFontSize = Math.max(CHAT_FONT_MIN, Math.min(CHAT_FONT_MAX, Integer.parseInt(options.getProperty("chat_font_size", "12").trim()))); } catch (NumberFormatException e) { chatFontSize = 12; }
@@ -678,6 +682,7 @@ public class Config {
 		options.setProperty("zoom", zoom ? "true" : "false");
 		options.setProperty("smoothZoom", smoothZoom ? "true" : "false");
 		options.setProperty("noborders", noborders ? "true" : "false");
+		options.setProperty("camera_edge", String.valueOf(cameraEdge));
 		options.setProperty("new_chat", new_chat ? "true" : "false");
 		options.setProperty("use_smileys", use_smileys ? "true" : "false");
 		options.setProperty("chat_font_size", String.valueOf(chatFontSize));

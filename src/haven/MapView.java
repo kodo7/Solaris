@@ -339,6 +339,15 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					Math.max(0, (sz.y / 2) - Math.min(border.y, sz.y / 4))));
 		}
 
+		/* The least the feet keep from the view's edges, at the far end of Config.cameraEdge. The character's
+		 * picture reaches up to 48 pixels above them (a druid's helm, a fishing pole), 36 to a side and 15 below. */
+		private static final int EDGE_SIDE = 40, EDGE_TOP = 55, EDGE_BOTTOM = 20;
+
+		/** room, or further out towards closest, by as much of the way as Options > Camera says. */
+		private static int closer(int room, int closest) {
+			return (room + Math.max(0, closest - room) * Config.cameraEdge / 100);
+		}
+
 		public static void borderize(MapView mv, Gob player, Coord sz,
 				Coord border) {
 			if (Config.noborders) {
@@ -346,11 +355,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			Coord mc = mv.mc;
 			Coord oc = m2s(mc).inv();
-			Coord room = room(sz, border);
-			int bt = -room.y;
-			int bb = room.y;
-			int bl = -room.x;
-			int br = room.x;
+			Coord room = room(sz, border), half = sz.div(2);
+			int bt = -closer(room.y, half.y - EDGE_TOP);
+			int bb = closer(room.y, half.y - EDGE_BOTTOM);
+			int br = closer(room.x, half.x - EDGE_SIDE);
+			int bl = -br;
 			Coord sc = m2s(player.position()).add(oc);
 			if (sc.x < bl)
 				mc = mc.add(s2m(new Coord(sc.x - bl, 0)));
