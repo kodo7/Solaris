@@ -2368,6 +2368,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 		drawcurioses(g);
 		Auras.draw(g, this, lit);
+		TargetMark.draw(g, this, oc);
 		drawtracking(g);
 
 		if (curf != null)
