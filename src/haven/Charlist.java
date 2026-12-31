@@ -33,7 +33,7 @@ import java.util.*;
  * The character list, drawn as the chat panel is (the user, 2026-12-29): one panel, "Your
  * Characters", a dark card for each character (portrait, name, a flat Play button), and the
  * server's New Character button at its foot. Up and Down in the title bar (or the mouse wheel)
- * when there are more than fit.
+ * when there are more than fit. Log Out, in the window's bottom left corner, comes and goes with it.
  */
 public class Charlist extends Widget implements Window.Panelled {
     public static final int W = 330, TOP = 32, CARD = 96, GAP = 8, PAD = 10, FOOT = 40;
@@ -41,6 +41,7 @@ public class Charlist extends Widget implements Window.Panelled {
     public static final int LOGO_BOTTOM = 187, SPACE = 600 - LOGO_BOTTOM;
     /** Where that space starts (its y when made: RemoteUI puts it there). */
     private final int spaceTop;
+    private final LogOutCorner logout;
     static final Tex TITLE = Window.PANEL_TITLE.render("Your Characters").tex();
     public int height, y;
     public Button sau, sad;
@@ -99,11 +100,15 @@ public class Charlist extends Widget implements Window.Panelled {
 		}
 	    };
 	sau.visible = sad.visible = false;
+	logout = new LogOutCorner(parent);
 	Account.here().own(Mine.class).instance = this;
     }
 
-    /** Centred in the space under the logo, as tall as it is now (the user, 2026-12-29). */
-    private void centre() { this.c = new Coord(this.c.x, spaceTop + Math.max(0, (SPACE - sz.y) / 2)); }
+    /** Centred in the space under the logo, as tall as it is now (the user, 2026-12-29), but never down onto Log Out. */
+    private void centre() {
+	int y = spaceTop + Math.max(0, (SPACE - sz.y) / 2);
+	this.c = new Coord(this.c.x, Math.min(y, LogOutCorner.top() - 4 - sz.y));
+    }
 
     public void scroll(int amount) {
 	y += amount;
@@ -118,6 +123,7 @@ public class Charlist extends Widget implements Window.Panelled {
     private int cardY(int i) { return(TOP + i * (CARD + GAP)); }
 
     public void draw(GOut g) {
+	centre();		// (the window may have been resized)
 	Window.drawPanelBox(g, Coord.z, sz, TITLE);
 	synchronized(chars) {
 	    for(Char c : chars) {
@@ -158,6 +164,36 @@ public class Charlist extends Widget implements Window.Panelled {
      *  button made just before its card was listed was once stretched to the panel's width, 2026-12-29). */
     static class PlayButton extends Button {
 	PlayButton(Widget parent) { super(new Coord(0, 0), 76, parent, "Play"); }
+    }
+
+    /** Log Out. Beside the list, not in it (a widget gets no clicks outside of its parent), and
+     *  Panelled, so that its button is flat as the list's are. */
+    static class LogOutCorner extends Widget implements Window.Panelled {
+	static final int WIDTH = 100, HEIGHT = 19, EDGE = 6;
+
+	LogOutCorner(Widget parent) {
+	    super(Coord.z, new Coord(WIDTH, HEIGHT), parent);
+	    new Button(Coord.z, WIDTH, this, "Log Out") {
+		public void click() {
+		    ui.sess.close();
+		}
+	    };
+	    place();
+	}
+
+	/** Its top, in the window as it is now. */
+	static int top() { return(MainFrame.getInnerSize().y - EDGE - HEIGHT); }
+
+	private void place() {
+	    if(parent != ui.root)
+		parent.sz = MainFrame.getInnerSize();	// (the server's screen: as big as the window, or clicks get lost)
+	    c = new Coord(EDGE, top());
+	}
+
+	public void draw(GOut g) {
+	    place();
+	    super.draw(g);
+	}
     }
 
     private boolean isPlay(Widget w) {
@@ -231,6 +267,7 @@ public class Charlist extends Widget implements Window.Panelled {
 
     @Override
     public void destroy() {
+     ui.destroy(logout);		// (the server removes only its own widgets)
      Account.here().own(Mine.class).instance = null;
     }
 }
