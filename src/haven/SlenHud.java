@@ -30,6 +30,7 @@ import java.awt.Color;
 import java.awt.event.KeyEvent;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -56,9 +57,7 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 	Button sub, sdb;
 	VC vc;
 	static Text.Foundry errfoundry = new Text.Foundry(new java.awt.Font(
-			"SansSerif", java.awt.Font.BOLD, 14), new Color(192, 0, 0));
-	Text lasterr;
-	long errtime;
+			"SansSerif", java.awt.Font.BOLD, 14), Color.WHITE);
 	OptWnd optwnd = null;
 	static int dh;
 
@@ -206,12 +205,108 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 		return (c.add(bgc.inv()));
 	}
 
-	/** How far above the bottom of the screen the red message line shows. */
-	static final int ERR_UP = 200;
+	/*
+	 * The notices (errors, "X is online now"...): stacked just above the chat, the newest at the bottom,
+	 * each on its own dark box, as in Hurricane (the user, 2027-01-01).
+	 */
+	/** How many show at once, and for how long each (ms): Hurricane's defaults. */
+	static final int NOTICES = 5;
+	static final long NOTICE_MS = 4000;
+	static final Color NOTICE_BG = new Color(0, 0, 0, 192);
+	/** An error's red: lighter than Hurricane's (192, 0, 0), to be readable on the dark box. */
+	static final Color ERRCOL = new Color(255, 85, 85);
+	/** Around a notice's text in its box, and between two boxes. */
+	private static final Coord NOTICE_PAD = new Coord(5, 2);
+	private static final int NOTICE_GAP = 2;
+
+	private static class Notice {
+		final String msg;
+		final Color col;
+		final long time = System.currentTimeMillis();
+		Text text;		// made when it is first drawn
+
+		Notice(String msg, Color col) {
+			this.msg = msg;
+			this.col = col;
+		}
+	}
+
+	/** Come in since the last frame, from any thread (scripts, the network): locked on itself. */
+	private final List<Notice> newnotices = new ArrayList<Notice>();
+	/** On the screen, the oldest first: only for the drawing thread. */
+	private final List<Notice> notices = new ArrayList<Notice>();
 
 	public void error(String err) {
-		lasterr = errfoundry.render(err);
-		errtime = System.currentTimeMillis();
+		error(err, ERRCOL);
+	}
+
+	/** A notice in a color of its own. */
+	public void error(String err, Color col) {
+		if ((err == null) || err.isEmpty())
+			return;
+		synchronized (newnotices) {
+			newnotices.add(new Notice(err, col));
+			if (newnotices.size() > NOTICES)		// (nothing is drawn while the interface is hidden)
+				newnotices.remove(0);
+		}
+	}
+
+	/** Takes in the new notices, drops those whose time is up or that are too many. */
+	private void ticknotices() {
+		synchronized (newnotices) {
+			notices.addAll(newnotices);
+			newnotices.clear();
+		}
+		long now = System.currentTimeMillis();
+		int over = notices.size() - NOTICES;
+		for (Iterator<Notice> i = notices.iterator(); i.hasNext(); over--) {
+			Notice n = i.next();
+			if ((over > 0) || (now - n.time > NOTICE_MS)) {
+				if (n.text != null)
+					n.text.tex().dispose();
+				i.remove();
+			}
+		}
+	}
+
+	/** Draws the notices at the chat (g: the whole screen), where it is after this frame's moves. */
+	private void drawnotices(GOut g) {
+		Coord scr = MainFrame.getInnerSize();
+		int lineh = errfoundry.height() + NOTICE_PAD.y * 2 + NOTICE_GAP;
+		int h = 0;
+		for (Notice n : notices) {
+			if (n.text == null) {
+				int maxw = Math.max(100, scr.x - NOTICE_PAD.x * 2);
+				n.text = errfoundry.render(n.msg, n.col);
+				if (n.text.sz().x > maxw)		// wider than the screen: on several lines
+					n.text = errfoundry.renderwrap(n.msg, n.col, maxw);
+			}
+			h += n.text.sz().y + NOTICE_PAD.y * 2 + NOTICE_GAP;
+		}
+		int x = 5, top = scr.y, bottom = scr.y;		// the chat, or its small button while it is hidden
+		if (ui.chat instanceof ChatPanel) {
+			ChatPanel chat = (ChatPanel) ui.chat;
+			Widget at = chat.visible ? chat : chat.showbtn;
+			x = at.c.x;
+			top = at.c.y;
+			bottom = at.c.y + at.sz.y;
+		}
+		// Below the chat if a full stack has no room above it (not only this one: it would jump as it grows)
+		int y;
+		if ((top >= Math.max(h, lineh * NOTICES)) || (top >= scr.y - bottom))
+			y = top - h;
+		else
+			y = bottom + NOTICE_GAP;
+		y = Math.max(0, Math.min(y, scr.y - h));
+		for (Notice n : notices) {
+			Coord bsz = n.text.sz().add(NOTICE_PAD.mul(2));
+			Coord bc = new Coord(Math.max(0, Math.min(x, scr.x - bsz.x)), y);
+			g.chcolor(NOTICE_BG);
+			g.frect(bc, bsz);
+			g.chcolor();
+			g.image(n.text.tex(), bc.add(NOTICE_PAD));
+			y += bsz.y + NOTICE_GAP;
+		}
 	}
 
 	/** When the auto-drink last asked the server for a drink (ms). */
@@ -237,7 +332,7 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 	public void draw(GOut g) {
 		autoDrink();
 		// The bar itself is no longer drawn: it held only the chat, now in its own panel (ChatPanel).
-		// It stays, out of sight at the bottom of the screen, for the error line and the command line above it.
+		// It stays, out of sight at the bottom of the screen, for the command line above it.
 		c.x = (MainFrame.innerSize.width - sz.x) / 2;
 		c.y = MainFrame.innerSize.height;
 		super.draw(g);
@@ -248,20 +343,15 @@ public class SlenHud extends ConsoleHost implements DTarget, DropTarget,
 			eg.frect(new Coord(0,0), new Coord(sz.x, 20));
 			eg.chcolor(255, 255, 255, 255);
 			drawcmd(g.reclip(new Coord(0, -20), new Coord(sz.x, 20)), new Coord(15, 0));
-		} else if (lasterr != null) {
-			if ((System.currentTimeMillis() - errtime) > 3000) {
-				lasterr = null;
-			} else {
-				// Higher up the screen, in the middle, where it is easy to see (the user, 2026-12-28): the
-				// bottom line it had was hidden behind the chat and the toolbars once the bar was gone.
-				int w = lasterr.sz().x + 30, h = lasterr.sz().y + 6;
-				GOut eg = g.reclip(new Coord((sz.x - w) / 2, -ERR_UP), new Coord(w, h));
-				eg.chcolor(20, 20, 20, 170);
-				eg.frect(new Coord(0,0), new Coord(w, h));
-				eg.chcolor(255, 200, 200, 255);
-				eg.image(lasterr.tex(), new Coord(15, 3));
-				eg.chcolor();
-			}
+		}
+
+		ticknotices();
+		if (!notices.isEmpty()) {
+			ui.drawafter(new UI.AfterDraw() {		// over the windows, and no widget: clicks go through
+				public void draw(GOut g) {
+					drawnotices(g);
+				}
+			});
 		}
 	}
 

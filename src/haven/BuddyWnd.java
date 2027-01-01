@@ -727,7 +727,7 @@ public class BuddyWnd extends Window {
 					String str = b.name.text + " is "
 							+ ((online > 0) ? "online" : "offline") + " now";
 					ui.cons.out.println(str);
-					if(Config.onlineNotifier) ui.slenhud.error(str);
+					if(Config.onlineNotifier) ui.slenhud.error(str, gc[b.group]);
 				}
 			}
 		} else if (msg == "chnm") {
