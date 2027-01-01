@@ -941,13 +941,33 @@ public class OptWnd extends Window {
 		}
 	    }).a = Config.clickAuras;
 	    (new CheckBox(new Coord(260, 220), tab, "Alt + Left Click Walks While Holding An Item") {
-		{ tooltip = "With an item on the cursor, Alt + left click in the world walks there instead of dropping it. On an inventory it still puts the item there."; }
+		{ tooltip = "Alt + left click in the world walks there, and the item stays on the cursor. Switches off \"Only Drop Held Items With Alt\"."; }
 
 		public void changed(boolean val) {
 		    Config.altWalk = val;
+		    if (val) Config.altDrop = false;
 		    Config.saveOptions();
 		}
+
+		public void draw(GOut g) {
+		    a = Config.altWalk;		// the one below may switch it off
+		    super.draw(g);
+		}
 	    }).a = Config.altWalk;
+	    (new CheckBox(new Coord(270, 245), tab, "Only Drop Held Items With Alt") {	// (further right: the box beside it is long)
+		{ tooltip = "Left click in the world walks there, and the item stays on the cursor. Alt + left click drops it. Switches off the option above."; }
+
+		public void changed(boolean val) {
+		    Config.altDrop = val;
+		    if (val) Config.altWalk = false;
+		    Config.saveOptions();
+		}
+
+		public void draw(GOut g) {
+		    a = Config.altDrop;		// the one above may switch it off
+		    super.draw(g);
+		}
+	    }).a = Config.altDrop;
 	    new Label(new Coord(30, 280), tab, "Space Hearthing: swaps the default keys of Hearth Fire travel and hiding the chat.");
 	    new Label(new Coord(30, 295), tab, "Ctrl Lift: Ctrl + right click an object to lift it.");
 	    new Label(new Coord(30, 310), tab, "Land Memorizing off: Ctrl + right click on land is a plain right click.");

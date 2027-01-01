@@ -1200,6 +1200,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				&& ui.root.cursor != null && ui.root.cursor.name.endsWith("/arw");
 	}
 
+	/** With these modifiers (as UI.modflags), does a left click in the world walk, and not drop the item on the cursor? */
+	private static boolean itemWalks(int mod) {
+		return Config.altDrop ? (mod & 4) == 0 : Config.altWalk && mod == 4;
+	}
+
 	/** A plain left press: held on, it keeps walking toward the cursor (see tickHold). */
 	private void hold(Coord at, Coord sent, Item item) {
 		pmousepos = at;		// a click that brings the window to the front may come without a mouse move
@@ -1233,12 +1238,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return;
 		if (overruled || !ui.grabbingmouse(this) || Account.hidden() || HavenPanel.focusLosses != holdFocus
 				|| !walkMode() || Errand.current() != null || (walk != null && walk != holdPath)
-				|| (holdItem != null && (!ui.modmeta || Errand.held(ui) != holdItem))) {
+				|| (holdItem != null && (!itemWalks(ui.modflags() & 4) || Errand.held(ui) != holdItem))) {
 			unhold();
 			return;
 		}
 		long now = System.currentTimeMillis();
-		if (now < holdDue || ui.modflags() != (holdItem != null ? 4 : 0) || !rawmouse.isect(Coord.z, MainFrame.getInnerSize()))
+		int mod = (holdItem != null) ? ui.modflags() & ~4 : ui.modflags();	// (Alt is as it should be, see above)
+		if (now < holdDue || mod != 0 || !rawmouse.isect(Coord.z, MainFrame.getInnerSize()))
 			return;
 		if (walk != null) {		// the pathfinder makes way for walking straight
 			walk.stopPF();
@@ -1255,7 +1261,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		super.wdgmsg(this, "click", rawmouse, to, 1, 0);
 	}
 
-	/** Alt + left click with an item on the cursor: a plain walk there, also with an object under the mouse. */
+	/** A left click with an item on the cursor that is to stay there (see itemWalks): a plain walk there, also with an object under the mouse. */
 	private void walkWithItem(Coord c0, Item item) {
 		if (!walkMode())		// the click would do something else there; the item stays all the same
 			return;
@@ -3050,12 +3056,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public boolean drop(Coord cc, Coord ul) {
-		Item item = (Config.altWalk && ui.modflags() == 4) ? Errand.held(ui) : null;
+		Item item = itemWalks(ui.modflags()) ? Errand.held(ui) : null;
 		if (item != null) {
 			walkWithItem(cc, item);
 			return (true);
 		}
-		wdgmsg("drop", ui.modflags());
+		wdgmsg("drop", Config.altDrop ? ui.modflags() & ~4 : ui.modflags());	// (there Alt is only what makes it drop)
 		return (true);
 	}
 

@@ -183,6 +183,8 @@ public class Config {
 	public static final int HOLD_WALK_STEP = 50, MAX_HOLD_WALK = 1000;
 	// Alt + left click with an item on the cursor walks instead of dropping it.
 	public static boolean altWalk = true;
+	// The reverse: a left click walks, and only Alt + left click drops the item. Only one of the two can be on.
+	public static boolean altDrop = false;
 	// Shift + scroll over an inventory, stockpile or barter stand moves items the other way.
 	public static boolean reverseShiftScroll = false;
 	public static Color hideColor = new Color(0, 0, 0, 128);	// (default: black at 50%)
@@ -618,7 +620,8 @@ public class Config {
 		bgfps = fpsLimit("fps_limit_bg", bgfps);
 		vsync = !options.getProperty("vsync", "true").equals("false");
 		holdToWalk = options.getProperty("holdToWalk", "false").equals("true");
-		altWalk = options.getProperty("altWalk", "true").equals("true");
+		altDrop = options.getProperty("altDrop", "false").equals("true");
+		altWalk = options.getProperty("altWalk", "true").equals("true") && !altDrop;
 		reverseShiftScroll = options.getProperty("reverseShiftScroll", "false").equals("true");
 		try {
 			holdWalkInterval = Utils.clip(Integer.parseInt(options.getProperty("holdWalkInterval", "").trim()), HOLD_WALK_STEP, MAX_HOLD_WALK);
@@ -785,6 +788,7 @@ public class Config {
 		options.setProperty("vsync", vsync ? "true" : "false");
 		options.setProperty("holdToWalk", holdToWalk ? "true" : "false");
 		options.setProperty("altWalk", altWalk ? "true" : "false");
+		options.setProperty("altDrop", altDrop ? "true" : "false");
 		options.setProperty("holdWalkInterval", String.valueOf(holdWalkInterval));
 		options.setProperty("reverseShiftScroll", reverseShiftScroll ? "true" : "false");
 
