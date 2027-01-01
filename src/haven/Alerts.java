@@ -319,13 +319,19 @@ public class Alerts {
 
 	private static final Pattern PERCENT = Pattern.compile("(\\d+)\\s*%");
 
-	/** The hunger meter's text changed. Its second number is how full we are. */
-	static synchronized void hunger(String text) {
+	/** How full we are, in %: the second percentage in the hunger meter's text. -1 if there is none. */
+	static int fullness(String text) {
 		Matcher m = PERCENT.matcher(text);
-		if (!m.find() || !m.find())
+		return (m.find() && m.find()) ? Integer.parseInt(m.group(1)) : -1;
+	}
+
+	/** The hunger meter's text changed. */
+	static synchronized void hunger(String text) {
+		int full = fullness(text);
+		if (full < 0)
 			return;
 		Mine my = Account.here().own(Mine.class);
-		boolean hungry = Integer.parseInt(m.group(1)) < HUNGRY;
+		boolean hungry = full < HUNGRY;
 		if (hungry && !my.hungry)
 			ring(HUNGER);
 		my.hungry = hungry;

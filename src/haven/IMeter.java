@@ -39,6 +39,10 @@ import java.util.regex.Pattern;
 public class IMeter extends HudBar {
 	private static final Coord OLDSZ = new Coord(63, 18), OLDOFF = new Coord(13, 7), OLDBAR = new Coord(49, 4);
 	private static final Pattern NUMBER;
+	/** Hunger, by how full we are in %: starving, very hungry from 50, hungry or full from 80, overstuffed over 100. */
+	private static final int VERY_HUNGRY = 50, FED = 80, MAX_FULL = 100;
+	private static final Color STARVING_COL = new Color(122, 14, 14), VERY_HUNGRY_COL = new Color(212, 116, 16),
+			FED_COL = new Color(52, 142, 48), OVERSTUFFED_COL = new Color(250, 30, 30);
 
 	static {
 		String one = "-?\\d+(?:[.,]\\d+)*(?:\\s*%)?";
@@ -104,7 +108,21 @@ public class IMeter extends HudBar {
 		return "meter_" + kind;
 	}
 
+	private static Color hungerColor(int full) {
+		if (full < VERY_HUNGRY)
+			return STARVING_COL;
+		if (full < FED)
+			return VERY_HUNGRY_COL;
+		return (full <= MAX_FULL) ? FED_COL : OVERSTUFFED_COL;
+	}
+
 	BufferedImage render(boolean lit) {
+		Object tip = tooltip;
+		int full = (kind.equals("hngr") && (tip instanceof String)) ? Alerts.fullness((String) tip) : -1;
+		if (full >= 0) {		// one fill for the total, instead of the server's
+			Meter total = new Meter(hungerColor(full), Math.min(full, MAX_FULL));
+			return HudArt.meter(sz, kind, Collections.singletonList(total), full + "%", lit);
+		}
 		return HudArt.meter(sz, kind, meters, text(), lit);
 	}
 
