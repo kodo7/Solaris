@@ -76,6 +76,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	boolean plontile;
 	int plrad = 0;
 	public int playergob = -1;
+	/** The animal the player steers (driving a wagon: its ox), whose path line is drawn as their own; -1 none (the server's "steer", 2027-01-01). */
+	public int steergob = -1;
 
 	/** The screen offset of the map (used by the pathfinder's drawing). */
 	public Coord getOC() {
@@ -192,6 +194,29 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	private double onscreen(double v) {
 		return gliding() ? v : Math.floor(v + 0.5 + 1e-6) + 1.0 / 64;
+	}
+
+	/**
+	 * A crop's stage label ("2/4"), white, or green when fully grown, with its black shadow a pixel
+	 * down and right: made once and kept (the user, 2026-12-31: crop stages were slow, as every crop
+	 * drew its text from scratch twice every frame). Its picture is a pixel wider and taller than the text.
+	 */
+	private static final java.util.Map<String, Tex> cropLabels = new java.util.HashMap<String, Tex>();
+	static Tex cropLabel(String txt, boolean done) {
+		String key = (done ? "g" : "w") + txt;
+		Tex t = cropLabels.get(key);
+		if (t == null) {
+			java.awt.image.BufferedImage sh = Text.render(txt, java.awt.Color.BLACK).img;
+			java.awt.image.BufferedImage fg = Text.render(txt, done ? new java.awt.Color(120, 255, 120) : java.awt.Color.WHITE).img;
+			java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(fg.getWidth() + 1, fg.getHeight() + 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+			java.awt.Graphics gr = img.getGraphics();
+			gr.drawImage(sh, 1, 1, null);
+			gr.drawImage(fg, 0, 0, null);
+			gr.dispose();
+			t = new TexI(img);
+			cropLabels.put(key, t);
+		}
+		return t;
 	}
 
 	/** Has what is drawn next moved as far as this gob is from its sc (see setsc), or back with null. */
@@ -1537,6 +1562,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					radiuses.put("gfx/terobjs/bhived", plrad);
 			}
 			this.plob = plob;
+		} else if (msg == "steer") {			// driving a wagon: the path line is its ox's (the server, 2027-01-01)
+			steergob = (Integer) args[0];
 		} else if (msg == "unplace") {
 			if (plob != null)
 				glob.oc.lrem(plob);
@@ -2576,6 +2603,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			bend(null);
 			Leaves.frame(g, this, sprites);		// (now and then a leaf falls from a tree: the user, 2026-12-28)
+			MineDust.frame(g, this, oc);		// (a little dust where a tile was just mined through: the user, 2026-12-31)
 			nudge(g, null);
 			for (Sprite.Part part : obscured) {
 				nudge(g, (Gob) part.owner);
@@ -2650,7 +2678,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				curf = null;
 			}
 			if (Config.showCropStages) {                // each crop's stage over it: 2/4, green when fully grown (Options > General)
+				g.chcolor();
 				for (Gob gob : glob.oc) {
+					Coord at = gob.sc;
+					if (at == null || at.x < -60 || at.y < -60 || at.x > sz.x + 60 || at.y > sz.y + 90)
+						continue;                           // (off the screen: not drawn; the user, 2026-12-31: crop stages were slow)
 					ResDrawable rd = gob.getattr(ResDrawable.class);
 					if (rd == null || !(rd.spr instanceof haven.resutil.GrowingPlant))
 						continue;
@@ -2658,13 +2690,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					if (p.stages <= 1)
 						continue;
 					boolean done = p.stage >= p.stages - 1;
-					String txt = (p.stage + 1) + "/" + p.stages;
+					Tex t = cropLabel((p.stage + 1) + "/" + p.stages, done);
+					int w = t.sz().x - 1, h = t.sz().y - 1;     // (the text's own size: the picture has a pixel more for its shadow)
 					nudge(g, gob);
-					g.chcolor(java.awt.Color.BLACK);           // (a shadow, to read on bright ground)
-					g.atext(txt, gob.sc.add(1, -7), 0.5, 1);
-					g.chcolor(done ? new java.awt.Color(120, 255, 120) : java.awt.Color.WHITE);
-					g.atext(txt, gob.sc.add(0, -8), 0.5, 1);
-					g.chcolor();
+					g.image(t, at.add((int) ((double) w * -0.5), -8 - h));
 				}
 			}
 			if (Config.show_gob_health) {
@@ -2925,13 +2954,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					for (Gob gob : glob.oc) {
 						if(gob == null) continue;
 						if(gob.sc == null) continue;
-						if (!(gob.isPlayer() || gob.resname().contains("boat")) && !Config.showpathAll) continue;
+						boolean steered = gob.id == steergob;	// (the ox of the wagon they drive: their path)
+						if (!(gob.isPlayer() || steered || gob.resname().contains("boat")) && !Config.showpathAll) continue;
 						Moving move_attr = gob.getattr(Moving.class);
 						if(move_attr == null) continue;
 						if (move_attr instanceof LinMove) {
 							LinMove lin_move = (LinMove) move_attr;
 							pc = m2s(lin_move.t).add(oc);
-							if(gob.id == playergob)
+							if(gob.id == playergob || steered)
 						    	g.chcolor(Color.GREEN);
 						    else
 						    	g.chcolor(Color.WHITE);

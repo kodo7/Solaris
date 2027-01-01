@@ -38,11 +38,10 @@ class MoveCost {
 	}
 
 	private final List<Need> needs = new ArrayList<Need>();
-	private final boolean emptyHands, rope;		// only told in words, below the effects
+	private final boolean emptyHands;		// only told in words, below the effects
 
 	private MoveCost(Resource res) {
 		emptyHands = res.name.equals("paginae/atk/strangle");
-		rope = res.name.equals("paginae/atk/quell");
 		Resource.Pagina pg = res.layer(Resource.pagina);
 		int end = (pg == null) ? -1 : pg.text.indexOf(EFFECTS);
 		if (end < 0) return;
@@ -96,11 +95,7 @@ class MoveCost {
 
 	/** Our equipment is only known while its window is open (null: it is not, and then this is no obstacle). */
 	private boolean equipped(Equipory own) {
-		if (own == null) return true;
-		if (emptyHands) return own.equed.get(Hands.LEFT) == null && own.equed.get(Hands.RIGHT) == null;
-		if (!rope) return true;
-		for (Item item : own.equed)
-			if (item != null && item.GetResName().equals("gfx/invobjs/rope")) return true;
-		return false;
+		if (own == null || !emptyHands) return true;
+		return own.equed.get(Hands.LEFT) == null && own.equed.get(Hands.RIGHT) == null;
 	}
 }

@@ -44,6 +44,13 @@ public class Ambience {
 	static final String RAIN = "sfx/amb/rain";
 	/** Below ground, in any cave or mine (mineamb1, mineamb2: the user, 2026-12-29), in place of the outdoor sounds. */
 	static final String CAVE = "sfx/amb/cave", CAVE_TUNE = "sfx/music/cave";
+	/**
+	 * The night's own bed on land (the user, 2026-12-31: nightamb1-3): the day's bed and its birds by
+	 * day, this by night, eased across dusk and dawn as Lighting Mood's colours (LightMood.KEYS): night
+	 * from 19:36 to 4:30, day from 5:48 to 18:18. It keeps the same breaks as the day's.
+	 */
+	static final String NIGHT = "sfx/amb/night";
+	static final double DUSK_FROM = 18.3, DUSK_TO = 19.6, DAWN_FROM = 4.5, DAWN_TO = 5.8;
 	static final double RAIN_DUCK = 0.6;
 	static final double BEACH_NEAR = 8, BEACH_FAR = 18, ZONE_EASE = 4;
 	/**
@@ -102,12 +109,14 @@ public class Ambience {
 	/** The volumes wanted now (0 to 1), set each frame (tick), followed smoothly by the mixer. */
 	static volatile double bedWant = 0, songWant = 0;
 	static volatile boolean songsAllowed = false;
-	static volatile List<Ogg> bed = null, accents = null, beach = null, sea = null, rain = null, cave = null;
+	static volatile List<Ogg> bed = null, accents = null, beach = null, sea = null, rain = null, cave = null, night = null;
 	/** How loud the rain should be (0 none); how much it rains (Rain.level). */
 	static volatile double rainWant = 0, rainLevel = 0;
-	private static Resource rainRes = null, caveRes = null;
+	private static Resource rainRes = null, caveRes = null, nightRes = null;
 	/** How much of each place's sound is wanted (0 to 1, together 1): set by tick, every half second. */
 	static volatile double landW = 1, beachW = 0, seaW = 0, caveW = 0;
+	/** How much it is night (0 day, 1 night), from the game's clock: set by tick. */
+	static volatile double nightW = 0;
 	private static long nextLook = 0;
 	static volatile List<List<Ogg>> songs = null;
 	/** The titles of the songs loaded, in the same order as songs. */
@@ -135,6 +144,8 @@ public class Ambience {
 			return;
 		if (below) { landW = 0; beachW = 0; seaW = 0; caveW = 1; }
 		else caveW = 0;
+		if (ingame && ui.sess.glob != null && ui.sess.glob.ast != null)
+			nightW = nightness(ui.sess.glob.ast.dt * 24);
 		long now = System.currentTimeMillis();
 		if (outdoors && now >= nextLook) {
 			nextLook = now + 500;
@@ -175,12 +186,25 @@ public class Ambience {
 		}
 	}
 
+	/** How much it is night at this hour of the game's day (0 to 24): 0 by day, 1 by night, eased across dusk and dawn. */
+	static double nightness(double h) {
+		h = ((h % 24) + 24) % 24;
+		double u;
+		if (h >= DAWN_TO && h <= DUSK_FROM) return (0);
+		if (h >= DUSK_TO || h <= DAWN_FROM) return (1);
+		if (h > DUSK_FROM && h < DUSK_TO) u = (h - DUSK_FROM) / (DUSK_TO - DUSK_FROM);
+		else u = 1 - (h - DAWN_FROM) / (DAWN_TO - DAWN_FROM);
+		return (u * u * (3 - 2 * u));
+	}
+
 	/** The sound files, loaded once in the background, and handed to the mixer when ready. */
 	private static void load() {
 		if (rainRes == null) rainRes = Resource.load(RAIN);	// (on its own: the rest never waits for it)
 		else if (rain == null && !rainRes.loading) rain = segs(rainRes);
 		if (caveRes == null) caveRes = Resource.load(CAVE);	// (on its own too)
 		else if (cave == null && !caveRes.loading) cave = segs(caveRes);
+		if (nightRes == null) nightRes = Resource.load(NIGHT);	// (on its own too)
+		else if (night == null && !nightRes.loading) night = segs(nightRes);
 		if (!asked) {
 			asked = true;
 			loading.add(Resource.load(BED));
@@ -439,10 +463,10 @@ public class Ambience {
 
 	/** The mix: the bed, the accents and the song, each at its own volume, eased as the volumes change. */
 	static final class Mix implements Audio.CS {
-		final Layer w = new Layer(BED_XFADE), wb = new Layer(BED_XFADE), ws = new Layer(BED_XFADE), wr = new Layer(BED_XFADE), wc = new Layer(BED_XFADE);
+		final Layer w = new Layer(BED_XFADE), wb = new Layer(BED_XFADE), ws = new Layer(BED_XFADE), wr = new Layer(BED_XFADE), wc = new Layer(BED_XFADE), wn = new Layer(BED_XFADE);
 		final Accent bi = new Accent();
 		final Song song = new Song();
-		double bed = 0, mus = 0, gl = 1, gb = 0, gs = 0, gc = 0, brk = 1, gr = 0, rl = 0;
+		double bed = 0, mus = 0, gl = 1, gb = 0, gs = 0, gc = 0, brk = 1, gr = 0, rl = 0, gn = 0;
 		private final double[] t = new double[2];
 		private int n = 0;
 		private final double k = 1 - Math.exp(-1.0 / (EASE_S * RATE / 64));
@@ -470,11 +494,13 @@ public class Ambience {
 				gb += (beachW - gb) * kz;
 				gs += (seaW - gs) * kz;
 				gc += (caveW - gc) * kz;
+				gn += (nightW - gn) * kz;
 				brk += ((playing ? 1 : 0) - brk) * kb;
 				gr += (rainWant - gr) * k;
 				rl += (rainLevel - rl) * k;
 				if (wr.pool == null) wr.pool = rain;
 				if (wc.pool == null) wc.pool = cave;
+				if (wn.pool == null) wn.pool = night;
 				if (w.pool == null) w.pool = Ambience.bed;
 				if (wb.pool == null) wb.pool = beach;
 				if (ws.pool == null) ws.pool = sea;
@@ -486,14 +512,16 @@ public class Ambience {
 			}
 			sm[0] = sm[1] = 0;
 			if (bed > 0.0005) {
-				add(w, gl, sm);
+				double dn = (wn.pool != null) ? gn : 0;	// (until the night's sounds have loaded, the day's go on)
+				add(w, gl * (1 - dn), sm);			// the day's bed, by day
+				if (wn.pool != null) add(wn, gl * dn, sm);	// the night's, by night (the user, 2026-12-31)
 				add(wb, gb, sm);
 				add(ws, gs * 1.3, sm);		// (the sea recording is quieter in its middle)
 				if (wc.pool != null) add(wc, gc, sm);	// (below ground)
-				if (gl > 0.02) {			// (the accents: birds and the like, on land)
+				if (gl * (1 - dn) > 0.02) {		// (the accents: birds and the like, on land, by day)
 					bi.get(t);
-					sm[0] += t[0] * 0.6 * bed * gl * (1 - RAIN_DUCK * rl);
-					sm[1] += t[1] * 0.6 * bed * gl * (1 - RAIN_DUCK * rl);
+					sm[0] += t[0] * 0.6 * bed * gl * (1 - dn) * (1 - RAIN_DUCK * rl);
+					sm[1] += t[1] * 0.6 * bed * gl * (1 - dn) * (1 - RAIN_DUCK * rl);
 				}
 			}
 			if (gr > 0.0005 && wr.pool != null) {	// the rain: through the breaks too

@@ -1133,6 +1133,12 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.lightMood;
+	    (new CheckBox(new Coord(10, 380), tab, "Tile Effects (Mining Dust)") {
+		public void changed(boolean val) {
+		    Config.tileEffects = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.tileEffects;
 	}
 
 	new Frame(new Coord(0, 0), new Coord(0, 0), this);

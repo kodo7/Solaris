@@ -77,6 +77,7 @@ public final class SettingsFile {
 		{ "tileAA", "false", "Blend the edges between ground tiles." },
 		{ "light_mood", "true", "Lighting Mood: each time of day its own colour, a moonlit blue night, warm flickering firelight, the screen's edges a little darker (Options > Video)." },
 		{ "show_rain", "true", "Show the rain (and play its sound) when it rains (Options > Video)." },
+		{ "tile_effects", "true", "A little dust where a tile is mined through (Options > Video)." },
 		{ "fullscreen", "false", "Start the client in full screen (Options > Video; restart the client after changing)." },
 		{ "simple_plants", "true", "Draw crops in a simpler way (the Simple Plants button)." },
 		{ "showRadius", "true", "Show radius rings (the Radius button)." },
