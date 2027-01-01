@@ -85,7 +85,8 @@ public abstract class TexGL extends Tex {
 		return (n);
 	}
 
-	public void render(GOut g, Coord c, Coord ul, Coord br, Coord sz) {
+	/** Makes this the texture drawn with (created first if need be). Returns the color to draw it in. */
+	Color select(GOut g) {
 		GL gl = g.gl;
 		synchronized (idmon) {
 			if ((id != -1) && (mygl != gl)) {
@@ -96,7 +97,12 @@ public abstract class TexGL extends Tex {
 				create(g);
 			g.texsel(id);
 		}
-		Color amb = blend(g, setenv(gl));
+		return (blend(g, setenv(gl)));
+	}
+
+	public void render(GOut g, Coord c, Coord ul, Coord br, Coord sz) {
+		GL gl = g.gl;
+		Color amb = select(g);
 		if (!disableall && bendOn) {
 			renderBent(gl, amb, c, ul, br, sz);
 		} else if (!disableall) {

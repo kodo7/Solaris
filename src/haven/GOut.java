@@ -313,6 +313,10 @@ public class GOut {
 		return (g);
 	}
 
+	int bleed() {
+		return (bleed);
+	}
+
 	public void scale(double d) {
 		gl.glScaled(d, d, d);
 	}

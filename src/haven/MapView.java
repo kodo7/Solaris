@@ -1610,20 +1610,6 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return (r);
 	}
 
-	private Tile getground(Coord tc) throws Loading {
-		Tile r = map.getground(tc);
-		if (r == null)
-			throw (new Loading());
-		return (r);
-	}
-
-	private Tile[] gettrans(Coord tc) throws Loading {
-		Tile[] r = map.gettrans(tc);
-		if (r == null)
-			throw (new Loading());
-		return (r);
-	}
-
 	private int getol(Coord tc) throws Loading {
 		int ol = map.getol(tc);
 		if (ol == -1)
@@ -1631,18 +1617,15 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return (ol);
 	}
 
-	private void drawtile(GOut g, Coord tc, Coord sc) {
-		Tile t;
-
-		try {
-			t = getground(tc);
-			g.image(t.tex(), sc);
-			if (Config.tileAA) {
-				for (Tile tt : gettrans(tc)) {
-					g.image(tt.tex(), sc);
-				}
-			}
-		} catch (Loading e) {
+	private void drawtile(Coord tc, Coord sc) {
+		Tile t = map.getground(tc);
+		if (t == null)
+			return;		// (not loaded yet)
+		ground.add(t.tex(), sc, 0);
+		Tile[] edges = Config.tileAA ? map.gettrans(tc) : null;
+		if (edges != null) {
+			for (int i = 0; i < edges.length; i++)
+				ground.add(edges[i].tex(), sc, i + 1);
 		}
 	}
 
@@ -2272,10 +2255,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		}
 	}
 
+	private final TileBatch ground = new TileBatch();
+
 	public void drawmap(GOut g) {
 		int x, y, i;
 		int stw, sth;
-		Coord oc, tc, ctc, sc;
+		Coord oc, tc, ctc, sc, selsc = null;
 
 		if (Config.profile)
 			curf = prof.new Frame();
@@ -2292,26 +2277,37 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		Water.begin(this);
 		Mist.begin(this);
 		Fireflies.begin(this);
+		ground.begin(g);
 		for (y = 0; y < (sz.y / sth) + 4; y++) {
 			for (x = 0; x < (sz.x / stw) + 5; x++) {
 				for (i = 0; i < 2; i++) {
 					ctc = tc.add(new Coord(x + y - 1, -x + y + i));
 					sc = m2s(ctc.mul(tileSize)).add(oc);
 					sc.x -= tileSize.x * 2;
-					drawtile(g, ctc, sc);
+					drawtile(ctc, sc);
 					sc.x += tileSize.x * 2;
 					Water.tile(g, map, ctc, sc);		// (ripples on water, now and then a glint: the user, 2026-12-28)
 					Mist.tile(map, ctc);			// (morning mist over lakes and rivers: the user, 2026-12-29)
 					Fireflies.tile(map, ctc);		// (fireflies on dark nights: the user, 2026-12-29)
-					if (!Config.newclaim) {
-						drawol(g, ctc, sc);
-					}
 					if (mousepos != null && Config.assign_to_tile)
 						if (mouseTilePos.y == ctc.y && mouseTilePos.x == ctc.x)
-							drawTileSelection(g, ctc, sc);
+							selsc = sc;
 				}
 			}
 		}//for
+		ground.draw();
+		if (!Config.newclaim) {
+			for (y = 0; y < (sz.y / sth) + 4; y++) {
+				for (x = 0; x < (sz.x / stw) + 5; x++) {
+					for (i = 0; i < 2; i++) {
+						ctc = tc.add(new Coord(x + y - 1, -x + y + i));
+						drawol(g, ctc, m2s(ctc.mul(tileSize)).add(oc));
+					}
+				}
+			}
+		}
+		if (selsc != null)
+			drawTileSelection(g, mouseTilePos, selsc);
 		Water.glints(g, oc);
 		Mist.draw(g, oc);
 		// for JSRect
