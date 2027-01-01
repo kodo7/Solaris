@@ -287,8 +287,9 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 					if (img != null) {
 						Tex btex = img.tex();
 						g.image(btex, p.add(1, 1));
-						if (s == pressed) {
-							g.chcolor(new Color(0, 0, 0, 128));
+						Color tint = (s == pressed) ? new Color(0, 0, 0, 128) : MoveCost.usable(ui, btn) ? MoveCost.USABLE : null;
+						if (tint != null) {
+							g.chcolor(tint);
 							g.frect(p.add(1, 1), btex.sz());
 							g.chcolor();
 						}

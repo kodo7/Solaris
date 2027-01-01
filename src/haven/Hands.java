@@ -130,6 +130,12 @@ class Hands {
 		return false;
 	}
 
+	/** The character's own equipment window, once the server has said what is in it; otherwise null. */
+	Equipory known() {
+		Equipory e = window();
+		return (e != null && e.changes > 0) ? e : null;
+	}
+
 	/** The character's own equipment window, not one that shows somebody else's. */
 	private Equipory window() {
 		for (Widget w = ui.root.child; w != null; w = w.next) {

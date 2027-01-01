@@ -279,8 +279,9 @@ public class MenuGrid extends Window {
 					if (bimg == null) continue;   // its picture not there (yet): skip it rather than crash
 					Tex btex = bimg.tex();
 					g.image(btex, p.add(1, 1));
-					if (btn == pressed) {
-						g.chcolor(new Color(0, 0, 0, 128));
+					Color tint = (btn == pressed) ? new Color(0, 0, 0, 128) : MoveCost.usable(ui, btn) ? MoveCost.USABLE : null;
+					if (tint != null) {
+						g.chcolor(tint);
 						g.frect(p.add(1, 1), btex.sz());
 						g.chcolor();
 					}
