@@ -115,6 +115,8 @@ public class Config {
 	public static boolean waterShimmer = true;
 	/** Rain when the server's weather says so (Rain; Options > Video). */
 	public static boolean showRain = true;
+	/** Effects on a tile as it changes, such as the dust when a tile is mined through (MineDust; settings.ini "tile_effects", on by default; Options > Video; the user, 2026-12-31). */
+	public static boolean tileEffects = true;
 	/** The world's light: the time of day's colour, a blue night, warm flickering firelight, darker edges (LightMood; Options > Video). */
 	public static boolean lightMood = true;
 	public static int ambVol = 20;	// (the user's defaults, 2026-12-29: Music 10, Sound 10, Alerts 50, Ambience 20)
@@ -489,6 +491,7 @@ public class Config {
 		if (fullscreenOpt) fullscreen = true;
 		waterShimmer = !options.getProperty("water_shimmer", "true").equals("false");
 		showRain = !options.getProperty("show_rain", "true").equals("false");
+		tileEffects = !options.getProperty("tile_effects", "true").equals("false");
 		lightMood = !options.getProperty("light_mood", "true").equals("false");
 		outdoorMusic = !options.getProperty("outdoor_music", "true").equals("false");
 		try { ambVol = Math.max(0, Math.min(100, Integer.parseInt(options.getProperty("ambience_vol", "20").trim()))); }
@@ -616,6 +619,7 @@ public class Config {
 		options.setProperty("panel_theme", panelTheme ? "true" : "false");
 		options.setProperty("water_shimmer", waterShimmer ? "true" : "false");
 		options.setProperty("show_rain", showRain ? "true" : "false");
+		options.setProperty("tile_effects", tileEffects ? "true" : "false");
 		options.setProperty("light_mood", lightMood ? "true" : "false");
 		options.setProperty("outdoor_music", outdoorMusic ? "true" : "false");
 		options.setProperty("ambience_vol", String.valueOf(ambVol));

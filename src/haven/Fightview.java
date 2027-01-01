@@ -62,6 +62,18 @@ public class Fightview extends Widget {
 		public int initiative_points_self, initiative_points_other;
 		public Avaview ava;
 		GiveButton give;
+		/** Its numbers' picture and the text it shows, made again only when they change (not every frame; the user, 2026-12-31). */
+		private Tex stats;
+		private String statsText;
+
+		Tex stats(String str) {
+			if (stats == null || !str.equals(statsText)) {
+				if (stats != null) stats.dispose();
+				stats = RichText.render(str, 0).tex();
+				statsText = str;
+			}
+			return stats;
+		}
 
 		public Relation(int gobid) {
 			this.gob_id = gobid;
@@ -106,6 +118,7 @@ public class Fightview extends Widget {
 		public void remove() {
 			ui.destroy(ava);
 			ui.destroy(give);
+			if (stats != null) { stats.dispose(); stats = null; }
 		}
 	}
 
@@ -145,6 +158,7 @@ public class Fightview extends Widget {
 		ui.destroy(curava);
 		ui.destroy(comwdg);
 		ui.destroy(comwin);
+		for (Relation rel : lsrel) if (rel.stats != null) { rel.stats.dispose(); rel.stats = null; }	// (their cached numbers)
 		super.destroy();
 	}
 
@@ -175,9 +189,7 @@ public class Fightview extends Widget {
 							rel.balance, rel.intensity, rel.initiative_points_self, rel.initiative_points_other);
 			str += "$img[gfx/hud/combat/off]" + ((int) rel.offence / 100);
 			str += " $img[gfx/hud/combat/def]" + ((int) rel.defence / 100);
-			Tex text = RichText.render(str, 0).tex();
-			g.image(text, new Coord(65, y + 10));
-			text.dispose();
+			g.image(rel.stats(str), new Coord(65, y + 10));
 			y += bg.sz().y + ymarg;
 		}
 		super.draw(g);

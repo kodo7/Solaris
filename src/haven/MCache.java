@@ -523,6 +523,8 @@ public class MCache {
                     }
                     req.remove(c);
                     g.makeflavor();
+                    if (grids.containsKey(c))
+                        minedDust(grids.get(c), g);
                     if (grids.containsKey(c)) {
                         grids.get(c).remove();
                         replace(grids.remove(c));
@@ -533,6 +535,23 @@ public class MCache {
             }
         }
     }
+
+	/** A part of the map sent again: each rock tile in it now mine floor gets a little dust (MineDust; the user, 2026-12-31). */
+	private void minedDust(Grid was, Grid now) {
+		if (!Config.tileEffects || was == null || was.tiles == null || now.tiles == null) return;	// (Options > Video > Tile Effects off: none)
+		java.util.List<Coord> hit = new ArrayList<Coord>();
+		for (int y = 0; y < cmaps.y; y++)
+			for (int x = 0; x < cmaps.x; x++) {
+				int a = was.tiles[x][y], b = now.tiles[x][y];
+				if (a == b) continue;
+				if (MineDust.mined(setnames[a], setnames[b])) {
+					hit.add(now.gc.mul(cmaps).add(x, y));
+					if (hit.size() > MineDust.MASS_CHANGE) return;	// (many at once: not mining)
+				}
+			}
+		for (Coord tc : hit)
+			MineDust.add(tc);
+	}
 
 	public void mapdata(Message msg) {
 		long now = System.currentTimeMillis();

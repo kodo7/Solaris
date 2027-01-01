@@ -210,6 +210,7 @@ public class OptWnd extends Window {
 		.box("Swaying Trees, Plants & Leaves", "swayTrees")	// (MapView.sway; the user, 2026-12-28)
 		.box("Water Shimmer", "waterShimmer")
 		.box("Rain", "showRain")
+		.box("Tile Effects (Mining Dust)", "tileEffects")	// (MineDust; the user, 2026-12-31)
 		.box("Lighting Mood (Day Colours, Firelight)", "lightMood");	// (LightMood; the user, 2026-12-29)			// (the server's weather: Rain; the user, 2026-12-29)		// (Water; the user, 2026-12-28)
 	}
 

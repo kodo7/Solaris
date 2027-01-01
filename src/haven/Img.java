@@ -26,7 +26,7 @@
 
 package haven;
 
-public class Img extends Widget {
+public class Img extends Widget implements DTarget {
     private Tex img;
     public String textureName = "";
     public boolean hit = false;
@@ -76,5 +76,20 @@ public class Img extends Widget {
 	    return(true);
 	}
 	return(false);
+    }
+
+    /* Clicked while holding something (a bucket on a barrel in a cart's cargo, say): a clickable
+     * picture tells the server, "drop" for a left-click, "iact" for a right-click, as an inventory
+     * does (the user, 2026-12-31). One that is not clickable takes nothing, as before. */
+    public boolean drop(Coord cc, Coord ul) {
+	if(!hit) return(false);
+	wdgmsg("drop", cc);
+	return(true);
+    }
+
+    public boolean iteminteract(Coord cc, Coord ul) {
+	if(!hit) return(false);
+	wdgmsg("iact", cc);
+	return(true);
     }
 }
