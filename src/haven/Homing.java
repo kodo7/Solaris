@@ -57,6 +57,7 @@ public class Homing extends Moving {
 	double e = gob.rc.dist(tc);
 	if(e == 0)
 	    return(null);
+	double dist = this.dist + gob.glob.oc.carry() * 0.9 / 60 * v / 100;	// (ctick's pace)
 	return(new double[] {gob.rc.x + ((tc.x - gob.rc.x) / e) * dist, gob.rc.y + ((tc.y - gob.rc.y) / e) * dist});
     }
 

@@ -65,7 +65,7 @@ public class LinMove extends Moving {
 	}
 
 	public double[] exact() {
-		double a = this.a;
+		double a = (c <= 0) ? this.a : Math.min(1, this.a + gob.glob.oc.carry() * 0.9 / (c * 60.0));	// (ctick's pace)
 		if (!(a >= 0 && a <= 1))	// not a number, or beyond all, when c is 0
 			return null;
 		return new double[] { s.x + (t.x - s.x) * a, s.y + (t.y - s.y) * a };

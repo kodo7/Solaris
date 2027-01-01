@@ -60,6 +60,11 @@ public class OCache implements Iterable<Gob> {
     /** What is left over of a millisecond from the last frame (ctick hands out whole ones). */
     private double ctickcarry = 0;
 
+    /** That, for what is drawn to the fraction of a map unit (Moving.exact): moves drawn by whole ms are uneven at high frame rates. */
+    double carry() {
+	return(ctickcarry);
+    }
+
     /*
      * Each frame: everything moving moves on by the time since the last (dt, in ms). Timed with
      * nanoTime (the user, 2026-12-28, smoother play): currentTimeMillis steps by about 16 ms on
@@ -67,18 +72,18 @@ public class OCache implements Iterable<Gob> {
      */
     public void ctick() {
 	long now = System.nanoTime();
-	int dt;
-	if(lastctick == 0) {
-	    dt = 0;
-	} else {
-	    double ms = (now - lastctick) / 1e6 + ctickcarry;
-	    dt = (int)ms;
-	    ctickcarry = ms - dt;
-	}
+	double real = (lastctick == 0) ? 0 : (now - lastctick) / 1e6;
 	synchronized(this) {
+	    for(Gob g : objs.values())
+		g.corrected(g.getattr(Moving.class));	// (what the server's messages did since the last frame, before it all moves on)
+	    double ms = real + ctickcarry;
+	    int dt = (int)ms;
+	    ctickcarry = ms - dt;
+	    double left = Math.exp(-real / Gob.GLIDE_MS);
 	    for(Gob g : objs.values()) {
 		g.ctick(dt);
 		Moving m = g.getattr(Moving.class);
+		g.walked(m, left);
 		if((m instanceof LinMove) && ((LinMove)m).done)
 		    g.delattr(Moving.class);		// (a walk that has glided to its end: LinMove.end)
 	    }

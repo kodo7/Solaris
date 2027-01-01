@@ -36,6 +36,19 @@ public class Gob implements Sprite.Owner {
 	public final Glob glob;
 	double[] exact;			// for a smooth camera: where it moves this frame, to the fraction of a map unit (MapView.checkmappos)
 	double nudgex, nudgey;		// and how far from sc that has it drawn, in view pixels (MapView.setsc)
+	/*
+	 * Gliding over the server's corrections, only as drawn with a smooth camera (the user, 2027-01-01).
+	 * A report, a new walk or the end of one can put it elsewhere at once. What it jumped by is kept
+	 * here and fades, so that it is drawn where it was and from there catches up. Where it really is,
+	 * and all that is told to the server, knows nothing of this. Under the OCache's lock.
+	 */
+	/** In this many ms, 63% of a correction is made up: in 100 ms, 92%. */
+	static final double GLIDE_MS = 40;
+	/** Further than this (map units, 11 to a tile) it is not a correction but another place: no glide. */
+	static final double GLIDE_MAX = 22;
+	private double glidex, glidey;	// how far from its real place it is drawn, in map units
+	private double lastx, lasty;	// the real place when last looked at
+	private boolean known = false;	// was it looked at?
 	private Resource swayres = null;	// (what swaying() was last worked out for)
 	private int sway = 0;
 
@@ -234,6 +247,57 @@ public class Gob implements Sprite.Owner {
 			return (m.getc());
 		else
 			return (rc);
+	}
+
+	/** Whatever its place has changed by since it was last looked at is a correction. Moving on by itself is not: see walked(). */
+	void corrected(Moving m) {
+		if (!known)
+			return;
+		double x = lastx, y = lasty;
+		look(m);
+		if (!known)
+			return;
+		glidex += x - lastx;
+		glidey += y - lasty;
+		if (glidex * glidex + glidey * glidey > GLIDE_MAX * GLIDE_MAX)
+			glidex = glidey = 0;
+	}
+
+	/** It has moved on by a frame, and this much of the glide is left. */
+	void walked(Moving m, double left) {
+		look(m);
+		glidex *= left;
+		glidey *= left;
+		if (Math.abs(glidex) + Math.abs(glidey) < 0.01)	// (not a tenth of a pixel, even zoomed in)
+			glidex = glidey = 0;
+	}
+
+	private void look(Moving m) {
+		known = !(m instanceof Following);	// that is drawn where its mount is, glide and all (MapView.checkmappos)
+		if (!known) {
+			glidex = glidey = 0;
+			return;
+		}
+		double[] p = (m == null) ? null : m.exact();
+		Coord c = (m == null) ? rc : (p == null) ? m.getc() : null;
+		lastx = (c == null) ? p[0] : c.x;
+		lasty = (c == null) ? p[1] : c.y;
+	}
+
+	/** Where to draw it, with the glide. Null when it neither moves nor glides, unless always. */
+	double[] drawnplace(boolean always) {
+		Moving m = getattr(Moving.class);
+		corrected(m);			// what came in since the frame began
+		double[] p = (m == null) ? null : m.exact();
+		if (p == null) {
+			if (!always && glidex == 0 && glidey == 0)
+				return (null);
+			Coord c = position();
+			p = new double[] { c.x, c.y };
+		}
+		p[0] += glidex;
+		p[1] += glidey;
+		return (p);
 	}
 
 	/** Its place in map units: to the fraction when it moves and MapView.checkmappos() has taken that (nightdawg's smooth camera). */

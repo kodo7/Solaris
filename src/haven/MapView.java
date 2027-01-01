@@ -184,6 +184,12 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		gob.nudgey = (mid.y + onscreen(s * (p[0] + p[1] - at.y - cam.pany)) - shift[1]) / s - sc.y;
 	}
 
+	/** The whole map units a gob is drawn at: by a smooth camera's reckoning, or where it is. */
+	Coord spot(Gob gob) {
+		double[] p = smooth() ? gob.exact : null;
+		return (p == null) ? gob.position() : new Coord((int) Math.round(p[0]), (int) Math.round(p[1]));
+	}
+
 	private double onscreen(double v) {
 		return gliding() ? v : Math.floor(v + 0.5 + 1e-6) + 1.0 / 64;
 	}
@@ -2353,7 +2359,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		if (smooth()) {		// the circles below go by gob.sc, which would still be the last frame's
 			synchronized (glob.oc) {
 				for (Gob gob : glob.oc)
-					setsc(gob, m2s(gob.position()).add(oc), shift);
+					setsc(gob, m2s(spot(gob)).add(oc), shift);
 			}
 		}
 
@@ -2501,7 +2507,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					}
 				}
 				drawer.chcur(gob);
-				Coord dc = m2s(gob.position()).add(oc);
+				Coord dc = m2s(spot(gob)).add(oc);
 				setsc(gob, dc, shift);
 				gob.drawsetup(drawer, dc, sz);
 				Speaking s = gob.getattr(Speaking.class);
@@ -2736,14 +2742,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			synchronized (glob.oc) {
 				Gob mine = glob.oc.getgob(playergob), ride = (mine == null) ? null : mount(mine);
 				for (Gob gob : glob.oc) {
-					Moving m = gob.getattr(Moving.class);
-					gob.exact = (m == null) ? null : m.exact();
+					// what rides along is drawn where its mount is, or it would tremble against it
+					Gob on = mount(gob);
 					// the character, and what goes with it, is drawn the camera's way also at rest,
 					// or it would shift by a pixel against the screen as it sets off
-					if (gob.exact == null && ride != null && mount(gob) == ride) {
-						Coord c = gob.position();
-						gob.exact = new double[] { c.x, c.y };
-					}
+					gob.exact = on.drawnplace(on == ride);
 				}
 			}
 		}

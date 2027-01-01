@@ -10,7 +10,7 @@ public class TargetMark {
 	static void draw(GOut g, MapView mv, Coord oc) {
 		Gob gob = target(mv);
 		if (gob == null) return;
-		Coord c = MapView.m2s(gob.position()).add(oc);	// (gob.sc is still the last frame's without a smooth camera)
+		Coord c = MapView.m2s(mv.spot(gob)).add(oc);	// (gob.sc is still the last frame's without a smooth camera)
 		mv.nudge(g, gob);
 		g.chcolor(EDGE);	// both arms' edges first, so that none crosses the red middle
 		arms(g, c, 46);
