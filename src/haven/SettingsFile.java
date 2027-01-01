@@ -61,6 +61,7 @@ public final class SettingsFile {
 		{ "autoOptions", "", "Menu options to take right away when a right-click menu has them, for example: Pick, Harvest (hold Shift to see the menu)." },
 		{ "ctrlFirstOption", "true", "Ctrl+Right-click an item or object to take the first option of its menu. Turning on Ctrl Lift or the pathfinder switches this off." },
 		{ "repeatOption", "true", "Ctrl+Shift+Right-click an item and pick from its menu: the same is done to all of that kind in that window." },
+		{ "altWalk", "true", "With an item on the cursor, Alt+Left-click in the world walks there instead of dropping the item." },
 		{ "reverseShiftScroll", "false", "Reverse Shift + Scroll: with Shift held, scrolling over an inventory, stockpile or barter stand moves items the other way." },
 		{ "autoDrink", "false", "Drink water from your inventory by itself when stamina falls below auto_drink_at." },
 		{ "auto_drink_at", "30", "The stamina, in %, below which autoDrink drinks: 1 to 99." },

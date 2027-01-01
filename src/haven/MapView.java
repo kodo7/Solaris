@@ -1167,6 +1167,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	private Coord holdSent;			// where the last walk went
 	private long holdDue;
 	private int holdFocus;			// HavenPanel.focusLosses at the press
+	private Item holdItem;			// on the cursor meanwhile (see walkWithItem), or null
 
 	/** Is a left click on the ground a walk now, and not a part of placing or selecting something? */
 	private boolean walkMode() {
@@ -1175,9 +1176,10 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	/** A plain left press: held on, it keeps walking toward the cursor (see tickHold). */
-	private void hold(Coord at, Coord sent) {
+	private void hold(Coord at, Coord sent, Item item) {
 		pmousepos = at;		// a click that brings the window to the front may come without a mouse move
 		holdSent = sent;
+		holdItem = item;
 		holdPath = walk;
 		holdDue = System.currentTimeMillis() + HOLD_DELAY;
 		holdFocus = HavenPanel.focusLosses;
@@ -1191,7 +1193,8 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return;
 		holding = false;
 		if (ui.grabbingmouse(this))
-			ui.grabmouse(null);
+			ui.grabmouse(Errand.held(ui) == holdItem ? holdItem : null);	// a new item has taken it by itself
+		holdItem = null;
 	}
 
 	/** For any other order to the character: walking on would undo it. */
@@ -1204,12 +1207,13 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		if (!holding)
 			return;
 		if (overruled || !ui.grabbingmouse(this) || Account.hidden() || HavenPanel.focusLosses != holdFocus
-				|| !walkMode() || Errand.current() != null || (walk != null && walk != holdPath)) {
+				|| !walkMode() || Errand.current() != null || (walk != null && walk != holdPath)
+				|| (holdItem != null && (!ui.modmeta || Errand.held(ui) != holdItem))) {
 			unhold();
 			return;
 		}
 		long now = System.currentTimeMillis();
-		if (now < holdDue || ui.modflags() != 0 || !rawmouse.isect(Coord.z, MainFrame.getInnerSize()))
+		if (now < holdDue || ui.modflags() != (holdItem != null ? 4 : 0) || !rawmouse.isect(Coord.z, MainFrame.getInnerSize()))
 			return;
 		if (walk != null) {		// the pathfinder makes way for walking straight
 			walk.stopPF();
@@ -1224,6 +1228,35 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		holdSent = to;
 		// past our own wdgmsg, which would take it for another order
 		super.wdgmsg(this, "click", rawmouse, to, 1, 0);
+	}
+
+	/** Alt + left click with an item on the cursor: a plain walk there, also with an object under the mouse. */
+	private void walkWithItem(Coord c0, Item item) {
+		if (!walkMode())		// the click would do something else there; the item stays all the same
+			return;
+		setfocus(this);
+		Errand.cancel();
+		ui.firstOption.forget();
+		rawmouse = c0;
+		Coord c = toview(c0), sent = null;
+		mousepos = s2m(c.add(viewoffset(sz, mc).inv()));	// for the pathfinder: the item has had the mouse moves
+		if (!pathfinder(1, null, c, 0)) {
+			Coord to = mousepos;
+			if (cam == null || !cam.click(this, c0, to, 1))
+				sent = clickGround(c0, to, 1, 0);
+		}
+		if (Config.holdToWalk)
+			hold(c, sent, item);
+	}
+
+	/** Sends a click on the ground. Returns where it went. */
+	private Coord clickGround(Coord c0, Coord mc, int button, int modflag) {
+		glob.oc.movequeue.clear();
+		if (Config.assign_to_tile)
+			mc = tilify(mc);
+		ui.m_util.forceStop();
+		wdgmsg("click", c0, mc, button, modflag);
+		return mc;
 	}
 
 	@Override
@@ -1285,7 +1318,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 				}
 			} else if (pathfinder(button, hit, c, modflag)) {
 				if (holdable)
-					hold(c, null);
+					hold(c, null, null);
 				return true;
 			}
 		}
@@ -1317,12 +1350,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					glob.oc.enqueue(mc);
 					glob.oc.checkqueue();
 				} else {
-					glob.oc.movequeue.clear();
-					if (Config.assign_to_tile) {
-						mc = tilify(mc);
-					}
-					ui.m_util.forceStop();
-					wdgmsg("click", c0, mc, button, modflag);
+					mc = clickGround(c0, mc, button, modflag);
 				}
 			} else {
 				// option
@@ -1344,7 +1372,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 		}
 		if (holdable)
-			hold(c, mc);
+			hold(c, mc, null);
 		return (true);
 	}
 
@@ -1370,6 +1398,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public void mousemove(Coord c) {
+		Item item = holdItem;
+		if (item != null)
+			item.c = ui.mc.add(item.doff.inv());	// it has lent us the mouse
 		Coord c0 = c;
 		rawmouse = c;
 		c = toview(c);
@@ -2989,6 +3020,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	}
 
 	public boolean drop(Coord cc, Coord ul) {
+		Item item = (Config.altWalk && ui.modflags() == 4) ? Errand.held(ui) : null;
+		if (item != null) {
+			walkWithItem(cc, item);
+			return (true);
+		}
 		wdgmsg("drop", ui.modflags());
 		return (true);
 	}

@@ -249,6 +249,8 @@ public class UI {
 	}
 
 	public void destroy(Widget wdg) {
+		if (wdg instanceof MapView)
+			((MapView) wdg).unhold();		// an item on the cursor gets the mouse back
 		if ((mousegrab != null) && mousegrab.hasparent(wdg))
 			mousegrab = null;
 		if ((keygrab != null) && keygrab.hasparent(wdg))

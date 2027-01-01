@@ -940,6 +940,14 @@ public class OptWnd extends Window {
 		    Config.saveOptions();
 		}
 	    }).a = Config.clickAuras;
+	    (new CheckBox(new Coord(260, 220), tab, "Alt + Left Click Walks While Holding An Item") {
+		{ tooltip = "With an item on the cursor, Alt + left click in the world walks there instead of dropping it. On an inventory it still puts the item there."; }
+
+		public void changed(boolean val) {
+		    Config.altWalk = val;
+		    Config.saveOptions();
+		}
+	    }).a = Config.altWalk;
 	    new Label(new Coord(30, 280), tab, "Space Hearthing: swaps the default keys of Hearth Fire travel and hiding the chat.");
 	    new Label(new Coord(30, 295), tab, "Ctrl Lift: Ctrl + right click an object to lift it.");
 	    new Label(new Coord(30, 310), tab, "Land Memorizing off: Ctrl + right click on land is a plain right click.");
