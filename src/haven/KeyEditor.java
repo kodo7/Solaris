@@ -29,6 +29,7 @@ public class KeyEditor extends Widget {
 		{ "Drag a HUD bar / its corner", "Move it / resize it" },
 		{ "Ctrl + drag a HUD bar", "Move it and those snapped to it" },
 		{ "Shift while dragging a bar", "No snapping" },
+		{ "Right click a HUD bar", "Lock it (clicks go through) / unlock" },
 		{ "Letter keys", "Other menu buttons (letter in tooltip)" },
 		{ "Esc", "Back one menu level" },
 		{ "Enter / Ctrl+Enter", "Craft one / craft all" } };

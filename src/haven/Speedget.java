@@ -31,7 +31,7 @@ import java.awt.image.BufferedImage;
 
 /**
  * The speed bar: crawl, walk, run and sprint. Until the player moves it (see HudBar) it is where the server put it.
- * A click picks a speed, the wheel steps through them.
+ * A click picks a speed, the wheel steps through them. Locked, only the wheel does.
  */
 public class Speedget extends HudBar {
 	private static final Color OLDCHOSEN = new Color(160, 255, 160);
@@ -134,11 +134,12 @@ public class Speedget extends HudBar {
 			pressOld(c.x);
 			return (true);
 		}
-		if ((button != 1) && c.isect(Coord.z, sz)) {
-			click(c);			// only the left button also drags
+		if (super.mousedown(c, button))		// the left button drags, the right one locks
 			return (true);
-		}
-		return super.mousedown(c, button);
+		if (locked() || !c.isect(Coord.z, sz))
+			return (false);
+		click(c);
+		return (true);
 	}
 
 	public void setspeed(int speed, boolean player) {

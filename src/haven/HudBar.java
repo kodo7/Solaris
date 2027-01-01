@@ -10,6 +10,7 @@ import java.util.List;
  * A bar of the HUD that the player places: a meter or the speed bar. It is drawn by the client, dragged to where it
  * is wanted and sized by its lower right corner; windows.conf remembers both. While dragged or sized it snaps to the
  * other bars and to the window (HudSnap), unless Shift is held. Ctrl+drag takes along the bars snapped to it.
+ * A right click locks it: it stays where it is, and left clicks go through it. Another one unlocks it.
  * With the old bars switched on it is instead as the game has it: see drawOld.
  */
 public abstract class HudBar extends Widget {
@@ -18,6 +19,7 @@ public abstract class HudBar extends Widget {
 	static final int GAP = 4;			// between two that are snapped together
 	static final int NO_AVATAR = 95;		// how far left they start out while our portrait is hidden
 	private static final int DRAG_PX = 3;
+	private static final int LOCKED_ALPHA = 230;	// how solid a locked one is drawn, of 255: 10% see-through
 
 	final Coord home;				// where the server put it
 	private Tex face;
@@ -51,6 +53,17 @@ public abstract class HudBar extends Widget {
 
 	/** A press of the button that did not turn into a drag. */
 	void click(Coord at) {
+	}
+
+	boolean locked() {
+		return "true".equals(Config.window_props.getProperty(key() + "_locked"));
+	}
+
+	/** Once locked it has a place of its own: where one starts out changes, as with the sizes of other meters. */
+	private void lock(boolean on) {
+		if (on && (saved("_pos") == null))
+			pin();
+		Config.setWindowOpt(key() + "_locked", on);
 	}
 
 	/** Does our size decide where that one is, as long as neither has been moved? */
@@ -134,7 +147,7 @@ public abstract class HudBar extends Widget {
 			drawOld(g);
 			return;
 		}
-		boolean lit = hover || held;
+		boolean locked = locked(), lit = !locked && (hover || held);
 		if ((face == null) || stale || (lit != facelit) || !sz.equals(facesz)) {
 			stale = false;			// first, so that a change during the drawing is not lost
 			if (face != null)
@@ -143,14 +156,17 @@ public abstract class HudBar extends Widget {
 			facesz = sz;
 			facelit = lit;
 		}
+		if (locked)
+			g.chcolor(255, 255, 255, LOCKED_ALPHA);
 		g.image(face, Coord.z);
+		g.chcolor();
 	}
 
-	/** This one and all that are snapped to it, or to one of those. */
+	/** This one and all that are snapped to it, or to one of those. Locked ones stay behind. */
 	private List<HudBar> cluster() {
 		List<HudBar> in = new ArrayList<HudBar>(), out = new ArrayList<HudBar>();
 		for (Widget w = parent.child; w != null; w = w.next) {
-			if ((w instanceof HudBar) && (w != this) && w.visible)
+			if ((w instanceof HudBar) && (w != this) && w.visible && !((HudBar) w).locked())
 				out.add((HudBar) w);
 		}
 		in.add(this);
@@ -235,7 +251,16 @@ public abstract class HudBar extends Widget {
 	}
 
 	public boolean mousedown(Coord at, int button) {
-		if (Config.oldBars || (button != 1))
+		if (Config.oldBars)
+			return false;
+		if (rightHeld())
+			return true;
+		if ((button == 3) && (grab == null)) {
+			lock(!locked());
+			ui.grabmouse(this);		// so that the map does not get the release
+			return true;
+		}
+		if ((button != 1) || locked())
 			return false;			// for whatever is under it
 		if (grab != null)
 			release();
@@ -251,6 +276,11 @@ public abstract class HudBar extends Widget {
 		startsz = sz;
 		dragged = false;
 		return true;
+	}
+
+	/** Do we have the mouse only until the right button that locked or unlocked us comes up? */
+	private boolean rightHeld() {
+		return (grab == null) && ui.grabbingmouse(this);
 	}
 
 	public void mousemove(Coord at) {
@@ -269,6 +299,10 @@ public abstract class HudBar extends Widget {
 	}
 
 	public boolean mouseup(Coord at, int button) {
+		if (rightHeld()) {
+			ui.grabmouse(null);
+			return true;
+		}
 		if ((grab == null) || (button != 1))
 			return false;
 		if (!dragged)
