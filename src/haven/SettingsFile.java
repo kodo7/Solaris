@@ -176,6 +176,10 @@ public final class SettingsFile {
 	/** The setting that remembers which of ADDED_HIGHLIGHTS a player has been given (comma-separated). */
 	static final String HIGHLIGHTS_ADDED = "highlightsAdded";
 
+	private static final String GATES = "gfx/arch/gates";
+	/** The setting that remembers that gates were taken off the hidden objects (showGates). */
+	static final String GATES_SHOWN = "gatesShown";
+
 	/** The highlight colours as written (picture = colour), in order, for writing back. */
 	private static final LinkedHashMap<String, String> highlights = new LinkedHashMap<String, String>();
 
@@ -197,12 +201,13 @@ public final class SettingsFile {
 				readDefaultHighlights();
 				save();
 			}
-			if (addNewHighlights(opts) | Alerts.giveDefaults(opts))
+			if (addNewHighlights(opts) | Alerts.giveDefaults(opts) | showGates(opts))
 				save();
 		} else {
 			merge(opts);
 			addNewHighlights(opts);
 			Alerts.giveDefaults(opts);
+			showGates(opts);
 			save();
 			for (String n : new String[] { "haven.conf", "haven.ini" }) // (merged into settings.ini: set aside)
 				if (new File(n).isFile())
@@ -273,6 +278,18 @@ public final class SettingsFile {
 		return changed;
 	}
 
+	/**
+	 * Gates were hidden by default before: takes them off the hidden objects, once (a player who hides
+	 * them afterwards keeps them hidden). True if it was done now. The user, 2027-01-02.
+	 */
+	private static boolean showGates(Properties opts) {
+		if (opts.getProperty(GATES_SHOWN, "").equals("true"))
+			return false;
+		Config.hideObjectList.remove(GATES);
+		opts.setProperty(GATES_SHOWN, "true");
+		return true;
+	}
+
 	private static boolean yes(String v) {
 		return v.equalsIgnoreCase("yes") || v.equalsIgnoreCase("true") || v.equals("1") || v.equalsIgnoreCase("on");
 	}
@@ -292,7 +309,7 @@ public final class SettingsFile {
 				System.out.println("[settings] could not read haven.conf: " + e);
 			}
 		}
-		String hidden = opts.getProperty("hideObjects", "gfx/arch/walls,gfx/arch/gates,gfx/arch/cabin,gfx/arch/inn,gfx/terobjs/plants,gfx/terobjs/trees,gfx/terobjs/bumlings,gfx/tiles/wald,gfx/tiles/dwald");
+		String hidden = opts.getProperty("hideObjects", "gfx/arch/walls,gfx/arch/cabin,gfx/arch/inn,gfx/terobjs/plants,gfx/terobjs/trees,gfx/terobjs/bumlings,gfx/tiles/wald,gfx/tiles/dwald");
 		for (String name : hidden.split(","))
 			if (name.trim().length() > 0)
 				Config.hideObjectList.add(name.trim());
