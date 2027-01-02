@@ -114,7 +114,7 @@ public class Window extends Widget implements DTarget {
 				- wbox.bt.sz().y - wbox.bb.sz().y - mrgn.y);
 		placecbtn();
 		setfocustab(true);
-		if (HiddenBag.hides(this, cap) || ui.hands.hides(this))
+		if (HiddenBag.hides(this, cap) || ui.hands.hides(this) || ui.startChoice.hides(this, cap))
 			this.visible = false;
 		else if (focusOnOpen())
 			parent.setfocus(this);

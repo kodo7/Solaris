@@ -31,9 +31,10 @@ import java.util.*;
 
 /**
  * The character list, drawn as the chat panel is (the user, 2026-12-29): one panel, "Your
- * Characters", a dark card for each character (portrait, name, a flat Play button), and the
- * server's New Character button at its foot. Up and Down in the title bar (or the mouse wheel)
- * when there are more than fit. Log Out, in the picture's bottom left corner, comes and goes with it.
+ * Characters", a dark card for each character (portrait, name, and two flat buttons for where to
+ * start: see StartChoice), and the server's New Character button at its foot. Up and Down in the
+ * title bar (or the mouse wheel) when there are more than fit. Log Out, in the picture's bottom left
+ * corner, comes and goes with it.
  */
 public class Charlist extends Widget implements Window.Panelled {
     public static final int W = 330, TOP = 32, CARD = 96, GAP = 8, PAD = 10, FOOT = 40;
@@ -63,7 +64,7 @@ public class Charlist extends Widget implements Window.Panelled {
 	String name;
 	Text nt, ng;
 	Avaview ava;
-	Button plb;
+	PlayButton hearth, last;
 
 	public Char(String name) {
 	    this.name = name;
@@ -127,7 +128,7 @@ public class Charlist extends Widget implements Window.Panelled {
 	synchronized(chars) {
 	    for(Char c : chars) {
 		c.ava.visible = false;
-		c.plb.visible = false;
+		c.hearth.visible = c.last.visible = false;
 	    }
 	    for(int i = 0; (i < height) && (i + this.y < chars.size()); i++) {
 		Char c = chars.get(i + this.y);
@@ -139,11 +140,14 @@ public class Charlist extends Widget implements Window.Panelled {
 		g.rect(new Coord(PAD, cy), new Coord(W - 2 * PAD + 1, CARD + 1));
 		g.chcolor();
 		c.ava.visible = true;
-		c.plb.visible = true;
+		c.hearth.visible = c.last.visible = true;
 		int off = (CARD - c.ava.sz.y) / 2;
 		c.ava.c = new Coord(PAD + off, cy + off);
-		c.plb.c = new Coord(W - PAD - 8 - 76, cy + CARD - 8 - 19);
-		g.image((on ? c.ng : c.nt).tex(), new Coord(PAD + off + c.ava.sz.x + 12, cy + 12));
+		int x = PAD + off + c.ava.sz.x + 12;
+		c.last.c = new Coord(x, cy + CARD - off - c.last.sz.y);
+		c.hearth.c = new Coord(x, c.last.c.y - 5 - c.hearth.sz.y);
+		c.hearth.sz.x = c.last.sz.x = W - PAD - off - x;
+		g.image((on ? c.ng : c.nt).tex(), new Coord(x, cy + 10));
 	    }
 	}
 	for(Widget w = child; w != null; w = w.next) {		// the server's New Character button: at the foot, the panel's width
@@ -159,10 +163,18 @@ public class Charlist extends Widget implements Window.Panelled {
 	}
     }
 
-    /** A card's Play button (its own kind, so the New Character button is never taken for one: a Play
-     *  button made just before its card was listed was once stretched to the panel's width, 2026-12-29). */
+    /** One of a card's two buttons: enters the game at that place (its own kind, so the New Character
+     *  button is never taken for one: a Play button made just before its card was listed was once
+     *  stretched to the panel's width, 2026-12-29). */
     static class PlayButton extends Button {
-	PlayButton(Widget parent) { super(new Coord(0, 0), 76, parent, "Play"); }
+	final String name, place;
+
+	PlayButton(Widget parent, String name, String place) {
+	    super(new Coord(0, 0), 76, parent, place);
+	    this.name = name;
+	    this.place = place;
+	    visible = false;
+	}
     }
 
     /** Log Out. Beside the list, not in it (a widget gets no clicks outside of its parent), and
@@ -181,13 +193,6 @@ public class Charlist extends Widget implements Window.Panelled {
 		}
 	    };
 	}
-    }
-
-    private boolean isPlay(Widget w) {
-	synchronized(chars) {
-	    for(Char c : chars) if(c.plb == w) return(true);
-	}
-	return(false);
     }
 
     public void mousemove(Coord c) {
@@ -209,6 +214,7 @@ public class Charlist extends Widget implements Window.Panelled {
     	if (instance != null) {
     		Account.here().charName = name;
     		Account.here().title(name);
+    		instance.ui.startChoice.forget();	// (a bot answers the server's window itself)
     		instance.wdgmsg("play", name);
     		return true;
     	}
@@ -216,16 +222,12 @@ public class Charlist extends Widget implements Window.Panelled {
     }
 
     public void wdgmsg(Widget sender, String msg, Object... args) {
-	if(sender instanceof Button && isPlay(sender)) {
-	    synchronized(chars) {
-		for(Char c : chars) {
-		    if(sender == c.plb) {
-			Account.here().charName = c.name;
-			ui.account.title(c.name);
-			wdgmsg("play", c.name);
-		    }
-		}
-	    }
+	if(sender instanceof PlayButton) {
+	    PlayButton b = (PlayButton)sender;
+	    if(!ui.startChoice.pick(b.name, b.place)) return;	// (still waiting for the last click)
+	    Account.here().charName = b.name;
+	    ui.account.title(b.name);
+	    wdgmsg("play", b.name);
 	} else if(sender instanceof Avaview) {
 	} else {
 	    super.wdgmsg(sender, msg, args);		// (the New Character button: to the server, as its own)
@@ -240,8 +242,8 @@ public class Charlist extends Widget implements Window.Panelled {
 		resl.add(ui.sess.getres((Integer)args[i]));
 	    c.ava = new Avaview(new Coord(0, 0), this, resl);
 	    c.ava.visible = false;
-	    c.plb = new PlayButton(this);
-	    c.plb.visible = false;
+	    c.hearth = new PlayButton(this, c.name, StartChoice.HEARTH);
+	    c.last = new PlayButton(this, c.name, StartChoice.LAST);
 	    synchronized(chars) {
 		chars.add(c);
 		sz = new Coord(W, tall(chars.size(), height));

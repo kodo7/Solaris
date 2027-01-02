@@ -52,6 +52,7 @@ public class UI {
 	final FirstOption firstOption;
 	final AutoStore autoStore;
 	final AutoFill autoFill;
+	final StartChoice startChoice;
 	public Makewindow make_window;
 	CraftWindow craftwnd;
 	/** The recipe last asked for, until the server's crafting widget comes. */
@@ -149,6 +150,7 @@ public class UI {
 		firstOption = new FirstOption(this);
 		autoStore = new AutoStore(this);
 		autoFill = new AutoFill(this);
+		startChoice = new StartChoice(this);
 		root = new RootWidget(this, sz);
 		widgets.put(0, root);
 		rwidgets.put(root, 0);
@@ -424,6 +426,7 @@ public class UI {
 		firstOption.tick();
 		autoStore.tick();
 		autoFill.tick();
+		startChoice.tick();
 	}
 
 	public void mousedown(MouseEvent ev, Coord c, int button) {
