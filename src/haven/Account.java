@@ -276,6 +276,12 @@ public class Account implements Runnable {
 		return false;
 	}
 
+	/** The name it logged in with, or nothing on the login screen. */
+	String user() {
+		String u = user;
+		return u == null ? "" : u;
+	}
+
 	/** The character's name, or null. */
 	public void title(String name) {
 		title = name;

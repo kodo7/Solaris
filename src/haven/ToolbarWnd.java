@@ -6,11 +6,6 @@ import java.awt.Color;
 import java.awt.event.KeyEvent;
 import java.awt.font.TextAttribute;
 import java.awt.image.BufferedImage;
-import java.io.FileInputStream;
-import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.util.Properties;
 
 public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	public final static Tex bg = Resource.loadtex("gfx/hud/invsq");
@@ -32,7 +27,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 	static class Mine {
 		@SuppressWarnings("unchecked")
 		final Indir<Resource>[] defbelt = new Indir[10];
-		final Properties beltsConfig = new Properties();
+		final Belts belts = new Belts();
 		int last_used_slot = 0;
 	}
 
@@ -206,57 +201,23 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		loadBelt(BeltPages.prev(base, belt));
 	}
 
+	/** The account's buttons and this character's items (Belts). */
 	public static void loadBelts() {
-		my().beltsConfig.clear();
-		java.io.File configFileName = ClientFiles.belts(Account.here().charName);
-		try {
-			synchronized (my().beltsConfig) {
-				my().beltsConfig.load(new FileInputStream(configFileName));
-			}
-		} catch (FileNotFoundException e) {
-		} catch (IOException e) {
-		}
-		movePages();
-	}
-
-	/* A file from an older client (13 pages a toolbar, or toolbars sharing pages) is moved to this
-	 * numbering once, and saved. */
-	private static void movePages() {
-		boolean changed;
-		synchronized (my().beltsConfig) {
-			changed = BeltPages.migrate(my().beltsConfig);
-		}
-		if (changed)
-			saveBelts();
+		Account a = Account.here();
+		my().belts.load(a.user(), a.charName);
 	}
 
 	protected void loadBelt(int beltNr) {
 		belt = beltNr % BELTS_NUM;
 		if (belt < 0)
 			belt += BELTS_NUM;
-		synchronized (my().beltsConfig) {
-			for (int slot = 0; slot < layout.length; slot++) {
-				String icon = my().beltsConfig.getProperty("belt_" + belt + "_"
-						+ slot, "");
-				if (icon.length() > 0) {
-					layout[slot] = new Slot(icon, belt, slot);	// (Resource.load never gave null; it only made a dud resource for "@n" and menu buttons)
-				} else {
-					layout[slot] = null;
-				}
-			}
-		}
+		for (int slot = 0; slot < layout.length; slot++)
+			showSlot(slot);
 	}
 
-	public static void saveBelts() {
-		synchronized (my().beltsConfig) {
-			java.io.File configFileName = ClientFiles.belts(Account.here().charName);
-			try {
-				my().beltsConfig.store(new FileOutputStream(configFileName),
-						"Belts actions for " + Account.here().charName);
-			} catch (FileNotFoundException e) {
-			} catch (IOException e) {
-			}
-		}
+	private void showSlot(int slot) {
+		String icon = my().belts.get(belt, slot);
+		layout[slot] = (icon.length() > 0) ? new Slot(icon, belt, slot) : null;	// (Resource.load never gave null; it only made a dud resource for "@n" and menu buttons)
 	}
 
 	public void wdgmsg(Widget sender, String msg, Object... args) {
@@ -463,7 +424,6 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 
 	public void clearslot(int slot) {
 		Slot s = layout[slot];
-		layout[slot] = null;
 		setBeltSlot(slot, "");
 		if ((s != null) && (s.isitem)) {
 			ui.slenhud.wdgmsg("belt", s.slot, 3, ui.modflags());
@@ -480,8 +440,7 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			dragging = pressed;
 			int slot = index(pressc);
 			if (slot >= 0) {
-				layout[slot] = null;			// off this toolbar; an item's server slot is only freed if it is dropped nowhere (mouseup)
-				setBeltSlot(slot, "");
+				setBeltSlot(slot, "");			// off this toolbar; an item's server slot is only freed if it is dropped nowhere (mouseup)
 			}
 			pressed = null;
 		} else {
@@ -501,9 +460,8 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 				int slot = index(cc);
 				if (slot >= 0) {
 					String val = "@" + s;
-					layout[slot] = new Slot(val, belt, slot);
 					ui.slenhud.wdgmsg("setbelt", s, 0);
-					setbeltslot(belt, slot, val);
+					setBeltSlot(slot, val);
 				}
 			}
 		}
@@ -520,7 +478,6 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			if (slot >= 0) {
 				String val = "@" + ((Slot) thing).slot;
 				setBeltSlot(slot, val);
-				layout[slot] = new Slot(val, belt, slot);
 				return true;
 			}
 		}
@@ -529,15 +486,16 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 			if (slot >= 0) {
 				Resource res = (Resource) thing;
 				setBeltSlot(slot, res.name);
-				layout[slot] = new Slot(res.name, belt, slot);
 				return true;
 			}
 		}
 		return false;
 	}
 
+	/** Saves it and shows what is there now: taking off an item brings back the account's button under it. */
 	private void setBeltSlot(int slot, String icon) {
-		setbeltslot(belt, slot, icon);
+		my().belts.set(belt, slot, icon);
+		showSlot(slot);
 	}
 
 	private Resource curttr = null;
@@ -634,13 +592,6 @@ public class ToolbarWnd extends Window implements DTarget, DropTarget {
 		int ret = my.last_used_slot;
 		my.last_used_slot++; if (my.last_used_slot > 9) my.last_used_slot = 0;
 		return ret;
-	}
-
-	private static void setbeltslot(int belt, int slot, String value) {
-		synchronized (my().beltsConfig) {
-			my().beltsConfig.setProperty("belt_" + belt + "_" + slot, value);
-		}
-		saveBelts();
 	}
 
 	private static class Slot {

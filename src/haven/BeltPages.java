@@ -10,7 +10,7 @@ import java.util.Properties;
  *   the F-key bar    pages 14-27
  *   the numpad bar   pages 28-41
  *   the Q-P bar      pages 42-55
- * A page's slots are saved in data/belts/<character>.conf as belt_<page>_<slot>, with
+ * A page's slots are saved in the files of data/belts (see Belts) as belt_<page>_<slot>, with
  * pages=<PAGES> to say which numbering the file uses.
  */
 public final class BeltPages {

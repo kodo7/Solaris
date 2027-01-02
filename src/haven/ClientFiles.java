@@ -8,8 +8,8 @@ import java.util.Properties;
  *
  *   settings.ini   the player's settings, in sections with a comment for each (SettingsFile)
  *   data/          what the client writes itself: windows.conf (where windows are),
- *                  belts/[character].conf, timers.conf, logins.bin (saved logins), login.conf (the
- *                  last user name, a saved password and the login token)
+ *                  belts/ (what is on the toolbars: Belts), timers.conf, logins.bin (saved logins),
+ *                  login.conf (the last user name, a saved password and the login token)
  *   game data      fep.conf, curio.conf, smileys.conf and the default highlight colours live inside
  *                  game-res.jar (/data/...), so they cannot be broken by accident and come with each
  *                  new client
@@ -42,12 +42,38 @@ public final class ClientFiles {
 		return new File(d, name);
 	}
 
-	/** One character's belts (what is on their toolbar slots). */
-	public static File belts(String charName) {
+	/** The buttons on the toolbars of all characters of an account. */
+	static File accountBelts(String user) {
+		return beltFile("account-" + plain(user));
+	}
+
+	/** The items on one character's toolbars. */
+	static File itemBelts(String charName) {
+		return beltFile("items-" + plain(charName));
+	}
+
+	/** All that was on one character's toolbars, from before the account had them (Belts). */
+	static File belts(String charName) {
+		return beltFile(beltName(charName));
+	}
+
+	private static File beltFile(String name) {
 		File d = new File(DATA, "belts");
 		if (!d.isDirectory())
 			d.mkdirs();
-		return new File(d, beltName(charName) + ".conf");
+		return new File(d, name + ".conf");
+	}
+
+	/** In small letters, and what is no plain letter or digit as its code, so that no two names share a file. */
+	private static String plain(String name) {
+		StringBuilder buf = new StringBuilder();
+		for (char c : name.toLowerCase(java.util.Locale.ROOT).toCharArray()) {
+			if (((c >= 'a') && (c <= 'z')) || ((c >= '0') && (c <= '9')))
+				buf.append(c);
+			else
+				buf.append(String.format("_%04x", (int) c));
+		}
+		return buf.toString();
 	}
 
 	private static String beltName(String charName) {
