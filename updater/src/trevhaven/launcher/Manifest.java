@@ -28,7 +28,8 @@ public final class Manifest {
         return m;
     }
 
-    static final String[] PLAYER_OWN = { "settings.ini", "data/", "map/", "chats/", "screenshots/", "cave/", "logs/", "custom_res/", "launcher/" };
+    static final String[] PLAYER_OWN = { "settings.ini", "data/", "map/", "chats/", "screenshots/", "cave/", "logs/", "custom_res/", "launcher/", "scripts/" };
+    private static final String OWN = "the player's own file: ";
     // Folders whose files the player may change: a file is installed when missing, then left alone.
     static final String[] PLAYER_KEEPS = { "alerts/" };
 
@@ -52,7 +53,7 @@ public final class Manifest {
         }
         String l = p.toLowerCase(Locale.ROOT);
         for (String own : PLAYER_OWN)
-            if (own.endsWith("/") ? l.startsWith(own) : l.equals(own)) return "the player's own file: " + p;
+            if (own.endsWith("/") ? l.startsWith(own) : l.equals(own)) return OWN + p;
         if (l.equals("launcher.bat")) return "Launcher.bat (it is never replaced while it runs)";
         return null;
     }
@@ -72,7 +73,11 @@ public final class Manifest {
     public static boolean goodVersion(String v) { return v != null && v.matches("[0-9A-Za-z_.-]{1,64}"); }
     static boolean goodHash(String h) { return h != null && h.matches("[0-9a-f]{64}"); }
 
-    public static Manifest read(byte[] data) throws IOException {
+    public static Manifest read(byte[] data) throws IOException { return read(data, false); }
+
+    // installed: this is the record of the last install. Files that now count as the player's own are left out of it
+    // instead of refused, so the updater never removes them.
+    public static Manifest read(byte[] data, boolean installed) throws IOException {
         String text = new String(data, StandardCharsets.UTF_8);
         if (text.startsWith("﻿")) text = text.substring(1);
         String[] lines = text.replace("\r\n", "\n").split("\n", -1);
@@ -99,6 +104,7 @@ public final class Manifest {
                 try { size = Long.parseLong(f[1]); } catch (NumberFormatException e) { throw new IOException("a bad file size: " + line); }
                 if (size < 0) throw new IOException("a bad file size: " + line);
                 String why = badPath(f[2]);
+                if (why != null && installed && why.startsWith(OWN)) continue;
                 if (why != null) throw new IOException("refused: " + why);
                 if (!seen.add(f[2].toLowerCase(Locale.ROOT))) throw new IOException("a file listed twice: " + f[2]);
                 files.add(new Entry(f[2], size, f[0]));

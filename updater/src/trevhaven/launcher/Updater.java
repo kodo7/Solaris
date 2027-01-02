@@ -95,7 +95,7 @@ public final class Updater {
             throw new Failed("Could not reach the update server: " + e.getMessage(), e);
         }
         Manifest before = null;
-        try { if (installedFile().isFile()) before = Manifest.read(installedFile()); } catch (IOException e) { before = null; }
+        try { if (installedFile().isFile()) before = Manifest.read(Hashes.readAll(installedFile()), true); } catch (IOException e) { before = null; }
 
         listener.status("Checking your client files...");
         List<Manifest.Entry> need = new ArrayList<Manifest.Entry>();

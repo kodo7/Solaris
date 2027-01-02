@@ -1,0 +1,127 @@
+This client is a fork of the original Haven & Hearth game
+client, and connects to the TrevHaven project server, an
+unofficial, fan-run Haven & Hearth server. It is not made,
+endorsed or supported by the makers of Haven & Hearth. Neither
+TrevHaven nor its operator is affiliated with the company
+Seatribe.
+
+TrevHaven is a non-commercial project operated solely for the
+benefit of its community. No payment of any kind is solicited
+or accepted, whether in the form of donations, gifts,
+subscriptions, in-game purchases or any other financial
+transaction, and none will be in the future.
+
+The original Haven & Hearth client was written by Fredrik Tolf
+and Björn Johannessen. Its source code is at:
+https://github.com/dolda2000/haven-client
+
+This client's source code is released under the GNU Lesser
+General Public License, version 3 (LGPL v3), and is available at:
+https://github.com/ktrev72/solaris-public
+
+All original Haven & Hearth game art, sounds and other resources
+remain the property of Fredrik Tolf and Björn Johannessen, who
+reserve all rights to them. They are not covered by the LGPL. The
+Haven & Hearth icon is their trademark.
+
+See the COPYING file for the full copying rights of each part of
+this client.
+
+TrevHaven resources
+-------------------
+
+Included with the client's resources are additional files
+authored by the TrevHaven project. The files listed below were
+created from scratch by the TrevHaven project and are released
+into the public domain under the Creative Commons CC0 1.0
+Universal dedication:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+They may be freely used, modified and redistributed, for any
+purpose, without permission or credit.
+
+Some other resource files in this client are modified versions
+of original Haven & Hearth artwork. Those files are not covered
+by this release, and their ownership is expressly given to the
+original game's creators, Fredrik Tolf and Björn Johannessen.
+
+Sea, deep sea and cave fish:
+  res/gfx/invobjs/fish-mackerel
+  res/gfx/invobjs/fish-flounder
+  res/gfx/invobjs/fish-seabass
+  res/gfx/invobjs/fish-reddrum
+  res/gfx/invobjs/fish-grouper
+  res/gfx/invobjs/fish-tuna
+  res/gfx/invobjs/fish-barracuda
+  res/gfx/invobjs/fish-swordfish
+  res/gfx/invobjs/fish-shark
+  res/gfx/invobjs/fish-anglerfish
+  res/gfx/invobjs/fish-duskcrab
+  res/gfx/invobjs/fish-ghosteel
+  res/gfx/invobjs/fish-monkfish
+  res/gfx/invobjs/fish-coelacanth
+  res/gfx/invobjs/small/fish-seabass
+  res/gfx/invobjs/small/fish-reddrum
+  res/gfx/invobjs/small/fish-grouper
+  res/gfx/invobjs/small/fish-tuna
+  res/gfx/invobjs/small/fish-barracuda
+  res/gfx/invobjs/small/fish-swordfish
+  res/gfx/invobjs/small/fish-shark
+  res/gfx/invobjs/small/fish-anglerfish
+  res/gfx/invobjs/small/fish-ghosteel
+  res/gfx/invobjs/small/fish-monkfish
+  res/gfx/invobjs/small/fish-coelacanth
+
+Message in a Bottle:
+  res/gfx/invobjs/herbs/bottle-message
+  res/gfx/terobjs/herbs/bottle-message
+  res/gfx/terobjs/items/bottle-message
+
+Salt and Salt Crystals:
+  res/gfx/invobjs/salt
+  res/gfx/terobjs/items/salt
+  res/paginae/craft/salt
+  res/gfx/invobjs/salt-crystal
+  res/gfx/terobjs/items/salt-crystal
+  res/paginae/craft/salt-crystal
+
+Sandstone House:
+  res/gfx/arch/cabin-sandstone
+  res/gfx/arch/door-sandstone
+  res/gfx/tiles/floor-terracotta/floor-terracotta
+
+Login and character screens:
+  res/gfx/loginscr
+  res/gfx/ccscr
+
+Other:
+  res/gfx/tiles/starfield/starfield
+  res/gfx/hud/mmap/anthill
+  res/paginae/union/search
+
+Music
+-----
+
+The in-game music is used under the terms of Free To Use and
+remains the property of its composers. It is not covered by the
+CC0 release above.
+
+Music from Free To Use
+Source: https://freetouse.com/music
+Imbolc by Zambolino
+Green Hills by Zambolino
+Swing by Pufino
+Heritage by Pufino
+Breton by Pufino
+
+Other sound recordings in this client come from royalty-free
+sources and are not covered by the CC0 release.
+
+TrevHaven exists out of respect for Haven & Hearth and its
+developers. Players are warmly encouraged to play the official
+game and to support its developers, Fredrik Tolf and Björn
+Johannessen:
+http://www.havenandhearth.com/
+
+Should the developers of Haven & Hearth ever request it, this
+project will be closed without delay.
