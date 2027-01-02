@@ -236,6 +236,9 @@ public class ActionSearch {
         Action pressed = null;                  // the left button went down on it
         boolean dragging = false;               // and has left its row since: it is on its way to a toolbar
         Tex none;
+        private Resource ttres = null;          // what the tooltip was drawn for, and its letter then
+        private char ttkey;
+        private Text tt = null;
 
         Results(Coord c, Coord sz, SearchWindow wnd) {
             super(c, sz, wnd);
@@ -356,6 +359,20 @@ public class ActionSearch {
         private boolean on(Coord c, Action a) {
             int i = row(c);
             return i >= 0 && shown.get(i).res == a.res;
+        }
+
+        /** The menu grid's tooltip, with the description at once. */
+        public Object tooltip(Coord c, boolean again) {
+            int i = dragging ? -1 : row(c);     // it would cover the dragged icon
+            if (i < 0) return null;
+            Resource res = shown.get(i).res;
+            char key = MenuGrid.letter(res);
+            if (res != ttres || key != ttkey) {
+                tt = MenuGrid.rendertt(res, true);
+                ttres = res;
+                ttkey = key;
+            }
+            return tt;
         }
 
         public boolean mousedown(Coord c, int button) {
