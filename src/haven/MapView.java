@@ -210,9 +210,9 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 		return t;
 	}
 
-	/** The trees' stage labels, 1/6 to 6/6, red over orange and yellow to green: made once, one for each Gob.treestage(). */
-	private static final Tex[] treeLabels = new Tex[Gob.TREE_STAGES + 1];
-	private static final int[] treeColors = { 0, 0xff5a5a, 0xff8c3c, 0xffb43c, 0xffe650, 0xc8ff5a, 0x78ff78 };
+	/** The trees' stage labels, 1/6 to 5/6, red over orange and yellow to green: made once, one for each Gob.treestage() but the last. */
+	private static final Tex[] treeLabels = new Tex[Gob.TREE_STAGES];
+	private static final int[] treeColors = { 0, 0xff5a5a, 0xff8c3c, 0xffb43c, 0xffe650, 0xa0ff5a };
 	static Tex treeLabel(int stage) {
 		Tex t = treeLabels[stage];
 		if (t == null)
@@ -2727,14 +2727,14 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					g.image(t, at.add((int) ((double) w * -0.5), -8 - h));
 				}
 			}
-			if (Config.showTreeStages) {                // each tree's stage at its base: 3/6 (Options > General)
+			if (Config.showTreeStages) {                // each growing tree's stage at its base: 3/6 (Options > General)
 				g.chcolor();
 				for (Gob gob : glob.oc) {
 					Coord at = gob.sc;
 					if (at == null || gob.hide || at.x < -30 || at.y < -30 || at.x > sz.x + 30 || at.y > sz.y + 30)
 						continue;                           // (off the screen, or hidden with Ctrl+H)
 					int stage = gob.treestage();
-					if (stage == 0)
+					if (stage == 0 || stage == Gob.TREE_STAGES)	// (fully grown: no label, the user, 2027-01-02)
 						continue;
 					Tex t = treeLabel(stage);
 					nudge(g, gob);

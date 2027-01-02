@@ -204,7 +204,7 @@ public class Config {
 	public static boolean oldBars = false;
 	/** Show Crop Stages (Options > General > World): each crop's stage over it, e.g. 2/4; green when fully grown. */
 	public static boolean showCropStages = false;
-	/** Show Tree Growth (Options > General > World): each tree's stage at its base, e.g. 3/6, red to green. */
+	/** Show Tree Growth (Options > General > World): each growing tree's stage at its base, e.g. 3/6, red to green. */
 	public static boolean showTreeStages = true;
 	public static boolean flaskMeters = true;
 

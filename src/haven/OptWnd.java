@@ -322,7 +322,7 @@ public class OptWnd extends Window {
 		}
 	    }).a = Config.showCropStages;
 	    (new CheckBox(new Coord(390, 425), tab, "Show Tree Growth") {	// (beside: no room below)
-		{ tooltip = "Each tree's growth stage at its base: 6/6 is fully grown. The game does not send a percentage."; }
+		{ tooltip = "Each growing tree's stage at its base, e.g. 3/6. Fully grown trees have none. The game does not send a percentage."; }
 		public void changed(boolean val) {
 		    Config.showTreeStages = val;
 		    Config.saveOptions();
