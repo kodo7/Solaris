@@ -363,6 +363,7 @@ public class OptWnd extends Window {
 	    addinfo("border",     "Freestyle",     "You can move around freely within the larger area of the window; the camera only moves along to ensure the character does not reach the edge of the window. Boom chakalak!" + dragcam, null);
 	    addinfo("fixed",      "The Fixator",   "The camera is fixed, relative to your character." + dragcam, null);
 	    addinfo("smooth",     "The Smooth Fixator", "The Fixator, but the view glides along with your character instead of moving in steps." + dragcam, null);
+	    addinfo("smoothnoglide", "The Smooth Fixator (No Glide)", "The Smooth Fixator, but when the server corrects a position, it jumps there at once instead of gliding." + dragcam, null);
 	    addinfo("kingsquest", "King's Quest",  "The camera is static until your character comes close enough to the edge of the screen, at which point the camera snaps around the edge.", null);
 	    addinfo("cake",       "Pan-O-Rama",    "The camera centers at the point between your character and the mouse cursor. It's pantastic!", null);
 
@@ -438,19 +439,19 @@ public class OptWnd extends Window {
 	    	for (String camname : clist)
 				cameras.add(camname, new Coord(10, y += 25));
 			cameras.check(caminfomap.containsKey(curcam) ? caminfomap.get(curcam).name : curcam);
-	    (new CheckBox(new Coord(10, 290), tab, "Allow Zooming With Mouse Wheel") {
+	    (new CheckBox(new Coord(10, 305), tab, "Allow Zooming With Mouse Wheel") {
 		public void changed(boolean val) {
 		    Config.zoom = val;
 		    Config.saveOptions();
 		}
 	    }).a = Config.zoom;
-	    (new CheckBox(new Coord(10, 320), tab, "Smooth Zooming") {
+	    (new CheckBox(new Coord(10, 335), tab, "Smooth Zooming") {
 		public void changed(boolean val) {
 		    Config.smoothZoom = val;
 		    Config.saveOptions();
 		}
 	    }).a = Config.smoothZoom;
-	    (new CheckBox(new Coord(10, 350), tab, "Disable Camera Borders") {
+	    (new CheckBox(new Coord(10, 365), tab, "Disable Camera Borders") {
 
 		public void changed(boolean val) {
 		    Config.noborders = val;

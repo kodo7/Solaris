@@ -284,19 +284,21 @@ public class Gob implements Sprite.Owner {
 		lasty = (c == null) ? p[1] : c.y;
 	}
 
-	/** Where to draw it, with the glide. Null when it neither moves nor glides, unless always. */
-	double[] drawnplace(boolean always) {
+	/** Where to draw it, with the glide if that is wanted. Null when it neither moves nor glides, unless always. */
+	double[] drawnplace(boolean always, boolean glide) {
 		Moving m = getattr(Moving.class);
 		corrected(m);			// what came in since the frame began
 		double[] p = (m == null) ? null : m.exact();
 		if (p == null) {
-			if (!always && glidex == 0 && glidey == 0)
+			if (!always && (!glide || (glidex == 0 && glidey == 0)))
 				return (null);
 			Coord c = position();
 			p = new double[] { c.x, c.y };
 		}
-		p[0] += glidex;
-		p[1] += glidey;
+		if (glide) {
+			p[0] += glidex;
+			p[1] += glidey;
+		}
 		return (p);
 	}
 

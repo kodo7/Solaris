@@ -361,6 +361,11 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			return (false);
 		}
 
+		/** With a smooth camera: does what the server corrects catch up (Gob.drawnplace), or jump there at once? */
+		public boolean easesCorrections() {
+			return (true);
+		}
+
 		/**
 		 * How far from the middle of the view the player may get with this border. Zoomed in, the view is
 		 * small, and the border takes half of it at most.
@@ -756,6 +761,17 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 
 	static {
 		camtypes.put("smooth", SmoothCam.class);
+	}
+
+	/** The smooth camera, but the server's corrections are jumps, not glided over (the user, 2027-01-02). */
+	static class SmoothJumpCam extends SmoothCam {
+		public boolean easesCorrections() {
+			return (false);
+		}
+	}
+
+	static {
+		camtypes.put("smoothnoglide", SmoothJumpCam.class);
 	}
 
 	static class CakeCam extends Camera {
@@ -2808,7 +2824,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					Gob on = mount(gob);
 					// the character, and what goes with it, is drawn the camera's way also at rest,
 					// or it would shift by a pixel against the screen as it sets off
-					gob.exact = on.drawnplace(on == ride);
+					gob.exact = on.drawnplace(on == ride, cam.easesCorrections());
 				}
 			}
 		}
