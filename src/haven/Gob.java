@@ -51,6 +51,7 @@ public class Gob implements Sprite.Owner {
 	private boolean known = false;	// was it looked at?
 	private Resource swayres = null;	// (what swaying() was last worked out for)
 	private int sway = 0;
+	private int treestage = 0;		// (and its growth stage, with it)
 
 	/** What sways in the wind (MapView.sway): 0 nothing, SWAY_TREE, SWAY_PLANT. */
 	static final int SWAY_TREE = 1, SWAY_PLANT = 2;
@@ -72,8 +73,30 @@ public class Gob implements Sprite.Owner {
 				sway = SWAY_PLANT;
 			else
 				sway = 0;
+			treestage = (sway == SWAY_TREE) ? treestage(n) : 0;
 		}
 		return (sway);
+	}
+
+	/** How many growth stages a tree has: the last is fully grown. */
+	static final int TREE_STAGES = 6;
+
+	/** A standing tree's growth stage, 1 to TREE_STAGES, or 0 for anything else and for trees that do not tell. */
+	int treestage() {
+		swaying();
+		return (treestage);
+	}
+
+	/**
+	 * The number that ends the picture's name: gfx/terobjs/trees/oak/03, .../fir/fir03. The server sends
+	 * nothing finer, so there is no percentage (the user looked with Ctrl+D, 2027-01-02).
+	 */
+	static int treestage(String name) {
+		int l = name.length();
+		if (l < 3 || name.charAt(l - 2) != '0' || Character.isDigit(name.charAt(l - 3)))
+			return (0);
+		int n = name.charAt(l - 1) - '0';
+		return ((n >= 1 && n <= TREE_STAGES) ? n : 0);
 	}
 	public Map<Class<? extends GAttrib>, GAttrib> attr = new HashMap<Class<? extends GAttrib>, GAttrib>();
 	public Collection<Overlay> ols = new LinkedList<Overlay>();

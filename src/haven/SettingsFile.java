@@ -90,6 +90,7 @@ public final class SettingsFile {
 		{ "customtheme", "true", "Use Custom Theme: windows and right-click menus in the colour above, and your custom equipment picture. false: the original game look, as in Ender." },
 		{ "oldbars", "false", "The game's original health, stamina and speed bars instead of the new ones. They can't be moved or resized." },
 		{ "crop_stages", "false", "Show each crop's growth stage over it, e.g. 2/4 (green when fully grown)." },
+		{ "tree_stages", "true", "Show each tree's growth stage at its base, e.g. 3/6 (red to green; 6/6 is fully grown)." },
 		{ "hideTressp", "false", "Hide trespass scents." },
 		{ "hideTheft", "false", "Hide theft scents." },
 		{ "hideAsslt", "false", "Hide assault scents." },

@@ -205,18 +205,31 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 	static Tex cropLabel(String txt, boolean done) {
 		String key = (done ? "g" : "w") + txt;
 		Tex t = cropLabels.get(key);
-		if (t == null) {
-			java.awt.image.BufferedImage sh = Text.render(txt, java.awt.Color.BLACK).img;
-			java.awt.image.BufferedImage fg = Text.render(txt, done ? new java.awt.Color(120, 255, 120) : java.awt.Color.WHITE).img;
-			java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(fg.getWidth() + 1, fg.getHeight() + 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
-			java.awt.Graphics gr = img.getGraphics();
-			gr.drawImage(sh, 1, 1, null);
-			gr.drawImage(fg, 0, 0, null);
-			gr.dispose();
-			t = new TexI(img);
-			cropLabels.put(key, t);
-		}
+		if (t == null)
+			cropLabels.put(key, t = shadowed(txt, done ? new java.awt.Color(120, 255, 120) : java.awt.Color.WHITE));
 		return t;
+	}
+
+	/** The trees' stage labels, 1/6 to 6/6, red over orange and yellow to green: made once, one for each Gob.treestage(). */
+	private static final Tex[] treeLabels = new Tex[Gob.TREE_STAGES + 1];
+	private static final int[] treeColors = { 0, 0xff5a5a, 0xff8c3c, 0xffb43c, 0xffe650, 0xc8ff5a, 0x78ff78 };
+	static Tex treeLabel(int stage) {
+		Tex t = treeLabels[stage];
+		if (t == null)
+			t = treeLabels[stage] = shadowed(stage + "/" + Gob.TREE_STAGES, new java.awt.Color(treeColors[stage]));
+		return t;
+	}
+
+	/** Text with its black shadow a pixel down and right, in a picture a pixel wider and taller than the text. */
+	private static Tex shadowed(String txt, java.awt.Color col) {
+		java.awt.image.BufferedImage sh = Text.render(txt, java.awt.Color.BLACK).img;
+		java.awt.image.BufferedImage fg = Text.render(txt, col).img;
+		java.awt.image.BufferedImage img = new java.awt.image.BufferedImage(fg.getWidth() + 1, fg.getHeight() + 1, java.awt.image.BufferedImage.TYPE_INT_ARGB);
+		java.awt.Graphics gr = img.getGraphics();
+		gr.drawImage(sh, 1, 1, null);
+		gr.drawImage(fg, 0, 0, null);
+		gr.dispose();
+		return new TexI(img);
 	}
 
 	/** Has what is drawn next moved as far as this gob is from its sc (see setsc), or back with null. */
@@ -2714,6 +2727,20 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 					g.image(t, at.add((int) ((double) w * -0.5), -8 - h));
 				}
 			}
+			if (Config.showTreeStages) {                // each tree's stage at its base: 3/6 (Options > General)
+				g.chcolor();
+				for (Gob gob : glob.oc) {
+					Coord at = gob.sc;
+					if (at == null || gob.hide || at.x < -30 || at.y < -30 || at.x > sz.x + 30 || at.y > sz.y + 30)
+						continue;                           // (off the screen, or hidden with Ctrl+H)
+					int stage = gob.treestage();
+					if (stage == 0)
+						continue;
+					Tex t = treeLabel(stage);
+					nudge(g, gob);
+					g.image(t, at.add((1 - t.sz().x) / 2, (1 - t.sz().y) / 2));
+				}
+			}
 			if (Config.show_gob_health) {
 				for (Gob gob : glob.oc) {
 					GobHealth hlt = gob.getattr(GobHealth.class);
@@ -2729,6 +2756,17 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 			}
 			nudge(g, null);
 		}
+	}
+
+	/** All the data bytes the server sent with an object, 0 to 255 each, for Ctrl+D; "none" when it sent none, which is not a 0. */
+	private static String blobtext(Gob gob) {
+		ResDrawable rd = gob.getattr(ResDrawable.class);
+		if (rd == null || rd.sdt.blob.length == 0)
+			return ("none");
+		StringBuilder buf = new StringBuilder();
+		for (byte b : rd.sdt.blob)
+			buf.append(buf.length() == 0 ? "" : " ").append(b & 0xff);
+		return (buf.toString());
 	}
 
 	public void drawarrows(GOut g) {
@@ -3045,7 +3083,7 @@ public class MapView extends Widget implements DTarget, Console.Directory {
 						+ objectUnderMouse.position(), new Coord(10, ay), 0, 1);
 				ay = ay + margin;
 				g.atext("Resource name: "+objectUnderMouse.resname()+
-						" BLOB: "+objectUnderMouse.GetBlob(0), new Coord(10, ay), 0, 1);
+						" BLOB: "+blobtext(objectUnderMouse), new Coord(10, ay), 0, 1);
 				ay = ay + margin;
 			} else {
 				g.atext("Object id under mouse: NULL", new Coord(10, ay), 0, 1);

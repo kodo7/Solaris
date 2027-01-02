@@ -204,6 +204,8 @@ public class Config {
 	public static boolean oldBars = false;
 	/** Show Crop Stages (Options > General > World): each crop's stage over it, e.g. 2/4; green when fully grown. */
 	public static boolean showCropStages = false;
+	/** Show Tree Growth (Options > General > World): each tree's stage at its base, e.g. 3/6, red to green. */
+	public static boolean showTreeStages = true;
 	public static boolean flaskMeters = true;
 
 	public static boolean assign_to_tile = false;
@@ -618,6 +620,7 @@ public class Config {
 		try { splashVol = Utils.clip(Integer.parseInt(options.getProperty("splash_vol", "100").trim()), 0, 100); }
 		catch (NumberFormatException e) { splashVol = 100; }
 		showCropStages = options.getProperty("crop_stages", "false").equals("true");
+		showTreeStages = options.getProperty("tree_stages", "true").equals("true");
 		Resource.checkhide();
 		timestamp = options.getProperty("timestamp", "false").equals("true");
 		fps = fpsLimit("fps_limit", fps);
@@ -782,6 +785,7 @@ public class Config {
 		options.setProperty("customtheme", customTheme ? "true" : "false");
 		options.setProperty("oldbars", oldBars ? "true" : "false");
 		options.setProperty("crop_stages", showCropStages ? "true" : "false");
+		options.setProperty("tree_stages", showTreeStages ? "true" : "false");
 		options.remove("solaristheme");
 		options.setProperty("show_minimap_profits", show_minimap_profits ? "true" : "false");
 		options.setProperty("show_gob_health", show_gob_health ? "true" : "false");
