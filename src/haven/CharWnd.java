@@ -1154,12 +1154,6 @@ public class CharWnd extends Window {
 				Resource r = Resource.load("paginae/act/tracking");
 				UI.getInstance().menugrid.use(r);
 			}
-		if(Config.toggleCL){
-			if(UI.getInstance().minimappanel != null) {
-				UI.getInstance().minimappanel.vcl.click();
-				UI.getInstance().minimappanel.pcl.click();
-			}
-		}
 	}
 
 	public static int getMaxFepValue() {

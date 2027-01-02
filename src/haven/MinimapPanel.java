@@ -11,8 +11,6 @@ public class MinimapPanel extends Window {
 	static final Coord minsz = new Coord(164, 125);
 	static final Coord bigsz = new Coord(465, 375);		// the large map, until it is resized
 	private static final BufferedImage[] enlarge = sizeicon(false), restore = sizeicon(true);
-	public IButton vcl;
-	public IButton pcl;
 	boolean rsm = false;
 	MiniMap mm;
 	IButton btncave;
@@ -23,57 +21,51 @@ public class MinimapPanel extends Window {
 	private final BufferedImage markup = MapMarks.icon(false), markdown = MapMarks.icon(true);
 	private final BufferedImage fogup = FogOfWar.icon(false), fogdown = FogOfWar.icon(true);
 
+	/** Shows claims on the ground or not, as it was left (in windows.conf, for all accounts). */
+	private class ClaimButton extends IButton {
+		private final String key;
+		private final int[] overlays;
+		private boolean on = false;
+
+		ClaimButton(Coord c, String pic, String tip, String key, int... overlays) {
+			super(c, MinimapPanel.this, Resource.loadimg("gfx/hud/slen/" + pic), Resource.loadimg("gfx/hud/slen/" + pic + "d"));
+			this.key = key;
+			this.overlays = overlays;
+			tooltip = tip;
+			if (Boolean.parseBoolean(Config.window_props.getProperty(key)))
+				toggle();
+		}
+
+		private void toggle() {
+			BufferedImage tmp = down;
+			down = up;
+			up = tmp;
+			hover = tmp;
+			on = !on;
+			if (on)
+				ui.mapview.enol(overlays);
+			else
+				ui.mapview.disol(overlays);
+			render();
+		}
+
+		public void click() {
+			toggle();
+			Config.setWindowOpt(key, on);
+		}
+
+		public Object tooltip(Coord c, boolean again) {	// (their pictures overlap: only over its own)
+			return checkhit(c) ? super.tooltip(c, again) : null;
+		}
+	}
+
 	public MinimapPanel(Coord c, Coord sz, Widget parent) {
 		super(c, sz, parent, "Map");
 		mrgn = Coord.z;
 		fbtn.visible = true;
 		cbtn.visible = false;
-		{
-			new IButton(new Coord(-3, -2), this, Resource.loadimg("gfx/hud/slen/dispauth"), Resource.loadimg("gfx/hud/slen/dispauthd")) {
-				private boolean v = false;
-				public void click() {
-					MapView mv = ui.mapview;
-					BufferedImage tmp = down;
-					down = up;
-					up = tmp;
-					hover = tmp;
-					if(v) {
-						mv.disol(2, 3);
-						v = false;
-					} else {
-						mv.enol(2, 3);
-						v = true;
-					}
-				}
-
-				private Text tooltip = Text.render("Display Village Claims");
-				@Override
-				public Object tooltip(Coord c, boolean again) {
-					return checkhit(c)?tooltip:null;
-				}
-			};
-		}
-		{
-			pcl = new IButton(new Coord(0, 4), this, Resource.loadimg("gfx/hud/slen/dispclaim"), Resource.loadimg("gfx/hud/slen/dispclaimd")) {
-				private boolean v = false;
-
-				public void click() {
-					MapView mv = ui.mapview;
-					BufferedImage tmp = down;
-					down = up;
-					up = tmp;
-					hover = tmp;
-					if(v) {
-						mv.disol(0, 1);
-						v = false;
-					} else {
-						mv.enol(0, 1);
-						v = true;
-					}
-				}
-			};
-			pcl.tooltip = "Show Claims";
-		}
+		new ClaimButton(new Coord(-3, -2), "dispauth", "Show Village Claims", "village_claims", 2, 3);
+		new ClaimButton(new Coord(0, 4), "dispclaim", "Show Player Claims", "player_claims", 0, 1);
 
 		ui.minimappanel = this;
 		mm = new MiniMap(new Coord(0, 32), minsz, this, ui.mapview);

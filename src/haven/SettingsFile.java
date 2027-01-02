@@ -24,7 +24,6 @@ public final class SettingsFile {
 		{ "[General]", "Everyday options." },
 		{ "toggleCA", "false", "Turn Criminal Acts on when you log in." },
 		{ "toggleTR", "false", "Turn Tracking on when you log in." },
-		{ "toggleCL", "false", "Show personal and village claims on the map when you log in." },
 		{ "onlineNotifier", "true", "Tell you when kin come online or go offline." },
 		{ "showDayTime", "false", "Show the time of day on screen." },
 		{ "timestamp", "false", "Show the time in front of each chat line." },
@@ -143,6 +142,7 @@ public final class SettingsFile {
 		"GoogleAPIKey", "autohearth", "dontScaleMMIcons", "fastFlowerAnim", "hearthred", "hearthunknown",
 		"highlightObjects", "highlightSkills", "radar", "showViewDistance", "showgobpath", "showothergobpath",
 		"version", "showDebug", "mgridDebug", "hideObjects",
+		"toggleCL",			// (the claim buttons on the map are remembered now: MinimapPanel.ClaimButton)
 		"autoSaveMinimaps", "new_minimap"));	// (the minimap is always kept now, by world: MiniMap.keepDir)
 
 	private static final Set<String> KNOWN = new HashSet<String>();

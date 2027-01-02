@@ -161,7 +161,6 @@ public class Config {
 	public static boolean showMyAvatar = true;
 	public static boolean toggleCA;
 	public static boolean toggleTR;
-	public static boolean toggleCL;
 	public static boolean tileAA;
 	public static boolean showDayTime;
 	public static boolean sshot_compress;
@@ -604,7 +603,6 @@ public class Config {
 				"true").equals("true");
 		toggleCA = options.getProperty("toggleCA", "false").equals("true");
 		toggleTR = options.getProperty("toggleTR", "false").equals("true");
-		toggleCL = options.getProperty("toggleCL", "false").equals("true");
 		show_gob_health = options.getProperty("show_gob_health", "false")
 				.equals("true");
 		show_minimap_players = options.getProperty("show_minimap_players",
@@ -739,7 +737,6 @@ public class Config {
 		options.setProperty("auto_drink_at", String.valueOf(autoDrinkAt));
 		options.setProperty("toggleCA", toggleCA ? "true" : "false");
 		options.setProperty("toggleTR", toggleTR ? "true" : "false");
-		options.setProperty("toggleCL", toggleCL ? "true" : "false");
 		options.setProperty("tileAA", tileAA ? "true" : "false");
 		options.setProperty("drawIcons", drawIcons ? "true" : "false");
 		options.remove("fpsCap");   // (the old frame rate choice: gone, the user 2026-11-29)
