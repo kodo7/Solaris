@@ -59,9 +59,12 @@ public final class Manifest {
     /**
      * Folders and files that are the player's own: the updater never writes, replaces or deletes
      * them, and a manifest that lists one is refused whole. (settings.ini is only ever edited by
-     * the forced settings, one key at a time.)
+     * the forced settings, one key at a time.) scripts/ too (the user, 2027-01-01): the players'
+     * scripts are theirs alone; no update ever adds, replaces or deletes one.
      */
-    static final String[] PLAYER_OWN = { "settings.ini", "data/", "map/", "chats/", "screenshots/", "cave/", "logs/", "custom_res/", "launcher/" };
+    static final String[] PLAYER_OWN = { "settings.ini", "data/", "map/", "chats/", "screenshots/", "cave/", "logs/", "custom_res/", "launcher/", "scripts/" };
+
+    private static final String OWN = "the player's own file: ";
 
     /** Why a path cannot be in a manifest, or null if it can. */
     public static String badPath(String p) {
@@ -78,7 +81,7 @@ public final class Manifest {
         }
         String l = p.toLowerCase(Locale.ROOT);
         for (String own : PLAYER_OWN)
-            if (own.endsWith("/") ? l.startsWith(own) : l.equals(own)) return "the player's own file: " + p;
+            if (own.endsWith("/") ? l.startsWith(own) : l.equals(own)) return OWN + p;
         if (l.equals("launcher.bat")) return "Launcher.bat (it is never replaced while it runs)";
         return null;
     }
@@ -102,7 +105,14 @@ public final class Manifest {
     static boolean goodHash(String h) { return h != null && h.matches("[0-9a-f]{64}"); }
 
     /** Reads a manifest, checking every line. Throws IOException naming what is wrong. */
-    public static Manifest read(byte[] data) throws IOException {
+    public static Manifest read(byte[] data) throws IOException { return read(data, false); }
+
+    /**
+     * The same; with 'installed', the record of what was installed last: a file now counted as the
+     * player's own (an old version's scripts/) is left out of it, not a reason to refuse it, so it is
+     * never taken for a dropped file and removed.
+     */
+    public static Manifest read(byte[] data, boolean installed) throws IOException {
         String text = new String(data, StandardCharsets.UTF_8);
         if (text.startsWith("﻿")) text = text.substring(1);
         String[] lines = text.replace("\r\n", "\n").split("\n", -1);
@@ -130,6 +140,7 @@ public final class Manifest {
                 try { size = Long.parseLong(f[1]); } catch (NumberFormatException e) { throw new IOException("a bad file size: " + line); }
                 if (size < 0) throw new IOException("a bad file size: " + line);
                 String why = badPath(f[2]);
+                if (why != null && installed && why.startsWith(OWN)) continue;
                 if (why != null) throw new IOException("refused: " + why);
                 if (!seen.add(f[2].toLowerCase(Locale.ROOT))) throw new IOException("a file listed twice: " + f[2]);
                 files.add(new Entry(f[2], size, f[0]));

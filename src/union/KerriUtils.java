@@ -237,7 +237,7 @@ public class KerriUtils {
 		}
 		Coord ptc = current.div(tileSize).add(tc.inv()).add(hsz.div(2));
 		g.chcolor(255, 255, 255, 64);
-		g.frect(ptc.sub(42, 42), new Coord(85, 85));
+		g.frect(ptc.sub(60, 60), new Coord(121, 121));   // (60 tiles each way: the server's draw distance, the user 2027-01-01; was 42)
 		g.chcolor();
 	}
 	
