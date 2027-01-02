@@ -200,6 +200,7 @@ public class UI {
 			res.loadwaitint();
 			f = res.layer(Resource.CodeEntry.class).get(WidgetFactory.class);
 			if(type.contains("ui/barterbox")) f = Widget.gettype(type); // Loontick's own row (Shopbox): jBarterTransfer reads it
+			else if(type.equals("ui/aim")) f = Widget.gettype(type); // ours can be moved (Aimbar)
 		} else {
 			f = Widget.gettype(type);
 		}

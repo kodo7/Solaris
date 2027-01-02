@@ -18,12 +18,13 @@ import java.awt.image.BufferedImage;
 import java.util.List;
 
 /**
- * The looks of the HUD bars: a glass panel, on it a meter's icon and bar with the numbers, or the figures of the
- * speed bar. They are drawn anew for every size, as scaled textures are jagged.
+ * The looks of the HUD bars: a glass panel, on it a meter's or the aim's icon and bar with the numbers, or the
+ * figures of the speed bar. They are drawn anew for every size, as scaled textures are jagged.
  */
 final class HudArt {
 	private static final Font FONT = font();
 	private static final Color GOLD = new Color(228, 170, 36), CHOSEN = new Color(120, 230, 120);
+	private static final Color AIM_LOW = new Color(206, 44, 32), AIM_MID = new Color(222, 176, 28), AIM_FULL = new Color(52, 162, 48);
 	private static final int SPACE = 2;		// between the cells of the speed bar
 
 	private HudArt() {
@@ -31,19 +32,66 @@ final class HudArt {
 
 	/** kind is the last part of the meter's resource name; lit is for one that the mouse is over. */
 	static BufferedImage meter(Coord sz, String kind, List<IMeter.Meter> meters, String text, boolean lit) {
+		Color main = meters.isEmpty() ? Color.GRAY : meters.get(meters.size() - 1).c;
+		Color[] cols = new Color[meters.size()];
+		double[] fills = new double[cols.length];
+		int i = 0;
+		for (IMeter.Meter m : meters) {
+			cols[i] = m.c;
+			fills[i++] = (barWidth(sz) * Utils.clip(m.value, 0, 100)) / 100.0;
+		}
+		return bar(sz, kind, main, cols, fills, text, lit);
+	}
+
+	/** How well we aim, 0 to 1: red, over yellow, to green. */
+	static BufferedImage aim(Coord sz, double part, boolean lit) {
+		int px = aimFill(sz, part);
+		double at = (2.0 * px) / barWidth(sz);
+		Color col = (at < 1) ? mix(AIM_LOW, AIM_MID, at) : mix(AIM_MID, AIM_FULL, at - 1);
+		return bar(sz, "aim", col, new Color[] { col }, new double[] { px }, aimPercent(part) + "%", lit);
+	}
+
+	/** Do these two look the same at this size? */
+	static boolean sameAim(Coord sz, double a, double b) {
+		return (aimFill(sz, a) == aimFill(sz, b)) && (aimPercent(a) == aimPercent(b));
+	}
+
+	private static int aimFill(Coord sz, double part) {
+		return (int) Math.round(barWidth(sz) * part);
+	}
+
+	/** Rounded down, so that 100% is a perfect aim. */
+	private static int aimPercent(double part) {
+		return (int) ((part * 100) + 1e-6);
+	}
+
+	private static int barPad(int h) {
+		return Math.max(2, Math.round(h / 7f));
+	}
+
+	/** Where the part that fills starts, right of the icon. */
+	private static int barLeft(Coord sz) {
+		return (sz.y - barPad(sz.y)) + 4;
+	}
+
+	private static int barWidth(Coord sz) {
+		return sz.x - barLeft(sz) - barPad(sz.y);
+	}
+
+	/** An icon and a bar with a text, filled in these colors over each other, each for so many pixels. */
+	private static BufferedImage bar(Coord sz, String kind, Color main, Color[] cols, double[] fills, String text, boolean lit) {
 		BufferedImage img = TexI.mkbuf(sz);
 		Graphics2D g = graphics(img);
-		int w = sz.x, h = sz.y, pad = Math.max(2, Math.round(h / 7f)), bh = h - (2 * pad);
-		Color main = meters.isEmpty() ? Color.GRAY : meters.get(meters.size() - 1).c;
+		int w = sz.x, h = sz.y, pad = barPad(h), bh = h - (2 * pad);
 
 		panel(g, w, h, pad + 7, lit);
 		icon(g, kind, pad + 2, pad + (bh * 0.1), bh * 0.8, mix(main, Color.WHITE, 0.25));
-		int bx = pad + bh + 4, bw = w - bx - pad;
+		int bx = barLeft(sz), bw = barWidth(sz);
 		Shape track = round(bx, pad, bw, bh, bh / 2.5);
 		g.setColor(new Color(0, 0, 0, 150));
 		g.fill(track);
-		for (IMeter.Meter m : meters)
-			fill(g, track, bx, pad, bw, bh, m);
+		for (int i = 0; i < cols.length; i++)
+			fill(g, track, bx, pad, bw, bh, cols[i], fills[i]);
 		text(g, text, bx, pad, bw, bh);
 
 		if (lit)
@@ -164,13 +212,12 @@ final class HudArt {
 		g.dispose();
 	}
 
-	private static void fill(Graphics2D g, Shape track, int x, int y, int w, int h, IMeter.Meter m) {
-		double fw = (w * Utils.clip(m.value, 0, 100)) / 100.0;
+	private static void fill(Graphics2D g, Shape track, int x, int y, int w, int h, Color c, double fw) {
 		if (fw <= 0)
 			return;
 		Area a = new Area(track);
 		a.intersect(new Area(new Rectangle2D.Double(x, y, fw, h)));
-		g.setPaint(new GradientPaint(0, y, mix(m.c, Color.WHITE, 0.18), 0, y + h, mix(m.c, Color.BLACK, 0.22)));
+		g.setPaint(new GradientPaint(0, y, mix(c, Color.WHITE, 0.18), 0, y + h, mix(c, Color.BLACK, 0.22)));
 		g.fill(a);
 		a.intersect(new Area(new Rectangle2D.Double(x, y, w, h * 0.45)));
 		g.setColor(new Color(255, 255, 255, 28));
@@ -257,6 +304,11 @@ final class HudArt {
 			half.subtract(new Area(new Ellipse2D.Double(4.5, 1, 7, 7)));
 			g.fill(half);
 			g.fill(new Ellipse2D.Double(6.8, 3.3, 2.4, 2.4));
+		} else if (kind.equals("aim")) {		// a target
+			g.setStroke(new BasicStroke(1.8f));
+			g.draw(new Ellipse2D.Double(1, 1, 14, 14));
+			g.draw(new Ellipse2D.Double(4.4, 4.4, 7.2, 7.2));
+			g.fill(new Ellipse2D.Double(6.6, 6.6, 2.8, 2.8));
 		} else {					// a meter that we do not know
 			g.fill(polygon(8, 1, 15, 8, 8, 15, 1, 8));
 		}

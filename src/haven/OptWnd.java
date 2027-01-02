@@ -781,8 +781,8 @@ public class OptWnd extends Window {
 				Config.saveOptions();
 			}}).a = Config.panelTheme;
 
-		(new CheckBox(new Coord(10, 265), tab, "Use The Original Health And Speed Bars") {
-			{ tooltip = "The game's own small bars, where they have always been. They can't be moved or resized."; }
+		(new CheckBox(new Coord(10, 265), tab, "Use The Original Health, Speed And Aiming Bars") {
+			{ tooltip = "The game's own bars, where they have always been. They can't be moved or resized."; }
 			public void changed(boolean val) {
 				Config.oldBars = val;
 				Config.saveOptions();

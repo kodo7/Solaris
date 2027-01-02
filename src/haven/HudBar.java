@@ -7,10 +7,10 @@ import java.util.Iterator;
 import java.util.List;
 
 /**
- * A bar of the HUD that the player places: a meter or the speed bar. It is drawn by the client, dragged to where it
- * is wanted and sized by its lower right corner; windows.conf remembers both. While dragged or sized it snaps to the
- * other bars and to the window (HudSnap), unless Shift is held. Ctrl+drag takes along the bars snapped to it.
- * A right click locks it: it stays where it is, and left clicks go through it. Another one unlocks it.
+ * A bar of the HUD that the player places: a meter, the speed bar or the aiming bar. It is drawn by the client, dragged
+ * to where it is wanted and sized by its lower right corner; windows.conf remembers both. While dragged or sized it
+ * snaps to the other bars and to the window (HudSnap), unless Shift is held. Ctrl+drag takes along the bars snapped to
+ * it. A right click locks it: it stays where it is, and left clicks go through it. Another one unlocks it.
  * With the old bars switched on it is instead as the game has it: see drawOld.
  */
 public abstract class HudBar extends Widget {
@@ -48,6 +48,11 @@ public abstract class HudBar extends Widget {
 	/** The size of the old bar. */
 	abstract Coord oldSize();
 
+	/** Where the old bar is: where the server put it, only making way for the portrait. */
+	Coord oldSpot() {
+		return new Coord(Config.showMyAvatar ? home.x : home.x - NO_AVATAR, home.y);
+	}
+
 	/** The old bar, as the game drew it before. */
 	abstract void drawOld(GOut g);
 
@@ -73,12 +78,12 @@ public abstract class HudBar extends Widget {
 
 	public void update(long dt) {
 		super.update(dt);
-		if (Config.oldBars) {		// where the server put it, only making way for the portrait
+		if (Config.oldBars) {
 			if (grab != null)
 				release();
 			hover = false;
 			sz = oldSize();
-			c = new Coord(Config.showMyAvatar ? home.x : home.x - NO_AVATAR, home.y);
+			c = oldSpot();
 			return;
 		}
 		if ((grab != null) && !ui.grabbingmouse(this))
@@ -318,7 +323,7 @@ public abstract class HudBar extends Widget {
 
 	public void destroy() {
 		if (grab != null)
-			release();
+			finish();		// taken away in the middle of a drag: it stays where that had got to
 		if (face != null)
 			face.dispose();
 		super.destroy();
