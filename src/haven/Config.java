@@ -122,6 +122,8 @@ public class Config {
 	public static boolean tileEffects = true;
 	/** The world's light: the time of day's colour, a blue night, warm flickering firelight, darker edges (LightMood; Options > Video). */
 	public static boolean lightMood = true;
+	/** The login screen's song (its slider there, 0-100), apart from the Music volume (the user, 2027-01-02). */
+	public static volatile int loginMusicVol = 20;
 	public static int ambVol = 20;	// (the user's defaults, 2026-12-29: Music 10, Sound 10, Alerts 50, Ambience 20)
 	/** Loontick's pathfinder (from his Union client): on/off (the Pathfinder menu button), and whether to draw its path and the boxes it walks around (Options > General). */
 	public static boolean pathfinder = false, pathfinderLine = false, pathfinderRectangles = false;
@@ -535,6 +537,8 @@ public class Config {
 		outdoorMusic = !options.getProperty("outdoor_music", "true").equals("false");
 		try { ambVol = Math.max(0, Math.min(100, Integer.parseInt(options.getProperty("ambience_vol", "20").trim()))); }
 		catch (NumberFormatException e) { ambVol = 20; }
+		try { loginMusicVol = Math.max(0, Math.min(100, Integer.parseInt(options.getProperty("login_music_vol", "20").trim()))); }
+		catch (NumberFormatException e) { loginMusicVol = 20; }
 		showDirection = options.getProperty("show_direction", "true").equals("true");
 		showNames = options.getProperty("showNames", "true").equals("true");
 		showOtherNames = options.getProperty("showOtherNames", "true").equals("true");
@@ -715,6 +719,7 @@ public class Config {
 		options.setProperty("light_mood", lightMood ? "true" : "false");
 		options.setProperty("outdoor_music", outdoorMusic ? "true" : "false");
 		options.setProperty("ambience_vol", String.valueOf(ambVol));
+		options.setProperty("login_music_vol", String.valueOf(loginMusicVol));
 		options.setProperty("show_direction", showDirection ? "true" : "false");
 		options.setProperty("showNames", showNames ? "true" : "false");
 		options.setProperty("showOtherNames", showOtherNames ? "true" : "false");

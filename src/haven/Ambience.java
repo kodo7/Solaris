@@ -233,7 +233,7 @@ public class Ambience {
 		bed = segs(loading.get(0));
 	}
 
-	private static List<Ogg> segs(Resource r) {
+	static List<Ogg> segs(Resource r) {
 		List<Ogg> l = new ArrayList<Ogg>();
 		try {
 			l.addAll(r.layers(Ogg.class));

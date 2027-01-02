@@ -493,6 +493,7 @@ public class HavenPanel extends GLCanvas implements Runnable {
 					if (ui.sess != null)
 						ui.sess.glob.oc.ctick();
 					dispatch();
+					LoginMusic.tick(ui);
 				}
 				if (curf != null)
 					curf.tick("dsp");

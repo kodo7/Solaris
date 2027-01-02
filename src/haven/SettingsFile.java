@@ -114,6 +114,7 @@ public final class SettingsFile {
 		{ "splash_vol", "100", "The splash of an item dropped in water, 0 to 100 percent of the sound effects volume." },
 		{ "music_on", "true", "Music on." },
 		{ "music_vol", "35", "Music volume, 0 to 100." },
+		{ "login_music_vol", "20", "The login screen's music, 0 to 100 (the slider there)." },
 		{ "house_music", "true", "Play the music inside houses." },
 		{ "fishing_music", "true", "Play the music while fishing." },
 		{ "cave_music", "true", "Play the music below ground (caves and mines)." },

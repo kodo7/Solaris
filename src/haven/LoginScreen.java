@@ -38,7 +38,7 @@ import union.APXUtils.AccountInfo;
  * more smooth windows"): the login box is a dark see-through panel, "Log In", bottom right, with
  * flat text boxes, a small Save Login tick and a flat Log In button; the saved logins are a
  * panel of their own, "Saved Logins", top left: click a name to log in, drag it up or down to
- * move it, x to forget it.
+ * move it, x to forget it. Left of the Log In panel, the volume of the music (LoginMusic).
  *
  * The picture behind keeps its own size, in the middle of the window, with black around it (a
  * narrower window cuts its sides), and the panels keep clear of the faces, the names and
@@ -55,6 +55,8 @@ public class LoginScreen extends Widget {
 	static final int MARGIN = 6;
 	/** The Log In panel with a username and a password. */
 	static final int PWBOX_HEIGHT = 196;
+	/** The Log In panel's width, and the music volume's. */
+	static final int BOX_WIDTH = 220;
 	/** The panels' small grey labels, their text, and their titles. */
 	static final Text.Foundry dimf = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 11), new Color(160, 155, 140));
 	static final Text.Foundry rowf = new Text.Foundry(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12), ChatPanel.TEXT);
@@ -252,12 +254,85 @@ public class LoginScreen extends Widget {
 	}
 	/* End of login saving */
 
+	/** The volume of the login screen's song (LoginMusic): a small panel left of the Log In panel. One setting for all accounts. */
+	static class MusicBox extends Widget implements Window.Panelled {
+		static final int HEIGHT = 46;
+		final Tex label = dimf.render("Login Screen Music Volume").tex();
+		private final HSlider slider;
+		private Text percent;
+		private int shown = -1;
+		/** Moved, but not in settings.ini yet: it is written when the slider is let go. */
+		private boolean unsaved = false;
+
+		MusicBox(Widget parent) {
+			super(Coord.z, new Coord(BOX_WIDTH, HEIGHT), parent);
+			slider = new HSlider(new Coord(14, 24), BOX_WIDTH - 28, this, 0, 100, Config.loginMusicVol) {
+				public void changed() {
+					Config.loginMusicVol = val;
+					unsaved = true;
+				}
+
+				public boolean mouseup(Coord c, int button) {
+					boolean ret = super.mouseup(c, button);
+					save();
+					return (ret);
+				}
+
+				public boolean mousewheel(Coord c, int amount) {
+					super.mousewheel(c, amount);
+					save();
+					return (true);
+				}
+
+				public void draw(GOut g) {			// (flat, as the chat panel's scrollbar)
+					Coord knob = Scrollbar.sflarp.sz();
+					int x = (sz.x - knob.x) * (val - min) / (max - min);
+					g.chcolor(ChatPanel.BORDER);
+					g.frect(new Coord(0, sz.y / 2 - 1), new Coord(sz.x, 2));
+					g.chcolor(70, 66, 56, 230);
+					g.frect(new Coord(x, 1), new Coord(knob.x, sz.y - 2));
+					g.chcolor(ChatPanel.GOLD);
+					g.rect(new Coord(x, 1), new Coord(knob.x + 1, sz.y - 1));
+					g.chcolor();
+				}
+			};
+		}
+
+		void save() {
+			if (!unsaved) return;
+			unsaved = false;
+			Config.saveOptions();
+		}
+
+		public void draw(GOut g) {
+			if (slider == null) return;			// (still being made, on another thread)
+			int vol = Config.loginMusicVol;
+			slider.val = vol;					// (it may have been moved on another account's login screen)
+			if (percent == null || shown != vol) {
+				percent = rowf.render(vol + " %");
+				shown = vol;
+			}
+			Window.drawPanelBox(g, Coord.z, sz, null);
+			g.image(label, new Coord(14, 7));
+			g.image(percent.tex(), new Coord(sz.x - 14 - percent.sz().x, 6));
+			super.draw(g);
+		}
+	}
+
+	private final MusicBox music;
+
+	public void destroy() {
+		music.save();
+		super.destroy();
+	}
+
 	public LoginScreen(Widget parent) {
 		super(Coord.z, MainFrame.getInnerSize(), parent);	// (the whole window: a panel outside of it gets no clicks)
 		setfocustab(true);
 		parent.setfocus(this);
 		Account.here().own(Mine.class).instance = this;
 		spawnLoginButtons();
+		music = new MusicBox(this);
 	}
 
 	//may fails.
@@ -328,7 +403,7 @@ public class LoginScreen extends Widget {
 		final Tex ul = dimf.render("Username").tex(), pl = dimf.render("Password").tex();
 
 		private Pwbox(String username, boolean save) {
-			super(Coord.z, new Coord(220, PWBOX_HEIGHT), LoginScreen.this);
+			super(Coord.z, new Coord(BOX_WIDTH, PWBOX_HEIGHT), LoginScreen.this);
 			setfocustab(true);
 			user = new TextEntry(new Coord(14, 50), new Coord(192, 18), this, username);
 			pass = new TextEntry(new Coord(14, 98), new Coord(192, 18), this, "");
@@ -373,7 +448,7 @@ public class LoginScreen extends Widget {
 		Button loginb, forget;
 
 		private Tokenbox(String username) {
-			super(Coord.z, new Coord(220, 124), LoginScreen.this);
+			super(Coord.z, new Coord(BOX_WIDTH, 124), LoginScreen.this);
 			label = rowf.render("Identity is saved for " + username).tex();
 			loginb = new Button(new Coord(14, 64), 192, this, "Log In");
 			forget = new Button(new Coord(14, 92), 192, this, "Forget Me");
@@ -483,6 +558,8 @@ public class LoginScreen extends Widget {
 	private void layout(Coord pic, Coord corner) {
 		if (cur != null)
 			cur.c = corner.sub(cur.sz);
+		if (music != null)				// (only pavement there, at any window size)
+			music.c = corner.sub(BOX_WIDTH + MARGIN, 0).sub(music.sz);
 		if (saved == null)
 			return;
 		if (pic.x < 0) {
